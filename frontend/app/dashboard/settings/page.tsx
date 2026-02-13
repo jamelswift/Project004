@@ -17,8 +17,8 @@ export default function SettingsPage() {
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
             <div>
-                <h1 className="text-3xl font-bold tracking-tight">{t("settings")}</h1>
-                <p className="text-muted-foreground">{t("general")}</p>
+                <h1 className="text-4xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">{t("settings")}</h1>
+                <p className="text-lg text-gray-600 dark:text-gray-300 font-medium mt-2">{t("general")}</p>
             </div>
 
             <Tabs defaultValue="general" className="space-y-6">
@@ -30,16 +30,16 @@ export default function SettingsPage() {
 
                 {/* General Settings */}
                 <TabsContent value="general">
-                    <Card>
+                    <Card className="border-0 shadow-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-600">
                         <CardHeader>
-                            <CardTitle>{t("general")}</CardTitle>
-                            <CardDescription>ปรับแต่งการแสดงผลและภาษา</CardDescription>
+                            <CardTitle className="text-2xl font-black text-white">{t("general")}</CardTitle>
+                            <CardDescription className="text-white/90 text-base font-medium">ปรับแต่งการแสดงผลและภาษา</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
                                 <div className="space-y-0.5">
-                                    <Label className="text-base">Theme</Label>
-                                    <p className="text-sm text-muted-foreground">
+                                    <Label className="text-base font-bold text-white">Theme</Label>
+                                    <p className="text-sm text-white/80 font-medium">
                                         ปรับเปลี่ยนธีมของแอปพลิเคชัน
                                     </p>
                                 </div>
@@ -74,10 +74,10 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
                                 <div className="space-y-0.5">
-                                    <Label className="text-base">{t("language")}</Label>
-                                    <p className="text-sm text-muted-foreground">
+                                    <Label className="text-base font-bold text-white">{t("language")}</Label>
+                                    <p className="text-sm text-white/80 font-medium">
                                         เลือกภาษาที่ต้องการใช้งาน
                                     </p>
                                 </div>
@@ -99,20 +99,20 @@ export default function SettingsPage() {
 
                 {/* Notification Settings */}
                 <TabsContent value="notifications">
-                    <Card>
+                    <Card className="border-0 shadow-xl bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-500">
                         <CardHeader>
-                            <CardTitle>{t("notifications")}</CardTitle>
-                            <CardDescription>จัดการช่องทางและประเภทการแจ้งเตือน</CardDescription>
+                            <CardTitle className="text-2xl font-black text-white">{t("notifications")}</CardTitle>
+                            <CardDescription className="text-white/90 text-base font-medium">จัดการช่องทางและประเภทการแจ้งเตือน</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-full">
-                                        <Bell className="h-5 w-5 text-blue-600" />
+                                    <div className="p-3 bg-white/30 backdrop-blur-sm rounded-full shadow-lg">
+                                        <Bell className="h-6 w-6 text-white" />
                                     </div>
                                     <div className="space-y-0.5">
-                                        <Label className="text-base">การแจ้งเตือนผ่านอีเมล</Label>
-                                        <p className="text-sm text-muted-foreground">
+                                        <Label className="text-base font-bold text-white">การแจ้งเตือนผ่านอีเมล</Label>
+                                        <p className="text-sm text-white/80 font-medium">
                                             รับข่าวสารและรายงานสรุปทางอีเมล
                                         </p>
                                     </div>
@@ -120,14 +120,14 @@ export default function SettingsPage() {
                                 <Switch defaultChecked />
                             </div>
 
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
                                 <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-full">
-                                        <Smartphone className="h-5 w-5 text-green-600" />
+                                    <div className="p-3 bg-white/30 backdrop-blur-sm rounded-full shadow-lg">
+                                        <Smartphone className="h-6 w-6 text-white" />
                                     </div>
                                     <div className="space-y-0.5">
-                                        <Label className="text-base">Push Notifications</Label>
-                                        <p className="text-sm text-muted-foreground">
+                                        <Label className="text-base font-bold text-white">Push Notifications</Label>
+                                        <p className="text-sm text-white/80 font-medium">
                                             แจ้งเตือนทันทีบนหน้าจอ
                                         </p>
                                     </div>
@@ -140,10 +140,10 @@ export default function SettingsPage() {
 
                 {/* Security Settings */}
                 <TabsContent value="security">
-                    <Card>
+                    <Card className="border-0 shadow-xl bg-gradient-to-br from-red-500 via-rose-500 to-pink-600">
                         <CardHeader>
-                            <CardTitle>{t("security")}</CardTitle>
-                            <CardDescription>จัดการรหัสผ่านและความปลอดภัยของบัญชี</CardDescription>
+                            <CardTitle className="text-2xl font-black text-white">{t("security")}</CardTitle>
+                            <CardDescription className="text-white/90 text-base font-medium">จัดการรหัสผ่านและความปลอดภัยของบัญชี</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             <div className="space-y-4">

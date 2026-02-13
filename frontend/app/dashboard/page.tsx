@@ -1,582 +1,304 @@
 "use client"
 
-import { useState } from "react"
-import { useEffect } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { DashboardMap } from "@/components/system/dashboard-map"
+import { NetworkTopology } from "@/components/system/network-topology"
 import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogClose,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-
-import {
-  Activity,
-  Users,
-  Zap,
-  Radio,
-  AlertTriangle,
-  PlusCircle,
-  Sliders,
-  Clock,
+  Thermometer,
+  Droplets,
+  Sun,
+  Leaf,
+  Sparkles,
+  Bell,
   ShieldCheck,
-  ShieldAlert,
-  Shield,
-  X,
 } from "lucide-react"
 
-import { DashboardCharts } from "@/components/dashboard-charts"
-import { RecentDevicesTable } from "@/components/recent-devices-table"
-import { SoilMoistureCard } from "@/components/system/soil-moisture-card"
+const statCards = [
+  {
+    title: "อุณหภูมิ",
+    value: "0.0",
+    unit: "°C",
+    icon: Thermometer,
+    tone: "text-red-500",
+  },
+  {
+    title: "ความชื้น",
+    value: "0.0",
+    unit: "%",
+    icon: Droplets,
+    tone: "text-blue-500",
+  },
+  {
+    title: "ความเข้มแสง",
+    value: "0",
+    unit: "%",
+    icon: Sun,
+    tone: "text-amber-500",
+  },
+  {
+    title: "ความชื้นดิน",
+    value: "0",
+    unit: "%",
+    icon: Leaf,
+    tone: "text-emerald-500",
+  },
+]
 
-/* ---------------- HELPERS ---------------- */
+const chartLegend = [
+  { label: "humidity", color: "bg-emerald-500" },
+  { label: "temperature", color: "bg-red-500" },
+]
 
-function getOverallHealth(devices: any[]) {
-  if (!devices || devices.length === 0) return "GOOD"
-  
-  const criticalCount = devices.filter(d => d.status === "offline" || d.health === "critical").length
-  const warningCount = devices.filter(d => d.health === "warning").length
-  
-  if (criticalCount > 0) return "CRITICAL"
-  if (warningCount > 0) return "DEGRADED"
-  return "GOOD"
-}
+const soilLegend = [
+  { label: "lightIntensity", color: "bg-amber-500" },
+  { label: "soilMoisture", color: "bg-emerald-500" },
+]
 
-/* ---------------- PAGE ---------------- */
+const batteryLegend = [
+  { label: "batteryLevel", color: "bg-emerald-500" },
+]
 
 export default function DashboardPage() {
-  const [devices, setDevices] = useState<any[]>([])
-  const [sensors, setSensors] = useState<any[]>([])
-  const [notifications, setNotifications] = useState<any[]>([])
-  const [kpiData, setKpiData] = useState({ totalDevices: 0, activeSensors: 0, power: 0, onlineUsers: 0 })
-  const [loading, setLoading] = useState(true)
-
-  const overallHealth = getOverallHealth(devices)
-  const [openAddDevice, setOpenAddDevice] = useState(false)
-  const [openAddRule, setOpenAddRule] = useState(false)
-  const [newDevice, setNewDevice] = useState({ name: "", type: "", location: "" })
-  const [newRule, setNewRule] = useState({ name: "", trigger: "", action: "", condition: "" })
-
-  // ดึงข้อมูลจากการรีเฟรช
-  const fetchDashboardData = async () => {
-    try {
-      setLoading(true)
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
-      
-      // ดึง devices
-      const devicesRes = await fetch(`${apiUrl}/api/devices`)
-      const devicesJson = await devicesRes.json()
-      const devicesData = Array.isArray(devicesJson)
-        ? devicesJson
-        : Array.isArray(devicesJson?.data)
-          ? devicesJson.data
-          : []
-      setDevices(devicesData)
-      
-      // ดึง sensors
-      const sensorsRes = await fetch(`${apiUrl}/api/sensors`)
-      const sensorsJson = await sensorsRes.json()
-      const sensorsData = Array.isArray(sensorsJson)
-        ? sensorsJson
-        : Array.isArray(sensorsJson?.data)
-          ? sensorsJson.data
-          : []
-      setSensors(sensorsData)
-      
-      // ดึง notifications
-      const notificationsRes = await fetch(`${apiUrl}/api/notifications`)
-      const notificationsJson = await notificationsRes.json()
-      const notificationsData = Array.isArray(notificationsJson)
-        ? notificationsJson
-        : Array.isArray(notificationsJson?.data)
-          ? notificationsJson.data
-          : []
-      setNotifications(notificationsData)
-      
-      // คำนวณ KPI
-      const activeSensorCount = sensorsData.length
-      const totalDeviceCount = devicesData.length
-      
-      setKpiData({
-        totalDevices: totalDeviceCount,
-        activeSensors: activeSensorCount,
-        power: 1.2, // ค่าที่ดึงจาก simulator หรือจริง
-        onlineUsers: 573
-      })
-    } catch (error) {
-      console.error("Failed to fetch dashboard data:", error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  // ดึงข้อมูลเมื่อ component mount
-  useEffect(() => {
-    fetchDashboardData()
-    // ตั้งค่าการรีเฟรชข้อมูลทุก 30 วินาที
-    const interval = setInterval(fetchDashboardData, 30000)
-    return () => clearInterval(interval)
-  }, [])
-
-  const handleAddDevice = async () => {
-    try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
-      await fetch(`${apiUrl}/api/devices`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          deviceId: `DEV-${Date.now()}`,
-          name: newDevice.name,
-          type: newDevice.type,
-          location: newDevice.location,
-          status: "online",
-          health: "healthy"
-        })
-      })
-      setNewDevice({ name: "", type: "", location: "" })
-      setOpenAddDevice(false)
-      fetchDashboardData()
-    } catch (error) {
-      console.error("Failed to add device:", error)
-    }
-  }
-
-  const handleAddRule = () => {
-    console.log("Adding rule:", newRule)
-    setNewRule({ name: "", trigger: "", action: "", condition: "" })
-    setOpenAddRule(false)
-  }
-
   return (
-    <TooltipProvider>
-      <div className="space-y-6 animate-in fade-in duration-500">
-
-        {/* ===== KPI ===== */}
-        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
-          <KpiCard title="อุปกรณ์ทั้งหมด" value={kpiData.totalDevices.toString()} desc="+4 จากเดือนที่แล้ว" icon={<Radio className="h-4 w-4" />} color="blue" />
-          <KpiCard title="เซ็นเซอร์ทำงาน" value={kpiData.activeSensors.toString()} desc="+12 จากชั่วโมงที่แล้ว" icon={<Activity className="h-4 w-4" />} color="green" />
-          <KpiCard title="การใช้พลังงาน" value={kpiData.power.toFixed(1) + " kW"} desc="-5% จากเมื่อวาน" icon={<Zap className="h-4 w-4" />} color="orange" />
-          <KpiCard title="ผู้ใช้งานออนไลน์" value={kpiData.onlineUsers.toString()} desc="+201 จากชั่วโมงที่แล้ว" icon={<Users className="h-4 w-4" />} color="purple" />
-        </div>
-
-        {/* ===== OVERALL SYSTEM HEALTH (เพิ่มวันนี้) ===== */}
-        <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-          <CardHeader className="flex flex-row items-center gap-3 pb-3">
-            <div className="p-2.5 rounded-xl bg-purple-50">
-              <Shield className="h-5 w-5 text-purple-600" />
-            </div>
-            <CardTitle className="text-lg font-semibold">สุขภาพระบบโดยรวม</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {overallHealth === "GOOD" && (
-              <Badge className="bg-green-50 text-green-700 border border-green-200 px-4 py-2 rounded-full text-sm font-medium">
-                <ShieldCheck className="mr-2 h-4 w-4" />
-                ดีเยี่ยม – ระบบทำงานปกติ
-              </Badge>
-            )}
-            {overallHealth === "DEGRADED" && (
-              <Badge className="bg-yellow-50 text-yellow-700 border border-yellow-200 px-4 py-2 rounded-full text-sm font-medium">
-                <ShieldAlert className="mr-2 h-4 w-4" />
-                เสื่อมสภาพ – บางอุปกรณ์ต้องดูแล
-              </Badge>
-            )}
-            {overallHealth === "CRITICAL" && (
-              <Badge className="bg-red-50 text-red-700 border border-red-200 px-4 py-2 rounded-full text-sm font-medium">
-                <ShieldAlert className="mr-2 h-4 w-4" />
-                วิกฤติ – ต้องดำเนินการทันที
-              </Badge>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* ===== ENVIRONMENT + STATUS ===== */}
-        <div className="grid gap-6 lg:grid-cols-7">
-          <div className="lg:col-span-4 space-y-6">
-            <DashboardCharts />
-
-            {/* 🔹 Soil Moisture Card */}
-            <SoilMoistureCard />
-
-            {/* 🔹 Insight Text */}
-            <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-              <CardContent className="pt-5 space-y-2 text-sm text-gray-600">
-                <p>
-                  สภาพแวดล้อมปัจจุบันอยู่ในช่วงการทำงานปกติ
-                  อุณหภูมิเกินค่าปลอดภัยช่วงเที่ยงวันสั้นๆ
-                  ซึ่งทำให้เกิดการแจ้งเตือนคำเตือน
-                </p>
-                <div className="flex items-center gap-1.5 text-xs text-gray-500">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span suppressHydrationWarning>
-                    อัปเดตล่าสุด: {new Date().toLocaleString()}
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {statCards.map((card) => {
+          const Icon = card.icon
+          return (
+            <Card key={card.title} className={`rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105 ${
+              card.tone === 'text-red-500' ? 'bg-gradient-to-br from-red-500 via-pink-500 to-rose-500' :
+              card.tone === 'text-blue-500' ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500' :
+              card.tone === 'text-amber-500' ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-500' :
+              'bg-gradient-to-br from-emerald-500 via-green-500 to-lime-500'
+            } shadow-lg`}>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm font-semibold text-white/90">
+                    {card.title}
+                  </CardTitle>
+                  <div className="h-12 w-12 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                    <Icon className="h-6 w-6 text-white" />
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="text-4xl font-black text-white">
+                  {card.value}
+                  <span className="text-lg font-bold text-white/80 ml-1">
+                    {card.unit}
                   </span>
                 </div>
+                <p className="text-xs text-white/70 mt-2 flex items-center gap-1.5 font-medium">
+                  <span className="inline-block w-2 h-2 rounded-full bg-white/50 animate-pulse"></span>
+                  ไม่มีข้อมูล
+                </p>
               </CardContent>
             </Card>
-          </div>
+          )
+        })}
+      </div>
 
-          <div className="lg:col-span-3">
-            <SystemStatusCard devices={devices} />
-          </div>
-        </div>
-
-        {/* ===== ALERTS + QUICK ACTIONS ===== */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <AlertsCard notifications={notifications} />
-          <QuickActionsCard onOpenAddDevice={() => setOpenAddDevice(true)} onOpenAddRule={() => setOpenAddRule(true)} />
-        </div>
-
-        {/* ===== RECENT DEVICES ===== */}
-        <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-          <CardHeader className="pb-4">
-            <CardTitle className="text-lg font-semibold">อุปกรณ์ล่าสุด</CardTitle>
+        <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-600">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                  <circle cx="12" cy="10" r="3"></circle>
+                </svg>
+              </div>
+              <CardTitle className="text-xl font-black text-white">แผนที่อุปกรณ์</CardTitle>
+            </div>
           </CardHeader>
-          <CardContent>
-            <RecentDevicesTable />
+          <CardContent className="pt-0">
+            <div className="rounded-xl overflow-hidden border-4 border-white/20 shadow-xl">
+              <DashboardMap />
+            </div>
           </CardContent>
         </Card>
 
-        {/* ===== ADD DEVICE MODAL ===== */}
-        <Dialog open={openAddDevice} onOpenChange={setOpenAddDevice}>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <PlusCircle className="h-5 w-5 text-blue-600" />
-                เพิ่มอุปกรณ์ใหม่
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="device-name">ชื่ออุปกรณ์</Label>
-                <Input
-                  id="device-name"
-                  placeholder="เช่น เซ็นเซอร์อุณหภูมิ 1"
-                  value={newDevice.name}
-                  onChange={(e) => setNewDevice({ ...newDevice, name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="device-type">ประเภทอุปกรณ์</Label>
-                <Select value={newDevice.type} onValueChange={(value) => setNewDevice({ ...newDevice, type: value })}>
-                  <SelectTrigger id="device-type">
-                    <SelectValue placeholder="เลือกประเภท" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="temp-sensor">เซ็นเซอร์อุณหภูมิ</SelectItem>
-                    <SelectItem value="humidity-sensor">เซ็นเซอร์ความชื้น</SelectItem>
-                    <SelectItem value="relay">รีเลย์</SelectItem>
-                    <SelectItem value="light">ไฟ</SelectItem>
-                    <SelectItem value="fan">พัดลม</SelectItem>
-                    <SelectItem value="other">อื่น ๆ</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="device-location">ตำแหน่ง</Label>
-                <Input
-                  id="device-location"
-                  placeholder="เช่น ห้องพืช A"
-                  value={newDevice.location}
-                  onChange={(e) => setNewDevice({ ...newDevice, location: e.target.value })}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">ยกเลิก</Button>
-              </DialogClose>
-              <Button onClick={handleAddDevice} className="gradient-button">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                เพิ่มอุปกรณ์
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+      <NetworkTopology />
 
-        {/* ===== ADD RULE MODAL ===== */}
-        <Dialog open={openAddRule} onOpenChange={setOpenAddRule}>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Sliders className="h-5 w-5 text-blue-600" />
-                ตั้งค่ากฎอัตโนมัติ
-              </DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="rule-name">ชื่อกฎ</Label>
-                <Input
-                  id="rule-name"
-                  placeholder="เช่น เปิดพัดลมเมื่อร้อน"
-                  value={newRule.name}
-                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="rule-trigger">เงื่อนไขที่กระตุ้น</Label>
-                <Select value={newRule.trigger} onValueChange={(value) => setNewRule({ ...newRule, trigger: value })}>
-                  <SelectTrigger id="rule-trigger">
-                    <SelectValue placeholder="เลือกเงื่อนไข" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="temp-high">อุณหภูมิสูง</SelectItem>
-                    <SelectItem value="temp-low">อุณหภูมิต่ำ</SelectItem>
-                    <SelectItem value="humidity-high">ความชื้นสูง</SelectItem>
-                    <SelectItem value="humidity-low">ความชื้นต่ำ</SelectItem>
-                    <SelectItem value="time-based">ตามเวลา</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="rule-condition">ค่า</Label>
-                <Input
-                  id="rule-condition"
-                  placeholder="เช่น 30°C"
-                  value={newRule.condition}
-                  onChange={(e) => setNewRule({ ...newRule, condition: e.target.value })}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="rule-action">การกระทำที่ดำเนินการ</Label>
-                <Select value={newRule.action} onValueChange={(value) => setNewRule({ ...newRule, action: value })}>
-                  <SelectTrigger id="rule-action">
-                    <SelectValue placeholder="เลือกการกระทำ" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="turn-on">เปิด</SelectItem>
-                    <SelectItem value="turn-off">ปิด</SelectItem>
-                    <SelectItem value="send-alert">ส่งการแจ้งเตือน</SelectItem>
-                    <SelectItem value="adjust-level">ปรับระดับ</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+              <Sun className="h-5 w-5 text-white" />
             </div>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline">ยกเลิก</Button>
-              </DialogClose>
-              <Button onClick={handleAddRule} className="gradient-button">
-                <Sliders className="mr-2 h-4 w-4" />
-                สร้างกฎ
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            <CardTitle className="text-xl font-black text-white">
+              แนวโน้มแสงและความชื้นในดิน
+            </CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <div className="text-center">
+              <Sun className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" />
+              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+            {soilLegend.map((item) => (
+              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
+                <line x1="22" y1="11" x2="22" y2="13"></line>
+              </svg>
+            </div>
+            <CardTitle className="text-xl font-black text-white">
+              แนวโน้มระดับแบตเตอรี่
+            </CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-56 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <div className="text-center">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
+                <line x1="22" y1="11" x2="22" y2="13"></line>
+              </svg>
+              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+            {batteryLegend.map((item) => (
+              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-pink-500 via-rose-500 to-red-500">
+        <CardHeader className="pb-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+              <Thermometer className="h-5 w-5 text-white" />
+            </div>
+            <CardTitle className="text-xl font-black text-white">
+              แนวโน้มอุณหภูมิและความชื้น
+            </CardTitle>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+            <div className="text-center">
+              <Thermometer className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" />
+              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+            {chartLegend.map((item) => (
+              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white">{item.label}</span>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 shadow-lg">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                <ShieldCheck className="h-5 w-5 text-white" />
+              </div>
+              <CardTitle className="text-base font-black text-white">ภาพรวมระบบ</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-2.5 text-xs">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90">การทำงานระบบ</span>
+              <span className="rounded-full bg-white/30 backdrop-blur-sm px-3 py-1.5 text-white font-black shadow-lg">
+                ทำงานปกติ
+              </span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90">อุปกรณ์ที่ทำงานอยู่</span>
+              <span className="font-black text-white">0 / 0 รายการ</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90">ความเสถียร</span>
+              <span className="font-black text-white">0% ออนไลน์</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-fuchsia-500 via-purple-500 to-violet-600 shadow-lg">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                <Sparkles className="h-5 w-5 text-white" />
+              </div>
+              <CardTitle className="text-base font-black text-white">สรุปการใช้พลังงาน</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="flex h-32 items-center justify-center text-xs">
+            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <Sparkles className="mx-auto h-10 w-10 text-white/90 mb-2 animate-pulse" />
+              <p className="font-bold text-white">ไม่มีข้อมูล</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-600 shadow-lg">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                <Bell className="h-5 w-5 text-white" />
+              </div>
+              <CardTitle className="text-base font-black text-white">การแจ้งเตือนที่ใช้งานอยู่</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="flex h-32 items-center justify-center text-xs">
+            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <Bell className="mx-auto h-10 w-10 text-white/90 mb-2 animate-bounce" />
+              <p className="font-black text-white">ทุกระบบปกติ</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-600 shadow-lg">
+          <CardHeader className="pb-2">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+              </div>
+              <CardTitle className="text-base font-black text-white">สมุดระบบ</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="flex h-32 items-center justify-center text-xs">
+            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-white/90 mx-auto mb-2 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              <p className="font-bold text-white">ไม่มีเหตุการณ์</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
-      
-      {/* Pass state setters to QuickActionsCard */}
-      {typeof window !== "undefined" && (
-        <div className="hidden">
-          {openAddDevice && null}
-          {openAddRule && null}
-        </div>
-      )}
-    </TooltipProvider>
+
+    </div>
   )
 }
 
-/* ---------------- COMPONENTS ---------------- */
-
-function KpiCard({ title, value, desc, icon, color }: any) {
-  const colorClasses = {
-    blue: {
-      bg: "from-blue-500 to-blue-600",
-      shadow: "shadow-blue-500/30"
-    },
-    green: {
-      bg: "from-green-500 to-green-600",
-      shadow: "shadow-green-500/30"
-    },
-    orange: {
-      bg: "from-orange-500 to-orange-600",
-      shadow: "shadow-orange-500/30"
-    },
-    purple: {
-      bg: "from-purple-600 to-purple-700",
-      shadow: "shadow-purple-500/30"
-    }
-  }
-  
-  const selectedColor = colorClasses[color] || colorClasses.blue
-  
-  return (
-    <Card className={`bg-gradient-to-br ${selectedColor.bg} border-0 shadow-lg ${selectedColor.shadow} transition-all hover:shadow-xl hover:scale-105`}>
-      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-        <CardTitle className="text-xs font-medium text-white/80 uppercase tracking-wide">{title}</CardTitle>
-        <div className="p-3 rounded-xl bg-white/20 backdrop-blur-sm">
-          <div className="text-white">
-            {icon}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-1">
-        <div className="text-3xl font-bold text-white mb-1">{value}</div>
-        <p className="text-xs text-white/70 font-medium">{desc}</p>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ===== System Status + Tooltip (เพิ่มวันนี้) ===== */
-
-function SystemStatusCard({ devices }: any) {
-  if (!devices || devices.length === 0) {
-    return (
-      <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-lg font-semibold">สถานะระบบ</CardTitle>
-        </CardHeader>
-        <CardContent className="text-center text-gray-400 py-8">
-          ไม่มีอุปกรณ์
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-lg font-semibold">สถานะระบบ</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {devices.map((device: any) => (
-          <div key={device.deviceId} className="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-gray-50 hover:bg-gray-100 transition-colors">
-            <div>
-              <p className="font-semibold text-gray-900 text-sm">{device.name || device.deviceId}</p>
-              <p className="text-xs text-gray-500 mt-0.5">
-                {device.status === "online" ? "ออนไลน์" : "ออฟไลน์"} · {device.location || "ไม่มีข้อมูล"}
-              </p>
-            </div>
-
-            <Tooltip>
-              <TooltipTrigger>
-                {device.health === "healthy" && (
-                  <Badge className="bg-green-100 text-green-700 border-0 rounded-full">ปกติ</Badge>
-                )}
-                {device.health === "warning" && (
-                  <Badge className="bg-yellow-100 text-yellow-700 border-0 rounded-full">เตือน</Badge>
-                )}
-                {device.health === "critical" && (
-                  <Badge className="bg-red-100 text-red-700 border-0 rounded-full">วิกฤติ</Badge>
-                )}
-                {!device.health && device.status === "offline" && (
-                  <Badge className="bg-gray-100 text-gray-700 border-0 rounded-full">ออฟไลน์</Badge>
-                )}
-              </TooltipTrigger>
-              <TooltipContent>
-                {device.health === "healthy" && "อุปกรณ์ทำงานปกติ"}
-                {device.health === "warning" && "อุปกรณ์ออนไลน์แต่ต้องดูแล"}
-                {device.health === "critical" && "อุปกรณ์ออฟไลน์หรือสภาพไม่ปลอดภัย"}
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ===== Alerts ===== */
-
-function AlertsCard({ notifications }: any) {
-  // แปลง notifications เป็น alerts format
-  const displayAlerts = (notifications || []).slice(0, 5).map((notif: any) => ({
-    message: notif.message || notif.text,
-    level: notif.level || "info",
-    time: notif.time || new Date(notif.timestamp).toLocaleString(),
-  }))
-
-  if (displayAlerts.length === 0) {
-    return (
-      <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-        <CardHeader className="pb-4">
-          <CardTitle className="text-lg font-semibold">การแจ้งเตือนระบบ</CardTitle>
-        </CardHeader>
-        <CardContent className="text-center text-gray-400 py-8">
-          ไม่มีการแจ้งเตือน
-        </CardContent>
-      </Card>
-    )
-  }
-
-  return (
-    <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-lg font-semibold">การแจ้งเตือนระบบ</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {displayAlerts.map((alert: any, index: number) => (
-          <div
-            key={index}
-            className={`flex items-start gap-3 rounded-xl p-3.5 ${
-              alert.level === "critical" ? "bg-red-50 border border-red-100" : alert.level === "warning" ? "bg-yellow-50 border border-yellow-100" : "bg-blue-50 border border-blue-100"
-            }`}
-          >
-            <AlertTriangle
-              className={`h-4 w-4 mt-0.5 shrink-0 ${
-                alert.level === "critical"
-                  ? "text-red-600"
-                  : alert.level === "warning"
-                  ? "text-yellow-600"
-                  : "text-blue-600"
-              }`}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">{alert.message}</p>
-              <div className="flex items-center gap-1 text-xs text-gray-500 mt-1">
-                <Clock className="h-3 w-3" />
-                {alert.time}
-              </div>
-            </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
-  )
-}
-
-/* ===== Quick Actions ===== */
-
-function QuickActionsCard({ onOpenAddDevice, onOpenAddRule }: any) {
-  return (
-    <Card className="bg-white border border-gray-200 shadow-sm rounded-2xl">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-lg font-semibold">การดำเนินการด่วน</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <Button onClick={onOpenAddDevice} className="w-full gradient-button shadow-md hover:shadow-lg h-12 rounded-xl font-medium">
-          <PlusCircle className="mr-2 h-5 w-5" />
-          เพิ่มอุปกรณ์ใหม่
-        </Button>
-        <Button onClick={onOpenAddRule} variant="outline" className="w-full bg-white h-12 rounded-xl border-2 border-gray-200 hover:bg-gray-50 font-medium">
-          <Sliders className="mr-2 h-5 w-5" />
-          ตั้งค่ากฎอัตโนมัติ
-        </Button>
-      </CardContent>
-    </Card>
-  )
-}

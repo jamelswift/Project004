@@ -137,15 +137,15 @@ export default function WeatherPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-blue-100">
+    <div className="min-h-screen bg-gradient-to-br from-sky-200 via-blue-300 to-indigo-400">
 
       <main className="container mx-auto px-4 py-8">
         <div className="space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold tracking-tight">ข้อมูลสภาพอากาศ</h1>
-              <p className="text-muted-foreground mt-2">ข้อมูลสภาพอากาศแบบเรียลไทม์จาก OpenWeatherMap API</p>
+              <h1 className="text-5xl font-black bg-gradient-to-r from-blue-800 via-cyan-700 to-sky-600 bg-clip-text text-transparent">ข้อมูลสภาพอากาศ</h1>
+              <p className="text-white text-xl font-bold mt-3">ข้อมูลสภาพอากาศแบบเรียลไทม์จาก OpenWeatherMap API</p>
             </div>
           </div>
 

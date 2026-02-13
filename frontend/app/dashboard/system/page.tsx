@@ -54,7 +54,7 @@ export default function SystemPage() {
   const [deleteRuleLoading, setDeleteRuleLoading] = useState(false)
 
   // Relay & Temperature state
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
   const [relayState, setRelayState] = useState({
     relay1: "off",
     relay2: "off",
@@ -116,7 +116,7 @@ export default function SystemPage() {
     const isInitial = opts?.initial ?? false
     try {
       isInitial ? setIsLoading(true) : setIsRefreshing(true)
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
       
       // ดึงข้อมูลเซนเซอร์จากเซิร์ฟเวอร์จริง - ถ้าไม่มีจะเป็น array ว่าง
       try {
@@ -310,8 +310,8 @@ export default function SystemPage() {
       <div className="mb-8">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-3xl font-bold mb-1">ระบบควบคุมเซ็นเซอร์</h1>
-            <p className="text-gray-600 dark:text-gray-400">
+            <h1 className="text-4xl font-black bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 bg-clip-text text-transparent">ระบบควบคุมเซ็นเซอร์</h1>
+            <p className="text-lg text-gray-700 dark:text-gray-300 font-medium mt-2">
               ระบบจัดการเซ็นเซอร์ IoT พร้อมการควบคุม LED และเงื่อนไขอัตโนมัติ
             </p>
           </div>
@@ -320,6 +320,7 @@ export default function SystemPage() {
               variant="outline"
               onClick={() => loadData({ initial: false })}
               disabled={isRefreshing}
+              className="bg-gradient-to-r from-blue-500 to-cyan-500 hover:from-blue-600 hover:to-cyan-600 text-white border-0 font-semibold shadow-lg"
             >
               <RefreshCcw className={`h-4 w-4 mr-2 ${isRefreshing ? "animate-spin" : ""}`} />
               รีเฟรช
@@ -327,8 +328,9 @@ export default function SystemPage() {
             <Button
               variant={autoRefresh ? "default" : "outline"}
               onClick={() => setAutoRefresh((v) => !v)}
+              className={autoRefresh ? "bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 border-0 font-semibold shadow-lg" : ""}
             >
-              <Radio className={`h-4 w-4 mr-2 ${autoRefresh ? "text-green-500" : "text-gray-500"}`} />
+              <Radio className={`h-4 w-4 mr-2 ${autoRefresh ? "" : "text-gray-500"}`} />
               {autoRefresh ? "ปิดอัปเดตอัตโนมัติ" : "เปิดอัปเดตอัตโนมัติ"}
             </Button>
           </div>
@@ -377,22 +379,26 @@ export default function SystemPage() {
 
         {/* แท็บ: ระบบควบคุม (LED + Relay + Temperature) */}
         <TabsContent value="control">
-          <Card className="border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-slate-900/40">
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-purple-500 via-pink-500 to-rose-600">
             <CardHeader className="gap-3 pb-3">
-              <CardTitle className="text-xl">ศูนย์ควบคุม LED (ผ่านรีเลย์)</CardTitle>
-              <CardDescription>
+              <CardTitle className="text-2xl font-black text-white">ศูนย์ควบคุม LED (ผ่านรีเลย์)</CardTitle>
+              <CardDescription className="text-white/90 text-base font-medium">
                 รวมการควบคุม LED ทั้งหมดในกล่องเดียว (ควบคุมผ่านรีเลย์) มีสถานะการเชื่อมต่อและกราฟอุณหภูมิด้านล่าง
               </CardDescription>
               <div className="flex flex-wrap gap-2 text-sm">
-                <Badge variant="outline" className="bg-white/70 dark:bg-slate-800">
+                <Badge variant="outline" className="bg-white/20 backdrop-blur-sm border-white/30 text-white font-semibold">
                   LED {ledStatuses.length} ดวง
                 </Badge>
-                <Badge variant="outline" className="bg-white/70 dark:bg-slate-800">
+                <Badge variant="outline" className="bg-white/20 backdrop-blur-sm border-white/30 text-white font-semibold">
                   LED 2 ดวง (รีเลย์)
                 </Badge>
                 <Badge
                   variant="outline"
-                  className={`bg-white/70 dark:bg-slate-800 ${relayConnected ? "border-green-500 text-green-700" : "border-red-500 text-red-700"}`}
+                  className={`backdrop-blur-sm font-semibold ${
+                    relayConnected
+                      ? "bg-green-400/30 border-green-300 text-white"
+                      : "bg-red-400/30 border-red-300 text-white"
+                  }`}
                 >
                   {relayConnected ? "ตัวควบคุม LED เชื่อมต่อแล้ว" : "ตัวควบคุม LED ไม่ได้เชื่อมต่อ"}
                 </Badge>

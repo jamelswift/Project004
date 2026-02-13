@@ -42,7 +42,7 @@ interface Device {
   firmwareVersion?: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);
@@ -244,7 +244,7 @@ export default function DevicesPage() {
                 <ul className="text-xs text-gray-500 mt-2 space-y-1">
                   <li>✓ เชื่อมต่อ WiFi สำเร็จ</li>
                   <li>✓ มี firmware ที่รองรับ auto-register</li>
-                  <li>✓ เข้าถึง Backend API (ポート 3000)</li>
+                  <li>✓ เข้าถึง Backend API (ポート 3001)</li>
                 </ul>
               </div>
             </div>

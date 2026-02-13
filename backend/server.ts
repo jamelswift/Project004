@@ -67,7 +67,7 @@ interface APIResponse<T> {
 }
 
 const app: Express = express();
-const PORT = parseInt(process.env.PORT || '3000', 10);
+const PORT = parseInt(process.env.PORT || '3001', 10);
 
 const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,https://project004-frontend.onrender.com')
   .split(',')
@@ -219,7 +219,7 @@ async function initializeMqttClient() {
       cert: cert,
       key: key,
       ca: ca,
-      clientId: `backend-server-${Date.now()}`,
+      clientId: process.env.AWS_IOT_CLIENT_ID || `backend-server-${Date.now()}`,
       clean: false,
       keepalive: 60,
       reconnectPeriod: 2000,
@@ -228,16 +228,18 @@ async function initializeMqttClient() {
     mqttClient.on('connect', () => {
       console.log('[MQTT] ✅ Connected to AWS IoT Core');
       
-      // Subscribe to ESP32 relay status updates and soil moisture
+      // Subscribe to ESP32 relay status updates and gateway sensor data
       const statusTopic = 'esp32-relay-01/state';
       const heartbeatTopic = 'esp32-relay-01/heartbeat';
       const soilMoistureTopic = 'esp32-relay-01/soil-moisture';
+      const sensorDataTopic = process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data';
+      const sensorEventTopic = process.env.AWS_IOT_TOPIC_SENSOR_EVENT || 'esp32-relay-01/sensor/event';
       
-      mqttClient!.subscribe([statusTopic, heartbeatTopic, soilMoistureTopic], { qos: 1 }, (err) => {
+      mqttClient!.subscribe([statusTopic, heartbeatTopic, soilMoistureTopic, sensorDataTopic, sensorEventTopic], { qos: 1 }, (err) => {
         if (err) {
           console.error('[MQTT] ❌ Subscribe error:', err);
         } else {
-          console.log(`[MQTT] 📡 Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}`);
+          console.log(`[MQTT] 📡 Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
         }
       });
     });
@@ -248,6 +250,81 @@ async function initializeMqttClient() {
         
         const payload = JSON.parse(message.toString());
         
+        // Handle gateway sensor data
+        const sensorDataTopic = process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data';
+        const sensorEventTopic = process.env.AWS_IOT_TOPIC_SENSOR_EVENT || 'esp32-relay-01/sensor/event';
+
+        if (topic === sensorDataTopic) {
+          const deviceId = payload.deviceId || payload.mac || 'esp32-relay-01';
+          const timestampMs = typeof payload.timestamp === 'number'
+            ? payload.timestamp
+            : Date.parse(payload.timestamp || new Date().toISOString());
+
+          const record = {
+            deviceId,
+            timestamp: Number.isFinite(timestampMs) ? timestampMs : Date.now(),
+            mac: payload.mac || null,
+            temperature: payload.temp ?? null,
+            humidity: payload.hum ?? null,
+            light: payload.light ?? null,
+            soil: payload.soil ?? null,
+            battery: payload.bat ?? null,
+            rssi: payload.rssi ?? null,
+            wifiStrength: payload.wifiStrength ?? null,
+            source: 'gateway',
+            createdAt: new Date().toISOString(),
+          };
+
+          try {
+            await dynamoDb.send(new PutCommand({
+              TableName: process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorReadings',
+              Item: record,
+            }));
+            console.log('[MQTT] ✅ Saved gateway sensor data to DynamoDB');
+          } catch (dbError: any) {
+            if (dbError.name === 'ResourceNotFoundException') {
+              console.warn('[MQTT] ⚠️  DynamoDB table not found - gateway data not saved');
+            } else {
+              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+            }
+          }
+
+          return;
+        }
+
+        if (topic === sensorEventTopic) {
+          const deviceId = payload.deviceId || payload.mac || 'esp32-relay-01';
+          const timestampMs = typeof payload.timestamp === 'number'
+            ? payload.timestamp
+            : Date.parse(payload.timestamp || new Date().toISOString());
+
+          const record = {
+            deviceId,
+            timestamp: Number.isFinite(timestampMs) ? timestampMs : Date.now(),
+            mac: payload.mac || null,
+            event: payload.event || payload.type || 'event',
+            message: payload.message || payload.details || null,
+            source: 'gateway',
+            createdAt: new Date().toISOString(),
+          };
+
+          try {
+            await dynamoDb.send(new PutCommand({
+              TableName: process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorReadings',
+              Item: record,
+            }));
+            console.log('[MQTT] ✅ Saved gateway event to DynamoDB');
+          } catch (dbError: any) {
+            if (dbError.name === 'ResourceNotFoundException') {
+              console.warn('[MQTT] ⚠️  DynamoDB table not found - gateway event not saved');
+            } else {
+              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+            }
+          }
+
+          return;
+        }
+
         // Handle soil moisture data
         if (topic.includes('/soil-moisture')) {
           console.log('[MQTT] 🌱 Received soil moisture data:', payload);
@@ -424,8 +501,13 @@ app.use(cors({
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) return callback(null, true);
     
+    // In development, allow all localhost origins
+    if (!isProduction) {
+      return callback(null, true);
+    }
+    
     // Check if origin is allowed
-    if (allowedOrigins.indexOf(origin) !== -1 || !isProduction) {
+    if (allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
       console.warn(`[CORS] Blocked request from origin: ${origin}`);
@@ -434,10 +516,22 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'device-id'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'device-id', 'Accept'],
+  exposedHeaders: ['Set-Cookie'],
   preflightContinue: false,
   optionsSuccessStatus: 204
 }));
+
+// Remove trailing slashes from URLs
+app.use((req, res, next) => {
+  if (req.path !== '/' && req.path.endsWith('/')) {
+    const query = req.url.slice(req.path.length);
+    res.redirect(301, req.path.slice(0, -1) + query);
+  } else {
+    next();
+  }
+});
+
 app.use(cookieParser());
 app.use(express.json());
 
@@ -1219,6 +1313,51 @@ app.post('/api/sensors/soil-moisture', async (req: Request, res: Response) => {
       success: false,
       error: 'Failed to process soil moisture data',
     });
+  }
+});
+app.post('/api/iot/ingest', async (req: Request, res: Response) => {
+  try {
+    const {
+      deviceId,
+      timestamp,
+      mac,
+      temp,
+      hum,
+      light,
+      soil,
+      bat,
+      rssi,
+      wifiStrength,
+    } = req.body || {};
+
+    if (!deviceId) {
+      return res.status(400).json({ success: false, error: 'deviceId is required' });
+    }
+
+    const timestampMs = typeof timestamp === 'number'
+      ? timestamp
+      : Date.parse(timestamp || new Date().toISOString());
+
+    const record = {
+      deviceId,
+      timestamp: Number.isFinite(timestampMs) ? timestampMs : Date.now(),
+      mac: mac || null,
+      temperature: temp ?? null,
+      humidity: hum ?? null,
+      light: light ?? null,
+      soil: soil ?? null,
+      battery: bat ?? null,
+      rssi: rssi ?? null,
+      wifiStrength: wifiStrength ?? null,
+      source: 'gateway',
+      createdAt: new Date().toISOString(),
+    };
+
+    const result = await sensorService.saveSensorData(record);
+    return res.json({ success: true, saved: result.saved });
+  } catch (error: any) {
+    console.error('[IoT Ingest Error]:', error);
+    return res.status(500).json({ success: false, error: 'Failed to ingest sensor data' });
   }
 });
 
@@ -2795,7 +2934,7 @@ app.get('/api/auth/me', authenticate, async (req: AuthRequest, res: Response) =>
 });
 
 // ==================== Serve Frontend Static Files ====================
-// หมายเหตุ: Frontend รันบน Next.js dev server (port 3000)
+// หมายเหตุ: Frontend รันบน Next.js dev server (port 3001)
 // Backend เสิร์ฟเฉพาะ API endpoints เท่านั้น
 // ไม่จำเป็นต้องเสิร์ฟ static files จาก backend
 
@@ -2804,12 +2943,14 @@ app.get('*', (req: Request, res: Response) => {
   if (req.path.startsWith('/api/')) {
     return res.status(404).json({ error: 'ไม่พบ API endpoint นี้' });
   }
+
+  const currentPort = req.socket.localPort || PORT;
   
   // ส่งกลับ 200 พร้อมข้อมูลเซิร์ฟเวอร์สำหรับ non-API routes
   res.status(200).json({ 
     status: 'Backend API Server',
     info: 'Frontend รันบน client dev server',
-    message: 'Backend (port 3000) เสิร์ฟเฉพาะ API endpoints เท่านั้น',
+    message: `Backend (port ${currentPort}) เสิร์ฟเฉพาะ API endpoints เท่านั้น`,
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });

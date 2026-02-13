@@ -9,7 +9,7 @@ import ThresholdSettings from "@/components/threshold-settings"
 import NotificationCenter from "@/components/notification-center"
 import { Bell, Settings, TrendingUp, RefreshCw } from "lucide-react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 
 interface Device {
   deviceId: string
@@ -57,18 +57,18 @@ export default function AlertsPage() {
     <div className="container mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">ระบบแจ้งเตือน</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-4xl font-black bg-gradient-to-r from-orange-600 via-red-600 to-pink-600 bg-clip-text text-transparent">ระบบแจ้งเตือน</h1>
+          <p className="text-lg text-gray-600 mt-2 font-medium">
             ตั้งค่าและจัดการการแจ้งเตือนเมื่อค่าเซ็นเซอร์เกินขีดจำกัด
           </p>
         </div>
       </div>
 
       {/* Device Selector */}
-      <Card>
+      <Card className="border-0 shadow-xl bg-gradient-to-br from-orange-500 via-red-500 to-pink-600">
         <CardHeader>
-          <CardTitle>เลือกอุปกรณ์</CardTitle>
-          <CardDescription>เลือกจากอุปกรณ์ที่เชื่อมต่ออยู่</CardDescription>
+          <CardTitle className="text-2xl font-black text-white">เลือกอุปกรณ์</CardTitle>
+          <CardDescription className="text-white/80 text-base font-medium">เลือกจากอุปกรณ์ที่เชื่อมต่ออยู่</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -136,14 +136,16 @@ export default function AlertsPage() {
           </Tabs>
 
           {/* คำแนะนำ */}
-          <Card className="border-blue-500/50 bg-blue-50 dark:bg-blue-950/20">
+          <Card className="border-0 shadow-xl bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-600">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-blue-700 dark:text-blue-400">
-                <TrendingUp className="w-5 h-5" />
-                คำแนะนำการใช้งาน
+              <CardTitle className="flex items-center gap-3 text-white">
+                <div className="h-10 w-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+                <span className="text-2xl font-black">คำแนะนำการใช้งาน</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm text-blue-800 dark:text-blue-300">
+            <CardContent className="space-y-3 text-base text-white font-medium">
               <p>
                 <strong>1. ตั้งค่าขีดจำกัด:</strong> กำหนดค่าต่ำสุด (Min) หรือค่าสูงสุด (Max)
                 สำหรับแต่ละประเภทเซ็นเซอร์

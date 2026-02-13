@@ -20,7 +20,7 @@ export default function AdminLogsPage() {
   const [filter, setFilter] = useState<"ทั้งหมด" | "สำเร็จ" | "เตือน" | "ล้มเหลว">("ทั้งหมด")
   const router = useRouter()
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 
   useEffect(() => {
     const verify = async () => {

@@ -21,7 +21,7 @@ interface ThresholdSettingsProps {
 }
 
 export default function ThresholdSettings({ deviceId }: ThresholdSettingsProps) {
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
   const [thresholds, setThresholds] = useState<SensorThreshold[]>([])
   const [loading, setLoading] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)

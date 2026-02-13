@@ -71,25 +71,25 @@ export default function SignupPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-cyan-50 flex items-center justify-center px-4">
+    <main className="min-h-screen bg-gradient-to-br from-cyan-500 via-blue-500 to-purple-600 flex items-center justify-center px-4">
       <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-12 items-center">
         {/* LEFT CONTENT */}
         <section className="max-w-xl space-y-8">
           <div className="space-y-3">
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-5xl md:text-6xl font-black tracking-tight text-white">
               เริ่มต้นใช้งาน
-              <span className="block text-blue-600 mt-1">WSN IoT Platform</span>
+              <span className="block text-yellow-300 mt-2">WSN IoT Platform</span>
             </h1>
-            <p className="text-lg text-slate-600">สมัครสมาชิกฟรี เพื่อเริ่มจัดการระบบ IoT ของคุณ</p>
+            <p className="text-xl text-white/90 font-medium">สมัครสมาชิกฟรี เพื่อเริ่มจัดการระบบ IoT ของคุณ</p>
           </div>
 
-          <p className="text-slate-700">
+          <p className="text-white/90 text-lg">
             สร้างบัญชีผู้ใช้งานและเริ่มต้นจัดการระบบเซ็นเซอร์และอุปกรณ์ควบคุมแบบไร้สายบนคลาวด์
           </p>
 
-          <ul className="space-y-3 text-slate-700">
+          <ul className="space-y-3 text-white">
             <li className="flex items-start gap-3">
-              <span className="mt-1 h-2 w-2 rounded-full bg-blue-500" />
+              <span className="mt-1 h-2 w-2 rounded-full bg-yellow-300 shadow-lg" />
               เข้าถึงแดชบอร์ดข้อมูลแบบเรียลไทม์
             </li>
             <li className="flex items-start gap-3">
@@ -97,32 +97,32 @@ export default function SignupPage() {
               ควบคุมอุปกรณ์ได้จากทุกที่ทุกเวลา
             </li>
             <li className="flex items-start gap-3">
-              <span className="mt-1 h-2 w-2 rounded-full bg-blue-500" />
+              <span className="mt-1 h-2 w-2 rounded-full bg-yellow-300 shadow-lg" />
               รับการแจ้งเตือนอัตโนมัติผ่านอีเมล
             </li>
             <li className="flex items-start gap-3">
-              <span className="mt-1 h-2 w-2 rounded-full bg-blue-500" />
+              <span className="mt-1 h-2 w-2 rounded-full bg-yellow-300 shadow-lg" />
               รองรับ AWS IoT Core และ Weather API
             </li>
           </ul>
 
-          <div className="rounded-xl bg-blue-50/60 px-4 py-3 text-sm text-blue-700">
-            <span className="font-medium">Tip:</span> ฟอร์มจะปรับเป็นแนวตั้งอัตโนมัติเมื่อเปิดบนมือถือ
+          <div className="rounded-2xl bg-yellow-400/20 backdrop-blur-sm px-5 py-4 text-base text-white border-2 border-yellow-300/30 shadow-lg">
+            <span className="font-bold text-yellow-200">💡 Tip:</span> ฟอร์มจะปรับเป็นแนวตั้งอัตโนมัติเมื่อเปิดบนมือถือ
           </div>
         </section>
 
         {/* RIGHT CARD */}
         <section className="flex justify-center lg:justify-end">
           <div className="relative w-full max-w-md lg:max-w-lg">
-            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-blue-200/50 to-cyan-200/50 blur-xl -z-10" />
+            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-cyan-300/30 to-purple-300/30 blur-2xl -z-10 animate-pulse" />
 
-            <div className="rounded-3xl bg-white/90 backdrop-blur border border-blue-100 shadow-xl p-8">
+            <div className="rounded-3xl bg-white backdrop-blur-sm border-4 border-white/50 shadow-2xl p-8">
               <div className="text-center space-y-3 pb-6">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-100 text-blue-600">
-                  <UserPlus className="h-6 w-6" />
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-lg">
+                  <UserPlus className="h-8 w-8" />
                 </div>
 
-                <h2 className="text-2xl lg:text-3xl font-bold">สมัครสมาชิก</h2>
+                <h2 className="text-3xl lg:text-4xl font-black bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">สมัครสมาชิก</h2>
 
                 <p className="text-sm lg:text-base text-muted-foreground">
                   WSN IoT Platform – ระบบจัดการเซ็นเซอร์บนคลาวด์
@@ -185,7 +185,7 @@ export default function SignupPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold"
+                  className="w-full h-12 rounded-xl bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 hover:from-cyan-700 hover:via-blue-700 hover:to-purple-700 text-white font-bold shadow-lg hover:shadow-xl transition-all hover:scale-105"
                 >
                   {loading ? (
                     <>
@@ -197,9 +197,9 @@ export default function SignupPage() {
                   )}
                 </Button>
 
-                <p className="text-center text-sm text-muted-foreground">
+                <p className="text-center text-sm text-gray-600">
                   มีบัญชีอยู่แล้ว?{" "}
-                  <Link href="/" className="text-blue-600 hover:underline font-medium">
+                  <Link href="/" className="text-cyan-600 font-bold hover:underline">
                     เข้าสู่ระบบ
                   </Link>
                 </p>

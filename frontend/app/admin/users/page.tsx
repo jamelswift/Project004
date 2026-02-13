@@ -12,7 +12,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState<"ทั้งหมด" | "admin" | "user">("ทั้งหมด")
   const router = useRouter()
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"
+  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 
   useEffect(() => {
     const verify = async () => {

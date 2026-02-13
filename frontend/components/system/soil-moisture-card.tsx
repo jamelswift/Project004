@@ -29,8 +29,8 @@ export function SoilMoistureCard() {
         setLoading(true)
         setError(null)
         
-        // Fetch soil moisture sensor data from backend (port 3000)
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+        // Fetch soil moisture sensor data from backend (port 3001)
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
         const response = await fetch(`${apiUrl}/api/sensors/SOIL_MOISTURE_001`)
         
         if (!response.ok) {

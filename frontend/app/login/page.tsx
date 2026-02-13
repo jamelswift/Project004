@@ -42,16 +42,16 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 flex items-center justify-center px-4">
+    <main className="min-h-screen bg-gradient-to-br from-purple-600 via-pink-600 to-red-600 flex items-center justify-center px-4">
       <div className="w-full max-w-6xl grid lg:grid-cols-2 gap-12 items-center">
         {/* LEFT CONTENT */}
         <section className="max-w-xl space-y-8">
           <div className="space-y-3">
-            <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-white">
+            <h1 className="text-5xl md:text-6xl font-black tracking-tight text-white">
               ยินดีต้อนรับสู่
-              <span className="block text-white/95 mt-1">WSN IoT Platform</span>
+              <span className="block text-yellow-300 mt-2">WSN IoT Platform</span>
             </h1>
-            <p className="text-lg text-white/80">เข้าสู่ระบบเพื่อจัดการระบบ IoT ของคุณ</p>
+            <p className="text-xl text-white/90 font-medium">เข้าสู่ระบบเพื่อจัดการระบบ IoT ของคุณ</p>
           </div>
 
           <p className="text-white/80">แพลตฟอร์มจัดการระบบเซ็นเซอร์และอุปกรณ์ควบคุมแบบไร้สายบนคลาวด์</p>
@@ -75,23 +75,23 @@ export default function LoginPage() {
             </li>
           </ul>
 
-          <div className="rounded-xl bg-white/15 backdrop-blur px-4 py-3 text-sm text-white border border-white/20">
-            <span className="font-medium">Tip:</span> ฟอร์มจะปรับเป็นแนวตั้งอัตโนมัติเมื่อเปิดบนมือถือ
+          <div className="rounded-2xl bg-yellow-400/20 backdrop-blur-sm px-5 py-4 text-base text-white border-2 border-yellow-300/30 shadow-lg">
+            <span className="font-bold text-yellow-200">💡 Tip:</span> ฟอร์มจะปรับเป็นแนวตั้งอัตโนมัติเมื่อเปิดบนมือถือ
           </div>
         </section>
 
         {/* RIGHT CARD */}
         <section className="flex justify-center lg:justify-end">
           <div className="relative w-full max-w-md lg:max-w-lg">
-            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-white/10 to-white/5 blur-xl -z-10" />
+            <div className="absolute -inset-2 rounded-3xl bg-gradient-to-br from-yellow-300/30 to-pink-300/30 blur-2xl -z-10 animate-pulse" />
 
-            <div className="rounded-3xl bg-white/95 backdrop-blur border border-white/30 shadow-2xl p-8">
+            <div className="rounded-3xl bg-white backdrop-blur-sm border-4 border-white/50 shadow-2xl p-8">
               <div className="text-center space-y-3 pb-6">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white">
-                  <ShieldCheck className="h-6 w-6" />
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500 to-pink-600 text-white shadow-lg">
+                  <ShieldCheck className="h-8 w-8" />
                 </div>
 
-                <h2 className="text-2xl lg:text-3xl font-bold">เข้าสู่ระบบ</h2>
+                <h2 className="text-3xl lg:text-4xl font-black bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">เข้าสู่ระบบ</h2>
 
                 <p className="text-sm lg:text-base text-muted-foreground">
                   WSN IoT Platform – ระบบจัดการเซ็นเซอร์บนคลาวด์
@@ -131,7 +131,7 @@ export default function LoginPage() {
                   </div>
                 )}
 
-                <Button type="submit" disabled={loading} className="w-full h-11 bg-blue-700 hover:bg-blue-800 text-white font-semibold rounded-xl shadow-lg">
+                <Button type="submit" disabled={loading} className="w-full h-12 bg-gradient-to-r from-purple-600 via-pink-600 to-red-600 hover:from-purple-700 hover:via-pink-700 hover:to-red-700 text-white font-bold rounded-xl shadow-lg hover:shadow-xl transition-all hover:scale-105">
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -142,17 +142,17 @@ export default function LoginPage() {
                   )}
                 </Button>
 
-                <div className="text-center text-sm text-muted-foreground">
+                <div className="text-center text-sm text-gray-600">
                   ยังไม่มีบัญชีผู้ใช้?{" "}
-                  <Link href="/signup" className="text-blue-600 font-medium hover:underline">
+                  <Link href="/signup" className="text-purple-600 font-bold hover:underline">
                     สมัครสมาชิก
                   </Link>
                 </div>
 
-                <div className="rounded-xl bg-white/10 backdrop-blur p-4 text-sm text-white border border-white/20">
-                  <p className="font-semibold text-white">Demo Account</p>
-                  <p className="mt-1">user@wsn.com / admin@wsn.com</p>
-                  <p>password: password123</p>
+                <div className="rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 p-4 text-sm border-2 border-purple-200 shadow-md">
+                  <p className="font-bold text-purple-900">🎯 Demo Account</p>
+                  <p className="mt-1 text-gray-700 font-medium">user@wsn.com / admin@wsn.com</p>
+                  <p className="text-gray-700 font-medium">password: password123</p>
                 </div>
               </form>
             </div>

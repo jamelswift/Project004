@@ -135,7 +135,7 @@ npm run lint     # Run ESLint
 
 **API calls failing?**
 - Check `.env.local` has correct `NEXT_PUBLIC_API_URL`
-- Ensure backend is running on port 5000
+- Ensure backend is running on port 3001
 - Check DevTools Network tab for errors
 - Verify CORS is enabled on backend
 
@@ -148,7 +148,7 @@ npm run build
 
 **Port 3000 already in use?**
 ```bash
-PORT=3001 npm run dev
+PORT=3002 npm run dev
 ```
 
 ## 📚 Documentation

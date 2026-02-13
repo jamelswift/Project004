@@ -40,25 +40,25 @@ function SensorMetricCard({
   label,
   value,
   unit,
-  color,
+  gradient,
 }: {
   icon: React.ReactNode
   label: string
   value: string
   unit: string
-  color: string
+  gradient: string
 }) {
   return (
-    <Card className="h-full">
+    <Card className={`h-full ${gradient} text-white border-none shadow-xl hover:scale-105 hover:shadow-2xl transition-all duration-300 backdrop-blur-sm`}>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm flex items-center gap-2 text-muted-foreground">
+        <CardTitle className="text-sm flex items-center gap-2 text-white/90">
           {icon}
           {label}
         </CardTitle>
       </CardHeader>
 
       <CardContent className="pt-2 pb-6">
-        <div className={`text-4xl font-semibold ${color}`}>
+        <div className="text-4xl font-bold text-white">
           {value}
           <span className="text-base ml-1">{unit}</span>
         </div>
@@ -175,29 +175,29 @@ export default function SimulatorPage() {
         </div>
 
         {/* ===== Simulation Control ===== */}
-        <Card>
+        <Card className="bg-gradient-to-br from-blue-500 via-indigo-500 to-purple-600 text-white border-none shadow-xl backdrop-blur-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-blue-600" />
+            <CardTitle className="flex items-center gap-2 text-white">
+              <Cpu className="h-5 w-5 text-white" />
               การควบคุมการจำลอง
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-white/80">
               ควบคุมการเริ่ม หยุด และรีเซ็ตการจำลองระบบ
             </CardDescription>
           </CardHeader>
           <CardContent className="flex gap-4">
             {!isRunning ? (
-              <Button onClick={startSimulation} size="lg">
+              <Button onClick={startSimulation} size="lg" className="bg-white text-blue-600 hover:bg-white/90">
                 <Play className="h-4 w-4 mr-2" />
                 เริ่มการจำลอง
               </Button>
             ) : (
-              <Button variant="destructive" onClick={stopSimulation} size="lg">
+              <Button variant="destructive" onClick={stopSimulation} size="lg" className="bg-red-500 hover:bg-red-600">
                 <Pause className="h-4 w-4 mr-2" />
                 หยุดการจำลอง
               </Button>
             )}
-            <Button variant="outline" onClick={resetSimulation} size="lg">
+            <Button onClick={resetSimulation} size="lg" className="bg-white/20 border-white/30 text-white hover:bg-white/30">
               <RefreshCw className="h-4 w-4 mr-2" />
               รีเซ็ต
             </Button>
@@ -205,13 +205,13 @@ export default function SimulatorPage() {
         </Card>
 
         {/* ===== Manual Input ===== */}
-        <Card>
+        <Card className="bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 text-white border-none shadow-xl backdrop-blur-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sliders className="h-5 w-5 text-green-600" />
+            <CardTitle className="flex items-center gap-2 text-white">
+              <Sliders className="h-5 w-5 text-white" />
               ป้อนเซ็นเซอร์ด้วยตนเอง
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-white/80">
               ป้อนค่าเซ็นเซอร์ด้วยตนเองเพื่อทดสอบสถานการณ์
             </CardDescription>
           </CardHeader>
@@ -224,7 +224,7 @@ export default function SimulatorPage() {
               { key: "pm25", label: "PM2.5 (µg/m³)" },
             ].map((item) => (
               <div key={item.key} className="space-y-1">
-                <Label>{item.label}</Label>
+                <Label className="text-white">{item.label}</Label>
                 <Input
                   type="number"
                   value={(manual as any)[item.key]}
@@ -232,11 +232,12 @@ export default function SimulatorPage() {
                     setManual({ ...manual, [item.key]: e.target.value })
                   }
                   disabled={isRunning}
+                  className="bg-white/20 border-white/30 text-white placeholder:text-white/60"
                 />
               </div>
             ))}
             <div className="md:col-span-5">
-              <Button onClick={applyManualValues} disabled={isRunning}>
+              <Button onClick={applyManualValues} disabled={isRunning} className="bg-white text-emerald-600 hover:bg-white/90">
                 <CheckCircle2 className="h-4 w-4 mr-2" />
                 ปรับใช้ค่าด้วยตนเอง
               </Button>
@@ -257,11 +258,11 @@ export default function SimulatorPage() {
           </p>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-6">
-            <SensorMetricCard icon={<Thermometer className="h-4 w-4 text-red-500" />} label="อุณหภูมิ" value={sensorData.temperature.toFixed(1)} unit="°C" color="text-red-600" />
-            <SensorMetricCard icon={<Droplets className="h-4 w-4 text-blue-500" />} label="ความชื้น" value={sensorData.humidity.toFixed(1)} unit="%" color="text-blue-600" />
-            <SensorMetricCard icon={<Sun className="h-4 w-4 text-yellow-500" />} label="แสง" value={sensorData.light.toFixed(0)} unit="Lux" color="text-yellow-600" />
-            <SensorMetricCard icon={<CloudRain className="h-4 w-4 text-cyan-500" />} label="ฝน" value={sensorData.rain.toFixed(1)} unit="มม./ชม." color="text-cyan-600" />
-            <SensorMetricCard icon={<Wind className="h-4 w-4 text-gray-500" />} label="PM2.5" value={sensorData.pm25.toFixed(0)} unit="µg/m³" color="text-gray-600" />
+            <SensorMetricCard icon={<Thermometer className="h-4 w-4 text-white" />} label="อุณหภูมิ" value={sensorData.temperature.toFixed(1)} unit="°C" gradient="bg-gradient-to-br from-red-500 via-pink-500 to-rose-600" />
+            <SensorMetricCard icon={<Droplets className="h-4 w-4 text-white" />} label="ความชื้น" value={sensorData.humidity.toFixed(1)} unit="%" gradient="bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-600" />
+            <SensorMetricCard icon={<Sun className="h-4 w-4 text-white" />} label="แสง" value={sensorData.light.toFixed(0)} unit="Lux" gradient="bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-600" />
+            <SensorMetricCard icon={<CloudRain className="h-4 w-4 text-white" />} label="ฝน" value={sensorData.rain.toFixed(1)} unit="มม./ชม." gradient="bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600" />
+            <SensorMetricCard icon={<Wind className="h-4 w-4 text-white" />} label="PM2.5" value={sensorData.pm25.toFixed(0)} unit="µg/m³" gradient="bg-gradient-to-br from-slate-500 via-gray-500 to-zinc-600" />
           </div>
         </section>
 
@@ -275,20 +276,20 @@ export default function SimulatorPage() {
 
           <div className="grid md:grid-cols-4 gap-6">
             {[
-              { label: "LED", value: actuatorState.led, icon: <Lightbulb className="h-4 w-4" /> },
-              { label: "รีเลย์", value: actuatorState.relay, icon: <Power className="h-4 w-4" /> },
-              { label: "พัดลม", value: `${actuatorState.fan}%`, icon: <Fan className="h-4 w-4" /> },
-              { label: "สปริงเกอร์", value: actuatorState.sprinkler, icon: <Droplets className="h-4 w-4" /> },
+              { label: "LED", value: actuatorState.led, icon: <Lightbulb className="h-4 w-4" />, gradient: "bg-gradient-to-br from-yellow-500 via-amber-500 to-orange-600" },
+              { label: "รีเลย์", value: actuatorState.relay, icon: <Power className="h-4 w-4" />, gradient: "bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-600" },
+              { label: "พัดลม", value: `${actuatorState.fan}%`, icon: <Fan className="h-4 w-4" />, gradient: "bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600" },
+              { label: "สปริงเกอร์", value: actuatorState.sprinkler, icon: <Droplets className="h-4 w-4" />, gradient: "bg-gradient-to-br from-teal-500 via-emerald-500 to-green-600" },
             ].map((act) => (
-              <Card key={act.label} className="h-full">
+              <Card key={act.label} className={`h-full ${act.gradient} text-white border-none shadow-xl hover:scale-105 hover:shadow-2xl transition-all duration-300 backdrop-blur-sm`}>
                 <CardHeader>
-                  <CardTitle className="text-sm flex items-center gap-2">
+                  <CardTitle className="text-sm flex items-center gap-2 text-white">
                     {act.icon}
                     {act.label}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Badge>{act.value}</Badge>
+                  <Badge className="bg-white/20 text-white border-none">{act.value}</Badge>
                 </CardContent>
               </Card>
             ))}
@@ -297,19 +298,19 @@ export default function SimulatorPage() {
 
         {/* ===== Plant Condition Analysis ===== */}
         {plantCondition && (
-          <Card>
+          <Card className="bg-gradient-to-br from-lime-500 via-green-500 to-emerald-600 text-white border-none shadow-xl backdrop-blur-sm">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Sprout className="h-5 w-5 text-green-600" />
+              <CardTitle className="flex items-center gap-2 text-white">
+                <Sprout className="h-5 w-5 text-white" />
               การวิเคราะห์สภาพต้นไม้
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
+            <CardContent className="space-y-2 text-sm text-white/90">
               <div>
-                สถานะ: <strong>{plantCondition.status}</strong>
+                สถานะ: <strong className="text-white">{plantCondition.status}</strong>
               </div>
               {plantCondition.alerts.length > 0 && (
-                <div className="flex items-center gap-2 text-red-600">
+                <div className="flex items-center gap-2 bg-red-500/30 p-2 rounded-lg">
                   <AlertTriangle className="h-4 w-4" />
                   {plantCondition.alerts.join(", ")}
                 </div>
@@ -319,39 +320,39 @@ export default function SimulatorPage() {
         )}
 
         {/* ===== Simulator Overview ===== */}
-        <Card className="border-blue-200">
+        <Card className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-600 text-white border-none shadow-xl backdrop-blur-sm">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-blue-600" />
+            <CardTitle className="flex items-center gap-2 text-white">
+              <Cpu className="h-5 w-5 text-white" />
               เกี่ยวกับ Simulator
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="text-white/80">
               ภาพรวมโครงสร้างและแนวคิดการทำงานของระบบจำลอง
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 text-sm text-muted-foreground">
+          <CardContent className="space-y-4 text-sm text-white/90">
             <div className="flex items-start gap-3">
-              <Thermometer className="h-5 w-5 text-red-500 mt-0.5" />
+              <Thermometer className="h-5 w-5 text-white mt-0.5" />
               <span>
-                <strong>Sensor Engine:</strong> จำลองข้อมูลจากเซ็นเซอร์ทั้งหมด (อุณหภูมิ ความชื้น แสง ฝน PM2.5)
+                <strong className="text-white">Sensor Engine:</strong> จำลองข้อมูลจากเซ็นเซอร์ทั้งหมด (อุณหภูมิ ความชื้น แสง ฝน PM2.5)
               </span>
             </div>
             <div className="flex items-start gap-3">
-              <Sliders className="h-5 w-5 text-green-600 mt-0.5" />
+              <Sliders className="h-5 w-5 text-white mt-0.5" />
               <span>
-                <strong>Manual Mode:</strong> ป้อนค่าเซ็นเซอร์ด้วยตนเองเพื่อทดสอบสถานการณ์
+                <strong className="text-white">Manual Mode:</strong> ป้อนค่าเซ็นเซอร์ด้วยตนเองเพื่อทดสอบสถานการณ์
               </span>
             </div>
             <div className="flex items-start gap-3">
-              <Power className="h-5 w-5 text-blue-600 mt-0.5" />
+              <Power className="h-5 w-5 text-white mt-0.5" />
               <span>
-                <strong>Engine ตัวกระตุ้น:</strong> ควบคุมอุปกรณ์อัตโนมัติ (LED, รีเลย์, พัดลม, สปริงเกอร์)
+                <strong className="text-white">Engine ตัวกระตุ้น:</strong> ควบคุมอุปกรณ์อัตโนมัติ (LED, รีเลย์, พัดลม, สปริงเกอร์)
               </span>
             </div>
             <div className="flex items-start gap-3">
-              <Sprout className="h-5 w-5 text-green-700 mt-0.5" />
+              <Sprout className="h-5 w-5 text-white mt-0.5" />
               <span>
-                <strong>Plant Analysis:</strong> วิเคราะห์สภาพสวน/ต้นไม้และให้คำแนะนำการดูแล
+                <strong className="text-white">Plant Analysis:</strong> วิเคราะห์สภาพสวน/ต้นไม้และให้คำแนะนำการดูแล
               </span>
             </div>
           </CardContent>
