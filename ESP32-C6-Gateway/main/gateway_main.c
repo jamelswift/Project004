@@ -10,8 +10,6 @@
 #include "nvs_flash.h"           // สำหรับการจัดการ NVS Flash
 #include "cloud_connector.h"     // สำหรับการเชื่อมต่อ Cloud
 #include "esp_timer.h"           // สำหรับจับเวลา
-#include "supabase_client.h"     // สำหรับเช็คสถานะ Queue
-
 void system_monitor_task(void *pvParameters)
 {
     while (1)
@@ -32,11 +30,7 @@ void system_monitor_task(void *pvParameters)
         int minutes = (int)((uptime_sec % 3600) / 60);
         ESP_LOGI("MONITOR", "⏳ Uptime: %d days, %d hours, %d min", days, hours, minutes);
 
-        // 3. 🚦 Queue Backlog
-        int queue_waiting = supabase_get_queue_waiting_count();
-        ESP_LOGI("MONITOR", "🚦 Cloud Queue: %d / 100 pending", queue_waiting);
-
-        // 4. 📶 Wi-Fi Signal
+        // 3.  Wi-Fi Signal
         int rssi = wifi_get_rssi();
         ESP_LOGI("MONITOR", "📶 Wi-Fi Signal: %d dBm", rssi);
 
@@ -59,11 +53,17 @@ void app_main(void) // ฟังก์ชันหลักของโปรแ
     }
     ESP_ERROR_CHECK(ret); // ตรวจสอบข้อผิดพลาดในการเริ่มต้น NVS
 
+    ESP_LOGI("MAIN", "=========================================");
+    ESP_LOGI("MAIN", "🚀 ESP32-C6 Gateway Starting...");
+    ESP_LOGI("MAIN", "=========================================");
+
     wifi_init_sta(); // เริ่มต้นการเชื่อมต่อ WiFi ในโหมดสถานี
 
-    cloud_connector_init(); // เริ่มต้นการเชื่อมต่อ Cloud
-    #include "supabase_client.h"
-    supabase_client_init();
+    // Wait for WiFi to be ready before initializing Cloud (MQTT needs network)
+    ESP_LOGI("MAIN", "⏳ Waiting for WiFi to be ready...");
+    vTaskDelay(pdMS_TO_TICKS(3000)); // Wait 3 seconds for WiFi to connect
+    
+    cloud_connector_init(); // เริ่มต้นการเชื่อมต่อ Cloud AFTER WiFi is ready
 
     led_status_init(); // เริ่มต้นการทำงานของ LED สถานะ
     // Call the ESP-NOW initialization function we just created

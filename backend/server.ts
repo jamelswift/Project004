@@ -251,35 +251,63 @@ async function initializeMqttClient() {
         const payload = JSON.parse(message.toString());
         
         // Handle gateway sensor data
-        const sensorDataTopic = process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data';
+        const sensorDataTopics = (process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data')
+          .split(',')
+          .map((value) => value.trim())
+          .filter(Boolean);
         const sensorEventTopic = process.env.AWS_IOT_TOPIC_SENSOR_EVENT || 'esp32-relay-01/sensor/event';
+        const isGatewaySensorTopic = sensorDataTopics.includes(topic) || topic.endsWith('/sensor/data');
 
-        if (topic === sensorDataTopic) {
-          const deviceId = payload.deviceId || payload.mac || 'esp32-relay-01';
+        if (isGatewaySensorTopic) {
+          let deviceId = payload.deviceId as string | undefined;
+          if (!deviceId && payload.mac) {
+            try {
+              const registered = await deviceRegistrationService.registerDevice({
+                macAddress: payload.mac,
+                ipAddress: 'mqtt',
+                type: 'sensor',
+              });
+              deviceId = registered.deviceId;
+            } catch (registerError) {
+              console.warn('[MQTT] Device auto-register failed:', registerError);
+            }
+          }
+
+          if (!deviceId) {
+            deviceId = 'esp32-relay-01';
+          }
+
           const timestampMs = typeof payload.timestamp === 'number'
             ? payload.timestamp
             : Date.parse(payload.timestamp || new Date().toISOString());
 
+          // Generate sensorId from MAC address  
+          const macAddress = payload.mac_address || payload.mac || deviceId;
+          const sensorId = macAddress.replace(/:/g, '').toUpperCase();
+
           const record = {
+            sensorId,  // Add sensorId for DynamoDB SensorData table
             deviceId,
-            timestamp: Number.isFinite(timestampMs) ? timestampMs : Date.now(),
-            mac: payload.mac || null,
-            temperature: payload.temp ?? null,
-            humidity: payload.hum ?? null,
-            light: payload.light ?? null,
-            soil: payload.soil ?? null,
-            battery: payload.bat ?? null,
+            timestamp: new Date(Number.isFinite(timestampMs) ? timestampMs : Date.now()).toISOString(),
+            mac: payload.mac_address || payload.mac || null,
+            temperature: payload.temperature ?? payload.temp ?? null,
+            humidity: payload.humidity ?? payload.hum ?? null,
+            light: payload.light_intensity ?? payload.light ?? null,
+            soil: payload.soil_moisture ?? payload.soil ?? null,
+            battery: payload.battery_level ?? payload.bat ?? null,
             rssi: payload.rssi ?? null,
             wifiStrength: payload.wifiStrength ?? null,
             source: 'gateway',
             createdAt: new Date().toISOString(),
           };
 
+          gatewayReadings.unshift(record);
+          if (gatewayReadings.length > MAX_GATEWAY_READINGS) {
+            gatewayReadings.length = MAX_GATEWAY_READINGS;
+          }
+
           try {
-            await dynamoDb.send(new PutCommand({
-              TableName: process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorReadings',
-              Item: record,
-            }));
+            await sensorService.saveSensorData(record);
             console.log('[MQTT] ✅ Saved gateway sensor data to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
@@ -288,6 +316,43 @@ async function initializeMqttClient() {
               console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
             }
           }
+
+          try {
+            const createdAt = typeof payload.created_at === 'string'
+              ? payload.created_at
+              : new Date().toISOString();
+            const macAddress = payload.mac_address || payload.mac || deviceId;
+            await dynamoDb.send(new PutCommand({
+              TableName: 'sensor_log',
+              Item: {
+                mac_address: macAddress,
+                created_at: createdAt,
+                temperature: payload.temperature ?? payload.temp ?? null,
+                humidity: payload.humidity ?? payload.hum ?? null,
+                light_intensity: payload.light_intensity ?? payload.light ?? null,
+                soil_moisture: payload.soil_moisture ?? payload.soil ?? null,
+                battery_level: payload.battery_level ?? payload.bat ?? null,
+                rssi: payload.rssi ?? null,
+              },
+            }));
+            console.log('[MQTT] ✅ Saved gateway sensor data to sensor_log');
+          } catch (logError: any) {
+            if (logError.name === 'ResourceNotFoundException') {
+              console.warn('[MQTT] ⚠️  sensor_log table not found - log not saved');
+            } else {
+              console.error('[MQTT] ❌ sensor_log save error:', logError.message);
+            }
+          }
+
+          if (deviceId) {
+            try {
+              await deviceRegistrationService.updateDeviceStatus(deviceId, 'online');
+            } catch (statusError) {
+              console.warn('[MQTT] Failed to update device status:', statusError);
+            }
+          }
+
+          void broadcastDeviceSnapshot('mqtt-sensor');
 
           return;
         }
@@ -535,6 +600,26 @@ app.use((req, res, next) => {
 app.use(cookieParser());
 app.use(express.json());
 
+// ==================== Request Logger Middleware ====================
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const start = Date.now();
+  const method = req.method;
+  const path = req.path;
+  const query = Object.keys(req.query).length > 0 ? JSON.stringify(req.query) : '';
+  
+  console.log(`[API] 📥 ${method} ${path} ${query ? '| Query: ' + query : ''}`);
+  
+  // Capture response end
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    const status = res.statusCode;
+    const statusEmoji = status >= 200 && status < 300 ? '✅' : status >= 400 ? '❌' : '⚠️';
+    console.log(`[API] 📤 ${statusEmoji} ${method} ${path} | Status: ${status} | Time: ${duration}ms`);
+  });
+  
+  next();
+});
+
 // ==================== In-Memory Database ====================
 const db: Database = {
   devices: [
@@ -614,6 +699,9 @@ const db: Database = {
   ],
   notifications: [],
 };
+
+const MAX_GATEWAY_READINGS = 200;
+const gatewayReadings: Array<Record<string, any>> = [];
 
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
   res.cookie('accessToken', accessToken, accessTokenCookie);
@@ -700,6 +788,8 @@ app.post('/api/devices/auto-register', async (req: Request, res: Response) => {
       console.warn(`[Auto-Register] DynamoDB save warning: ${dbError.message}`);
     }
 
+    void broadcastDeviceSnapshot('auto-register');
+
     res.status(201).json({
       success: true,
       message: 'Device auto-registered successfully',
@@ -734,6 +824,9 @@ let relayState: RelayState = {
 // SSE subscribers for live relay updates
 const relaySubscribers = new Set<Response>();
 
+// SSE subscribers for live device updates
+const deviceSubscribers = new Set<Response>();
+
 function broadcastRelayState() {
   const payload = `data: ${JSON.stringify(relayState)}\n\n`;
   for (const res of relaySubscribers) {
@@ -745,6 +838,35 @@ function broadcastRelayState() {
       res.write(payload);
     } catch (err) {
       relaySubscribers.delete(res);
+    }
+  }
+}
+
+async function broadcastDeviceSnapshot(reason: string) {
+  let devices: any[] = [];
+
+  try {
+    devices = await deviceRegistrationService.getAllDevices();
+  } catch (error) {
+    console.warn('[Devices SSE] Failed to fetch device snapshot:', error);
+  }
+
+  const message = JSON.stringify({
+    reason,
+    timestamp: new Date().toISOString(),
+    devices,
+  });
+  const payload = `event: devices\n` + `data: ${message}\n\n`;
+
+  for (const res of deviceSubscribers) {
+    try {
+      if ((res as any).writableEnded) {
+        deviceSubscribers.delete(res);
+        continue;
+      }
+      res.write(payload);
+    } catch (err) {
+      deviceSubscribers.delete(res);
     }
   }
 }
@@ -789,6 +911,53 @@ app.get('/api/relay/stream', (req: Request, res: Response) => {
   req.on('close', () => {
     clearInterval(heartbeat);
     relaySubscribers.delete(res);
+    try { res.end(); } catch {}
+  });
+});
+
+// SSE stream for realtime device updates
+app.get('/api/devices/stream', async (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write('retry: 3000\n');
+
+  try {
+    const devices = await deviceRegistrationService.getAllDevices();
+    res.write('event: init\n');
+    res.write(`data: ${JSON.stringify({
+      timestamp: new Date().toISOString(),
+      devices,
+    })}\n\n`);
+  } catch (error) {
+    res.write('event: init\n');
+    res.write(`data: ${JSON.stringify({
+      timestamp: new Date().toISOString(),
+      devices: [],
+      error: 'Failed to load device list',
+    })}\n\n`);
+  }
+
+  deviceSubscribers.add(res);
+
+  const heartbeat = setInterval(() => {
+    try {
+      if ((res as any).writableEnded) throw new Error('stream ended');
+      res.write('event: keepalive\n');
+      res.write('data: ping\n\n');
+    } catch {
+      clearInterval(heartbeat);
+      deviceSubscribers.delete(res);
+      try { res.end(); } catch {}
+    }
+  }, 30000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    deviceSubscribers.delete(res);
     try { res.end(); } catch {}
   });
 });
@@ -1315,6 +1484,212 @@ app.post('/api/sensors/soil-moisture', async (req: Request, res: Response) => {
     });
   }
 });
+
+// ==================== HEALTH CHECK API ====================
+app.get('/api/health', async (req: Request, res: Response) => {
+  try {
+    console.log('[HEALTH] 🏥 Health check request');
+    
+    // ตรวจสอบ DynamoDB connection
+    let dynamodbStatus = 'unknown';
+    try {
+      const result = await dynamoDb.send(new ScanCommand({
+        TableName: 'sensor_log',
+        Limit: 1,
+      }));
+      dynamodbStatus = 'connected';
+      console.log('[HEALTH] ✅ DynamoDB connected');
+    } catch (error: any) {
+      dynamodbStatus = 'error: ' + error.name;
+      console.warn('[HEALTH] ⚠️  DynamoDB error:', error.message);
+    }
+    
+    // ตรวจสอบ MQTT connection
+    let mqttStatus = 'disconnected';
+    if (mqttClient && mqttClient.connected) {
+      mqttStatus = 'connected';
+      console.log('[HEALTH] ✅ MQTT connected');
+    } else {
+      console.warn('[HEALTH] ⚠️  MQTT not connected');
+    }
+    
+    const response: APIResponse<any> = {
+      success: true,
+      message: 'Backend is healthy',
+      data: {
+        status: 'operational',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        services: {
+          dynamodb: dynamodbStatus,
+          mqtt: mqttStatus,
+        },
+        environment: {
+          node_env: process.env.NODE_ENV || 'development',
+          aws_region: process.env.AWS_REGION || 'ap-southeast-1',
+          port: PORT,
+        },
+      },
+    };
+    
+    res.status(200).json(response);
+  } catch (error: any) {
+    console.error('[HEALTH] ❌ Health check error:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Health check failed',
+      message: error.message,
+    });
+  }
+});
+
+// ==================== SENSOR LOGS API (DynamoDB sensor_log table) ====================
+// API สำหรับดึงข้อมูล sensor logs จากตาราง sensor_log ที่ AWS IoT Rule เขียนเข้าไป
+
+// GET /api/sensor-logs - ดึงข้อมูล sensor logs (รองรับการ filter ตาม mac_address)
+app.get('/api/sensor-logs', async (req: Request, res: Response) => {
+  // Disable caching for real-time sensor data
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
+  try {
+    const { mac_address, limit = '50', startDate, endDate } = req.query;
+    const tableName = 'sensor_log';
+    const maxLimit = Math.min(parseInt(limit as string) || 50, 100);
+    
+    console.log(`[SENSOR-LOGS] 🔍 Querying table: ${tableName}, limit: ${maxLimit}`);
+    if (mac_address) console.log(`[SENSOR-LOGS] 🔎 Filter by MAC: ${mac_address}`);
+    if (startDate || endDate) console.log(`[SENSOR-LOGS] 📅 Date range: ${startDate} to ${endDate}`);
+
+    // ถ้ามี mac_address ให้ Query ด้วย partition key
+    if (mac_address) {
+      const params: any = {
+        TableName: tableName,
+        KeyConditionExpression: 'mac_address = :mac',
+        ExpressionAttributeValues: {
+          ':mac': mac_address,
+        },
+        ScanIndexForward: false, // เรียงจากใหม่สุดไปเก่าสุด
+        Limit: maxLimit,
+      };
+
+      // ถ้ามีการกรองตาม date range
+      if (startDate || endDate) {
+        if (startDate && endDate) {
+          params.KeyConditionExpression += ' AND created_at BETWEEN :start AND :end';
+          params.ExpressionAttributeValues[':start'] = startDate;
+          params.ExpressionAttributeValues[':end'] = endDate;
+        } else if (startDate) {
+          params.KeyConditionExpression += ' AND created_at >= :start';
+          params.ExpressionAttributeValues[':start'] = startDate;
+        } else if (endDate) {
+          params.KeyConditionExpression += ' AND created_at <= :end';
+          params.ExpressionAttributeValues[':end'] = endDate;
+        }
+      }
+
+      console.log(`[SENSOR-LOGS] 🚀 Executing Query with params:`, JSON.stringify(params, null, 2));
+      const result = await dynamoDb.send(new QueryCommand(params));
+      console.log(`[SENSOR-LOGS] ✅ Query success! Found ${result.Items?.length || 0} items`);
+      
+      return res.json({
+        success: true,
+        count: result.Items?.length || 0,
+        data: result.Items || [],
+      });
+    }
+
+    // ถ้าไม่มี mac_address ให้ Scan ทั้งตาราง (ใช้สำหรับดูภาพรวม)
+    console.log(`[SENSOR-LOGS] 🔄 No MAC filter, scanning full table`);
+    const scanParams = {
+      TableName: tableName,
+      Limit: maxLimit,
+    };
+
+    console.log(`[SENSOR-LOGS] 🚀 Executing Scan`);
+    const result = await dynamoDb.send(new ScanCommand(scanParams));
+    console.log(`[SENSOR-LOGS] ✅ Scan success! Found ${result.Items?.length || 0} items`);
+
+    const items = result.Items || [];
+    const sortedItems = [...items].sort((a: any, b: any) => {
+      const timeA = Date.parse(String(a?.created_at ?? '')) || 0;
+      const timeB = Date.parse(String(b?.created_at ?? '')) || 0;
+      return timeB - timeA;
+    });
+
+    return res.json({
+      success: true,
+      count: items.length,
+      data: sortedItems.slice(0, maxLimit),
+    });
+  } catch (error: any) {
+    console.error('[SENSOR-LOGS] ❌ Error:', error.message);
+    console.error('[SENSOR-LOGS] Error name:', error.name);
+    console.error('[SENSOR-LOGS] Error code:', error.code);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to fetch sensor logs',
+      message: error?.message,
+      details: {
+        errorName: error?.name,
+        errorCode: error?.code,
+      },
+    });
+  }
+});
+
+// GET /api/sensor-logs/:mac_address/latest - ดึงข้อมูลล่าสุดของ sensor
+app.get('/api/sensor-logs/:mac_address/latest', async (req: Request, res: Response) => {
+  // Disable caching for real-time sensor data
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
+  try {
+    const { mac_address } = req.params;
+    const tableName = 'sensor_log';
+    
+    console.log(`[SENSOR-LATEST] 🔍 Fetching latest for MAC: ${mac_address}`);
+
+    const params = {
+      TableName: tableName,
+      KeyConditionExpression: 'mac_address = :mac',
+      ExpressionAttributeValues: {
+        ':mac': mac_address,
+      },
+      ScanIndexForward: false,
+      Limit: 1,
+    };
+
+    console.log(`[SENSOR-LATEST] 🚀 Executing Query`);
+    const result = await dynamoDb.send(new QueryCommand(params));
+
+    if (result.Items && result.Items.length > 0) {
+      console.log(`[SENSOR-LATEST] ✅ Found latest reading:`, result.Items[0]);
+      return res.json({
+        success: true,
+        data: result.Items[0],
+      });
+    }
+
+    console.log(`[SENSOR-LATEST] ⚠️  No data found for MAC: ${mac_address}`);
+    return res.status(404).json({
+      success: false,
+      error: 'No data found for this sensor',
+    });
+  } catch (error: any) {
+    console.error('[SENSOR-LATEST] ❌ Error:', error.message);
+    console.error('[SENSOR-LATEST] Error name:', error.name);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to fetch sensor data',
+      message: error?.message,
+    });
+  }
+});
+
+// ==================== IoT INGEST API ====================
 app.post('/api/iot/ingest', async (req: Request, res: Response) => {
   try {
     const {
@@ -1338,9 +1713,14 @@ app.post('/api/iot/ingest', async (req: Request, res: Response) => {
       ? timestamp
       : Date.parse(timestamp || new Date().toISOString());
 
+    // Generate sensorId from MAC address if available, otherwise from deviceId
+    const macAddress = mac || deviceId;
+    const sensorId = macAddress.replace(/[:-]/g, '').toUpperCase();
+
     const record = {
+      sensorId,  // Add sensorId for DynamoDB SensorData table
       deviceId,
-      timestamp: Number.isFinite(timestampMs) ? timestampMs : Date.now(),
+      timestamp: new Date(Number.isFinite(timestampMs) ? timestampMs : Date.now()).toISOString(),
       mac: mac || null,
       temperature: temp ?? null,
       humidity: hum ?? null,
@@ -2047,6 +2427,8 @@ app.post('/api/devices/register', async (req: Request, res: Response) => {
       firmwareVersion: firmwareVersion || '1.0.0'
     });
 
+    void broadcastDeviceSnapshot('register');
+
     res.json({
       success: true,
       message: 'Device registered successfully',
@@ -2118,6 +2500,8 @@ app.put('/api/devices/:id/name', async (req: Request, res: Response) => {
 
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const device = await deviceRegistrationService.updateDeviceName(id, name);
+
+    void broadcastDeviceSnapshot('update-name');
     
     res.json({
       success: true,
@@ -2147,6 +2531,8 @@ app.put('/api/devices/:id/type', async (req: Request, res: Response) => {
 
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const device = await deviceRegistrationService.updateDeviceType(id, deviceType);
+
+    void broadcastDeviceSnapshot('update-type');
     
     res.json({
       success: true,
@@ -2176,6 +2562,8 @@ app.put('/api/devices/:id/status', async (req: Request, res: Response) => {
 
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     const device = await deviceRegistrationService.updateDeviceStatus(id, status);
+
+    void broadcastDeviceSnapshot('update-status');
     
     res.json({
       success: true,
@@ -2196,6 +2584,8 @@ app.delete('/api/devices/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
     await deviceRegistrationService.deleteDevice(id);
+
+    void broadcastDeviceSnapshot('delete');
     res.json({
       success: true,
       message: 'Device deleted successfully'
@@ -2213,6 +2603,11 @@ app.delete('/api/devices/:id', async (req: Request, res: Response) => {
 
 // GET: ข้อมูล Sensor ตาม deviceId
 app.get('/api/sensor/data', async (req: Request, res: Response) => {
+  // Disable caching for real-time sensor data
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
   try {
     const { deviceId, limit } = req.query;
 
@@ -2248,21 +2643,46 @@ app.get('/api/sensor/data', async (req: Request, res: Response) => {
 app.get('/api/sensor/all', async (req: Request, res: Response) => {
   try {
     const { limit } = req.query;
-    const data = await sensorService.getAllSensorData(parseInt(limit as string) || 50);
+    const resolvedLimit = parseInt(limit as string) || 50;
+    const data = await sensorService.getAllSensorData(resolvedLimit);
+    const fallback = data.length > 0
+      ? data
+      : gatewayReadings.slice(0, resolvedLimit);
 
     res.json({
       success: true,
-      count: data.length,
-      data: data,
+      count: fallback.length,
+      data: fallback,
     });
   } catch (error: any) {
     console.error('[API Error] getAllSensorData:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to fetch all sensor data',
-      message: error.message,
+    const resolvedLimit = parseInt(req.query.limit as string) || 50;
+    const fallback = gatewayReadings.slice(0, resolvedLimit);
+    res.json({
+      success: true,
+      count: fallback.length,
+      data: fallback,
+      fallback: true,
     });
   }
+});
+
+// GET: ข้อมูล Gateway แบบสดจาก MQTT (memory)
+app.get('/api/gateway/live', (req: Request, res: Response) => {
+  // Disable caching for real-time data
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
+  const { limit } = req.query;
+  const resolvedLimit = parseInt(limit as string) || 50;
+  const data = gatewayReadings.slice(0, resolvedLimit);
+
+  res.json({
+    success: true,
+    count: data.length,
+    data: data,
+  });
 });
 
 // GET: ข้อมูล Sensor ตามช่วงเวลา
@@ -2953,6 +3373,36 @@ app.get('*', (req: Request, res: Response) => {
     message: `Backend (port ${currentPort}) เสิร์ฟเฉพาะ API endpoints เท่านั้น`,
     version: '1.0.0',
     timestamp: new Date().toISOString()
+  });
+});
+
+// ==================== 404 Not Found Handler ====================
+app.use((req: Request, res: Response) => {
+  console.warn(`[404] ❌ Route not found: ${req.method} ${req.path}`);
+  res.status(404).json({
+    success: false,
+    error: 'Route not found',
+    path: req.path,
+    method: req.method,
+    availableEndpoints: {
+      health: 'GET /api/health',
+      sensorLogs: 'GET /api/sensor-logs?mac_address=XX:XX:XX:XX:XX:XX&limit=50',
+      sensorLatest: 'GET /api/sensor-logs/:mac_address/latest',
+    },
+  });
+});
+
+// ==================== Global Error Handler ====================
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  console.error(`[ERROR] 🔥 ${req.method} ${req.path}`);
+  console.error(`[ERROR] Message:`, err.message);
+  console.error(`[ERROR] Stack:`, err.stack);
+  
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error',
+    message: err.message,
+    path: req.path,
   });
 });
 

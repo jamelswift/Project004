@@ -1,0 +1,1 @@
+Command: cmake -G Ninja -DPYTHON_DEPS_CHECKED=1 -DPYTHON=C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe -DESP_PLATFORM=1 -DCCACHE_ENABLE=1 C:\io-t-sensor-management.test\ESP32-C6-Gateway

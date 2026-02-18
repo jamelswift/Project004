@@ -2,7 +2,7 @@
 #define SECRETS_H
 
 // WiFi Configuration
-#define ESP_WIFI_SSID "GETZY"
+#define ESP_WIFI_SSID "Getzy"
 #define ESP_WIFI_PASS "Wipatsasicha7"
 
 // MQTT Configuration (AWS IoT Core or other broker)
@@ -14,11 +14,6 @@
 #define MQTT_TOPIC_CONTROL "esp32-relay-01/sensor/control"
 #define MQTT_TOPIC_EVENT "esp32-relay-01/sensor/event"
 
-// Supabase Configuration
-#define SUPABASE_URL "https://your-project-ref.supabase.co/rest/v1/sensor_logs"
-#define SUPABASE_EVENT_URL "https://your-project-ref.supabase.co/rest/v1/event_logs"
-#define SUPABASE_KEY "your-supabase-anon-key"
-#define DEVICE_SECRET "your-device-secret-token"
 
 // ESP-NOW Configuration
 #define ESPNOW_CHANNEL 6 // Must match the gateway Wi-Fi channel

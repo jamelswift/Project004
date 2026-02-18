@@ -1,0 +1,10 @@
+{
+  "mac_address": { "S": "1c:db:d4:c6:77:00" },
+  "created_at": { "S": "2026-02-18T10:45:35Z" },
+  "temperature": { "N": "25.2" },
+  "humidity": { "N": "61.1" },
+  "light_intensity": { "N": "78" },
+  "soil_moisture": { "N": "46" },
+  "battery_level": { "N": "3.79" },
+  "rssi": { "N": "-40" }
+}

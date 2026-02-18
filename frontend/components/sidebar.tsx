@@ -32,6 +32,12 @@ export function Sidebar({ className }: SidebarProps) {
             active: pathname.startsWith("/dashboard/system") || pathname.startsWith("/dashboard/control"),
         },
         {
+            label: "Sensor Gateway",
+            icon: Radio,
+            href: "/dashboard/gateway",
+            active: pathname.startsWith("/dashboard/gateway"),
+        },
+        {
             label: "การแจ้งเตือน",
             icon: Bell,
             href: "/dashboard/alerts",

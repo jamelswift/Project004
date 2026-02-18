@@ -11,12 +11,17 @@
 
 #include "secrets.h"
 
-#define SUPABASE_URL "https://avbimpgodezdjmmjiqod.supabase.co/rest/v1/sensor_logs"
-#define SUPABASE_EVENT_URL "https://avbimpgodezdjmmjiqod.supabase.co/rest/v1/event_logs"
-
 static const char *TAG = "SUPABASE";
 static QueueHandle_t supabase_queue = NULL;
 static QueueHandle_t supabase_event_queue = NULL;
+
+static bool supabase_enabled(void)
+{
+    return SUPABASE_URL[0] != '\0' &&
+           SUPABASE_EVENT_URL[0] != '\0' &&
+           SUPABASE_KEY[0] != '\0' &&
+           DEVICE_SECRET[0] != '\0';
+}
 
 
 typedef struct
@@ -97,6 +102,12 @@ static char *create_event_json_payload(const supabase_event_t *data)
  */
 static void perform_supabase_request(const char *json_payload, const char *url_endpoint)
 {
+    if (url_endpoint == NULL || url_endpoint[0] == '\0' || !supabase_enabled())
+    {
+        ESP_LOGW(TAG, "Supabase disabled: missing configuration");
+        return;
+    }
+
     esp_http_client_config_t config = {
         .url = url_endpoint,
         .method = HTTP_METHOD_POST,
@@ -217,6 +228,12 @@ void supabase_task(void *pvParameters)
 
 void supabase_client_init(void)
 {
+    if (!supabase_enabled())
+    {
+        ESP_LOGW(TAG, "Supabase disabled: missing configuration");
+        return;
+    }
+
     supabase_queue = xQueueCreate(100, sizeof(supabase_data_t));
     if (supabase_queue == NULL)
     {

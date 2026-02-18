@@ -1,5 +1,6 @@
 "use client"
 
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DashboardMap } from "@/components/system/dashboard-map"
 import { NetworkTopology } from "@/components/system/network-topology"
@@ -13,36 +14,26 @@ import {
   ShieldCheck,
 } from "lucide-react"
 
-const statCards = [
-  {
-    title: "อุณหภูมิ",
-    value: "0.0",
-    unit: "°C",
-    icon: Thermometer,
-    tone: "text-red-500",
-  },
-  {
-    title: "ความชื้น",
-    value: "0.0",
-    unit: "%",
-    icon: Droplets,
-    tone: "text-blue-500",
-  },
-  {
-    title: "ความเข้มแสง",
-    value: "0",
-    unit: "%",
-    icon: Sun,
-    tone: "text-amber-500",
-  },
-  {
-    title: "ความชื้นดิน",
-    value: "0",
-    unit: "%",
-    icon: Leaf,
-    tone: "text-emerald-500",
-  },
-]
+interface SensorReading {
+  deviceId: string
+  mac: string | null
+  temperature: number | null
+  humidity: number | null
+  light: number | null
+  soil: number | null
+  battery: number | null
+  rssi: number | null
+  timestamp: string
+}
+
+interface AverageStats {
+  temperature: number
+  humidity: number
+  light: number
+  soil: number
+  activeNodes: number
+  totalNodes: number
+}
 
 const chartLegend = [
   { label: "humidity", color: "bg-emerald-500" },
@@ -58,7 +49,173 @@ const batteryLegend = [
   { label: "batteryLevel", color: "bg-emerald-500" },
 ]
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+
 export default function DashboardPage() {
+  const [stats, setStats] = useState<AverageStats>({
+    temperature: 0,
+    humidity: 0,
+    light: 0,
+    soil: 0,
+    activeNodes: 0,
+    totalNodes: 5,
+  })
+  const [loading, setLoading] = useState(true)
+
+  // คำนวณค่าเฉลี่ยจากโหนดทั้งหมด
+  const calculateAverages = (readings: SensorReading[]): AverageStats => {
+    if (readings.length === 0) {
+      return {
+        temperature: 0,
+        humidity: 0,
+        light: 0,
+        soil: 0,
+        activeNodes: 0,
+        totalNodes: 5,
+      }
+    }
+
+    // กรองเฉพาะโหนดที่มีข้อมูลใน 2 นาทีที่ผ่านมา
+    const twoMinutesAgo = Date.now() - 2 * 60 * 1000
+    const recentReadings = readings.filter(r => {
+      const timestamp = new Date(r.timestamp).getTime()
+      return timestamp > twoMinutesAgo
+    })
+
+    // Group by MAC address เพื่อหาค่าล่าสุดของแต่ละโหนด
+    const latestByNode = new Map<string, SensorReading>()
+    recentReadings.forEach(reading => {
+      const mac = reading.mac || reading.deviceId
+      if (!latestByNode.has(mac) || 
+          new Date(reading.timestamp).getTime() > new Date(latestByNode.get(mac)!.timestamp).getTime()) {
+        latestByNode.set(mac, reading)
+      }
+    })
+
+    const nodeReadings = Array.from(latestByNode.values())
+    const activeNodes = nodeReadings.length
+
+    // คำนวณค่าเฉลี่ย (เฉพาะค่าที่ไม่เป็น null)
+    const sum = {
+      temperature: 0,
+      humidity: 0,
+      light: 0,
+      soil: 0,
+    }
+    const count = {
+      temperature: 0,
+      humidity: 0,
+      light: 0,
+      soil: 0,
+    }
+
+    nodeReadings.forEach(reading => {
+      if (reading.temperature !== null && reading.temperature !== undefined) {
+        sum.temperature += reading.temperature
+        count.temperature++
+      }
+      if (reading.humidity !== null && reading.humidity !== undefined) {
+        sum.humidity += reading.humidity
+        count.humidity++
+      }
+      if (reading.light !== null && reading.light !== undefined) {
+        sum.light += reading.light
+        count.light++
+      }
+      if (reading.soil !== null && reading.soil !== undefined) {
+        sum.soil += reading.soil
+        count.soil++
+      }
+    })
+
+    return {
+      temperature: count.temperature > 0 ? sum.temperature / count.temperature : 0,
+      humidity: count.humidity > 0 ? sum.humidity / count.humidity : 0,
+      light: count.light > 0 ? sum.light / count.light : 0,
+      soil: count.soil > 0 ? sum.soil / count.soil : 0,
+      activeNodes,
+      totalNodes: 5,
+    }
+  }
+
+  // ดึงข้อมูลจาก API
+  const fetchGatewayData = async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/gateway/live?limit=100`)
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`)
+      }
+      
+      const payload = await response.json()
+      const readings: SensorReading[] = Array.isArray(payload?.data)
+        ? payload.data.map((item: any) => ({
+            deviceId: item.deviceId || item.mac || "Unknown",
+            mac: item.mac || null,
+            temperature: item.temperature ?? null,
+            humidity: item.humidity ?? null,
+            light: item.light ?? null,
+            soil: item.soil ?? null,
+            battery: item.battery ?? null,
+            rssi: item.rssi ?? null,
+            timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
+          }))
+        : []
+
+      const averages = calculateAverages(readings)
+      setStats(averages)
+    } catch (error) {
+      console.error("[Dashboard] Failed to fetch gateway data:", error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchGatewayData()
+    
+    // อัปเดตทุก 5 วินาที
+    const interval = setInterval(fetchGatewayData, 5000)
+    
+    return () => clearInterval(interval)
+  }, [])
+
+  const statCards = [
+    {
+      title: "อุณหภูมิ",
+      value: stats.temperature.toFixed(1),
+      unit: "°C",
+      icon: Thermometer,
+      tone: "text-red-500",
+      status: stats.activeNodes > 0 ? "ค่าเฉลี่ย" : "ไม่มีข้อมูล",
+    },
+    {
+      title: "ความชื้น",
+      value: stats.humidity.toFixed(1),
+      unit: "%",
+      icon: Droplets,
+      tone: "text-blue-500",
+      status: stats.activeNodes > 0 ? "ค่าเฉลี่ย" : "ไม่มีข้อมูล",
+    },
+    {
+      title: "ความเข้มแสง",
+      value: Math.round(stats.light).toString(),
+      unit: "%",
+      icon: Sun,
+      tone: "text-amber-500",
+      status: stats.activeNodes > 0 ? "ค่าเฉลี่ย" : "ไม่มีข้อมูล",
+    },
+    {
+      title: "ความชื้นดิน",
+      value: Math.round(stats.soil).toString(),
+      unit: "%",
+      icon: Leaf,
+      tone: "text-emerald-500",
+      status: stats.activeNodes > 0 ? "ค่าเฉลี่ย" : "ไม่มีข้อมูล",
+    },
+  ]
+
+  const uptime = stats.activeNodes > 0 ? Math.round((stats.activeNodes / stats.totalNodes) * 100) : 0
+
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -89,8 +246,8 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <p className="text-xs text-white/70 mt-2 flex items-center gap-1.5 font-medium">
-                  <span className="inline-block w-2 h-2 rounded-full bg-white/50 animate-pulse"></span>
-                  ไม่มีข้อมูล
+                  <span className={`inline-block w-2 h-2 rounded-full ${stats.activeNodes > 0 ? 'bg-green-400 animate-pulse' : 'bg-white/50'}`}></span>
+                  {card.status}
                 </p>
               </CardContent>
             </Card>
@@ -225,17 +382,19 @@ export default function DashboardPage() {
           <CardContent className="space-y-2.5 text-xs">
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90">การทำงานระบบ</span>
-              <span className="rounded-full bg-white/30 backdrop-blur-sm px-3 py-1.5 text-white font-black shadow-lg">
-                ทำงานปกติ
+              <span className={`rounded-full backdrop-blur-sm px-3 py-1.5 font-black shadow-lg ${
+                stats.activeNodes > 0 ? 'bg-green-500/80 text-white' : 'bg-white/30 text-white'
+              }`}>
+                {stats.activeNodes > 0 ? 'ทำงานปกติ' : 'รอข้อมูล'}
               </span>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90">อุปกรณ์ที่ทำงานอยู่</span>
-              <span className="font-black text-white">0 / 0 รายการ</span>
+              <span className="font-black text-white">{stats.activeNodes} / {stats.totalNodes} รายการ</span>
             </div>
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90">ความเสถียร</span>
-              <span className="font-black text-white">0% ออนไลน์</span>
+              <span className="font-black text-white">{uptime}% ออนไลน์</span>
             </div>
           </CardContent>
         </Card>

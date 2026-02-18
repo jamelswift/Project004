@@ -2,10 +2,7 @@
 #define SUPABASE_CLIENT_H
 
 #include <stdint.h>
-
-#define SUPABASE_URL "https://avbimpgodezdjmmjiqod.supabase.co/rest/v1/sensor_logs"
-#define SUPABASE_KEY "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2YmltcGdvZGV6ZGptbWppcW9kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjY0NzEyODgsImV4cCI6MjA4MjA0NzI4OH0.EHDML5mRYXIW3sr3Yqgva2a0vJS4ychp2xUpvF-AcEI"
-#define DEVICE_SECRET "my-secure-iot-token-2026"
+#include "secrets.h"
 
 
 

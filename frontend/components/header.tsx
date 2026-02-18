@@ -60,6 +60,12 @@ export function Header() {
       active: pathname.startsWith("/dashboard/system") || pathname.startsWith("/dashboard/control"),
     },
     {
+      label: "Sensor Gateway",
+      icon: Radio,
+      href: "/dashboard/gateway",
+      active: pathname.startsWith("/dashboard/gateway"),
+    },
+    {
       label: t("schedule"),
       icon: Clock,
       href: "/dashboard/schedule",
@@ -100,7 +106,7 @@ export function Header() {
           <div className="ml-auto flex items-center gap-4">
 
             {/* Search */}
-            <div className="relative w-80">
+            <div suppressHydrationWarning className="relative w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
               <Input
                 placeholder={t("search_placeholder")}
@@ -109,7 +115,12 @@ export function Header() {
             </div>
 
             {/* Notification */}
-            <Button variant="ghost" size="icon" className="relative rounded-xl hover:bg-gray-50">
+            <Button 
+              suppressHydrationWarning
+              variant="ghost" 
+              size="icon" 
+              className="relative rounded-xl hover:bg-gray-50"
+            >
               <Bell className="h-5 w-5 text-gray-600" />
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
             </Button>
@@ -118,6 +129,7 @@ export function Header() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
+                  suppressHydrationWarning
                   variant="ghost"
                   size="icon"
                   className="rounded-xl bg-gray-50 hover:bg-gray-100"

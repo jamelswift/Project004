@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import L from "leaflet"
+import type { LayerGroup, Map as LeafletMap } from "leaflet"
 
 const defaultCenter: [number, number] = [13.73006306007071, 100.78102409026238]
 const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001") : "http://localhost:3001"
@@ -34,11 +34,30 @@ type DashboardMapProps = {
   zoom?: number
 }
 
+function deriveNodeStatuses(devices: DeviceData[]) {
+  const statuses: Record<string, "on" | "off"> = {}
+  hardwarePoints.forEach((point) => {
+    const device = devices.find(
+      (d: DeviceData) =>
+        d.deviceId === point.id ||
+        d.deviceId?.includes(point.id) ||
+        d.name?.includes(point.name)
+    )
+    const isOnline =
+      device?.status === "online" ||
+      device?.status === "active" ||
+      device?.status === "on"
+    statuses[point.id] = isOnline ? "on" : "off"
+  })
+  return statuses
+}
+
 export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMapProps) {
   const mapRef = useRef<HTMLDivElement | null>(null)
-  const leafletRef = useRef<L.Map | null>(null)
-  const hardwareLayerRef = useRef<L.LayerGroup | null>(null)
-  const linesLayerRef = useRef<L.LayerGroup | null>(null)
+  const leafletRef = useRef<LeafletMap | null>(null)
+  const hardwareLayerRef = useRef<LayerGroup | null>(null)
+  const linesLayerRef = useRef<LayerGroup | null>(null)
+  const leafletModuleRef = useRef<typeof import("leaflet") | null>(null)
 
   const handleReset = () => {
     if (leafletRef.current) {
@@ -58,73 +77,114 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
       return
     }
 
-    const map = L.map(mapRef.current).setView(center, zoom)
-    leafletRef.current = map
+    let isMounted = true
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap",
-    }).addTo(map)
+    const initMap = async () => {
+      const leaflet = leafletModuleRef.current ?? (await import("leaflet"))
+      leafletModuleRef.current = leaflet
+      if (!isMounted || !mapRef.current || leafletRef.current) return
 
-    L.circleMarker(center, {
-      radius: 8,
-      color: "#2563eb",
-      fillColor: "#3b82f6",
-      fillOpacity: 0.9,
-    })
-      .addTo(map)
-      .bindPopup("คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี สจล.")
+      const map = leaflet.map(mapRef.current).setView(center, zoom)
+      leafletRef.current = map
 
-    hardwareLayerRef.current = L.layerGroup().addTo(map)
-    linesLayerRef.current = L.layerGroup().addTo(map)
+      leaflet
+        .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: "© OpenStreetMap",
+        })
+        .addTo(map)
 
+      leaflet
+        .circleMarker(center, {
+          radius: 8,
+          color: "#2563eb",
+          fillColor: "#3b82f6",
+          fillOpacity: 0.9,
+        })
+        .addTo(map)
+        .bindPopup("คณะครุศาสตร์อุตสาหกรรมและเทคโนโลยี สจล.")
+
+      hardwareLayerRef.current = leaflet.layerGroup().addTo(map)
+      linesLayerRef.current = leaflet.layerGroup().addTo(map)
+    }
+
+    void initMap()
 
     return () => {
-      map.remove()
-      leafletRef.current = null
+      isMounted = false
+      if (leafletRef.current) {
+        leafletRef.current.remove()
+        leafletRef.current = null
+      }
     }
   }, [center, zoom])
 
   // Fetch node statuses from API every 5 seconds
   useEffect(() => {
+    let eventSource: EventSource | null = null
+    let pollInterval: ReturnType<typeof setInterval> | null = null
+
+    const applyStatuses = (devices: DeviceData[]) => {
+      const statuses = deriveNodeStatuses(devices)
+      setNodeStatuses((prev) => {
+        const changed = Object.keys(statuses).some((key) => statuses[key] !== prev[key])
+        return changed ? statuses : prev
+      })
+    }
+
     const fetchNodeStatuses = async () => {
       try {
         const response = await fetch(`${API_URL}/api/devices`, {
           credentials: "include",
         })
         if (!response.ok) throw new Error("Failed to fetch devices")
-        
+
         const data = await response.json()
         const devices: DeviceData[] = Array.isArray(data.data) ? data.data : []
-        
-        const statuses: Record<string, "on" | "off"> = {}
-        hardwarePoints.forEach((point) => {
-          const device = devices.find(
-            (d: DeviceData) =>
-              d.deviceId === point.id ||
-              d.deviceId?.includes(point.id) ||
-              d.name?.includes(point.name)
-          )
-          const isOnline =
-            device?.status === "online" ||
-            device?.status === "active" ||
-            device?.status === "on"
-          statuses[point.id] = isOnline ? "on" : "off"
-        })
-        
-        setNodeStatuses((prev) => {
-          // Only update if there's a change
-          const changed = Object.keys(statuses).some((key) => statuses[key] !== prev[key])
-          return changed ? statuses : prev
-        })
+        applyStatuses(devices)
       } catch (error) {
         console.warn("[Dashboard Map] Failed to fetch node statuses:", error)
-        // Keep existing statuses on error
       }
     }
 
-    fetchNodeStatuses()
-    const interval = setInterval(fetchNodeStatuses, 5000)
-    return () => clearInterval(interval)
+    const startPolling = () => {
+      if (pollInterval) return
+      fetchNodeStatuses()
+      pollInterval = setInterval(fetchNodeStatuses, 5000)
+    }
+
+    try {
+      eventSource = new EventSource(`${API_URL}/api/devices/stream`, {
+        withCredentials: true,
+      })
+
+      eventSource.addEventListener("init", (event) => {
+        const payload = JSON.parse((event as MessageEvent).data || "{}")
+        const devices: DeviceData[] = Array.isArray(payload.devices) ? payload.devices : []
+        applyStatuses(devices)
+      })
+
+      eventSource.addEventListener("devices", (event) => {
+        const payload = JSON.parse((event as MessageEvent).data || "{}")
+        const devices: DeviceData[] = Array.isArray(payload.devices) ? payload.devices : []
+        applyStatuses(devices)
+      })
+
+      eventSource.addEventListener("error", () => {
+        eventSource?.close()
+        eventSource = null
+        startPolling()
+      })
+    } catch (error) {
+      console.warn("[Dashboard Map] SSE init failed, fallback to polling:", error)
+      startPolling()
+    }
+
+    return () => {
+      eventSource?.close()
+      if (pollInterval) {
+        clearInterval(pollInterval)
+      }
+    }
   }, [])
 
   // Render markers and connection lines - Dynamic Network Topology
@@ -151,7 +211,10 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
       const markerBorder = isActive ? "#16a34a" : "#6b7280"
       const markerRadius = isActive ? 7 : 5
       
-      const marker = L.circleMarker(position, {
+      const leaflet = leafletModuleRef.current
+      if (!leaflet) return
+
+      const marker = leaflet.circleMarker(position, {
         radius: markerRadius,
         color: markerBorder,
         fillColor: markerColor,
@@ -174,7 +237,7 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
 
       // Draw connection line from gateway to active nodes
       if (isActive) {
-        const line = L.polyline([center, position], {
+        const line = leaflet.polyline([center, position], {
           color: "#22c55e", // Green for connected
           weight: 3,
           opacity: 0.8,
@@ -195,7 +258,10 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
         <small style="color: #666;">เครือข่ายทั้งหมด: ${((activeCount / hardwarePoints.length) * 100).toFixed(0)}%</small>
       </div>
     `
-    const gatewayMarker = L.circleMarker(center, {
+    const leaflet = leafletModuleRef.current
+    if (!leaflet) return
+
+    const gatewayMarker = leaflet.circleMarker(center, {
       radius: 8,
       color: "#2563eb",
       fillColor: "#3b82f6",

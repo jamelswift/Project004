@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef, useCallback, useMemo } from "react"
 
-const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001") : "http://localhost:3001"
+const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000") : "http://localhost:5000"
 
 const hardwarePoints = [
   { id: "HW-01", name: "Node A" },
@@ -12,347 +12,730 @@ const hardwarePoints = [
   { id: "HW-05", name: "Node E" },
 ]
 
-interface DeviceData {
+interface SensorReading {
   deviceId: string
-  name?: string
-  status: string
+  mac: string | null
+  temperature: number | null
+  humidity: number | null
+  light: number | null
+  soil: number | null
+  battery: number | null
+  rssi: number | null
+  timestamp: string
+}
+
+// ตรวจสอบว่าโหนดออนไลน์หรือไม่ (ส่งข้อมูลภายใน 2 นาที)
+function isNodeOnline(timestamp: string): boolean {
+  const twoMinutesAgo = Date.now() - 2 * 60 * 1000
+  const readingTime = new Date(timestamp).getTime()
+  return readingTime > twoMinutesAgo
+}
+
+// Map MAC addresses to nodes
+function mapReadingsToNodes(readings: SensorReading[]) {
+  const twoMinutesAgo = Date.now() - 2 * 60 * 1000
+  const activeReadings = readings.filter(r => {
+    const timestamp = new Date(r.timestamp).getTime()
+    return timestamp > twoMinutesAgo
+  })
+
+  // Group by MAC address and get latest reading for each
+  const latestByMac = new Map<string, SensorReading>()
+  activeReadings.forEach(reading => {
+    const mac = reading.mac || reading.deviceId
+    if (!latestByMac.has(mac) || 
+        new Date(reading.timestamp).getTime() > new Date(latestByMac.get(mac)!.timestamp).getTime()) {
+      latestByMac.set(mac, reading)
+    }
+  })
+
+  // Sort MAC addresses for consistent mapping
+  const sortedMacs = Array.from(latestByMac.keys()).sort()
+  
+  // Map to nodes
+  const nodeStatuses: Record<string, { status: "on" | "off", mac?: string, rssi?: number }> = {}
+  hardwarePoints.forEach((point, index) => {
+    if (index < sortedMacs.length) {
+      const mac = sortedMacs[index]
+      const reading = latestByMac.get(mac)!
+      nodeStatuses[point.id] = {
+        status: "on",
+        mac: mac,
+        rssi: reading.rssi ?? undefined
+      }
+    } else {
+      nodeStatuses[point.id] = { status: "off" }
+    }
+  })
+
+  return nodeStatuses
 }
 
 export function NetworkTopology() {
-  const [nodeStatuses, setNodeStatuses] = useState<Record<string, "on" | "off">>(
-    hardwarePoints.reduce<Record<string, "on" | "off">>((acc, point) => {
-      acc[point.id] = "on"
+  const [nodeStatuses, setNodeStatuses] = useState<Record<string, { status: "on" | "off", mac?: string, rssi?: number }>>(
+    hardwarePoints.reduce<Record<string, { status: "on" | "off" }>>((acc, point) => {
+      acc[point.id] = { status: "off" }
       return acc
     }, {})
   )
 
+  // Store previous positions for smooth animation
+  const prevPositionsRef = useRef<Record<string, { x: number; y: number }>>({})
+
   useEffect(() => {
-    const fetchNodeStatuses = async () => {
+    const fetchGatewayData = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/devices`, {
-          credentials: "include",
-        })
-        if (!response.ok) throw new Error("Failed to fetch devices")
+        const response = await fetch(`${API_URL}/api/gateway/live?limit=100`)
+        if (!response.ok) throw new Error(`API Error: ${response.status}`)
+        
+        const payload = await response.json()
+        const readings: SensorReading[] = Array.isArray(payload?.data)
+          ? payload.data.map((item: any) => ({
+              deviceId: item.deviceId || item.mac || "Unknown",
+              mac: item.mac || null,
+              temperature: item.temperature ?? null,
+              humidity: item.humidity ?? null,
+              light: item.light ?? null,
+              soil: item.soil ?? null,
+              battery: item.battery ?? null,
+              rssi: item.rssi ?? null,
+              timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
+            }))
+          : []
 
-        const data = await response.json()
-        const devices: DeviceData[] = Array.isArray(data.data) ? data.data : []
-
-        const statuses: Record<string, "on" | "off"> = {}
-        hardwarePoints.forEach((point) => {
-          const device = devices.find(
-            (d: DeviceData) =>
-              d.deviceId === point.id ||
-              d.deviceId?.includes(point.id) ||
-              d.name?.includes(point.name)
-          )
-          const isOnline =
-            device?.status === "online" ||
-            device?.status === "active" ||
-            device?.status === "on"
-          statuses[point.id] = isOnline ? "on" : "off"
-        })
-
-        setNodeStatuses((prev) => {
-          const changed = Object.keys(statuses).some((key) => statuses[key] !== prev[key])
-          return changed ? statuses : prev
-        })
+        const statuses = mapReadingsToNodes(readings)
+        setNodeStatuses(statuses)
       } catch (error) {
-        console.warn("[Network Topology] Failed to fetch node statuses:", error)
+        console.warn("[Network Topology] Failed to fetch gateway data:", error)
       }
     }
 
-    fetchNodeStatuses()
-    const interval = setInterval(fetchNodeStatuses, 5000)
+    fetchGatewayData()
+    
+    // Update every 2 seconds for faster response
+    const interval = setInterval(fetchGatewayData, 2000)
+    
     return () => clearInterval(interval)
   }, [])
 
-  const activeCount = Object.values(nodeStatuses).filter((s) => s === "on").length
+  const activeCount = Object.values(nodeStatuses).filter((s) => s.status === "on").length
   const totalCount = hardwarePoints.length
 
-  // SVG dimensions
-  const svgWidth = 600
-  const svgHeight = 300
-  const gatewayY = 40
-  const nodesY = 200
+  // Dynamic SVG dimensions for better layout
+  const svgWidth = 800
+  const svgHeight = 400
+  const gatewayY = 60
+  const activeNodesY = 180    // Top layer - connected nodes close to gateway
+  const inactiveNodesY = 320  // Bottom layer - disconnected nodes far from gateway
 
-  // Gateway position (center top)
+  // Gateway position (center)
   const gatewayX = svgWidth / 2
 
-  // Nodes distributed horizontally
-  const nodeSpacing = svgWidth / (totalCount + 1)
-  const nodePositions = hardwarePoints.map((_, index) => ({
-    x: nodeSpacing * (index + 1),
-    y: nodesY,
-  }))
+  // Calculate node positions - dynamic based on connection status
+  const getNodePositions = useCallback(() => {
+    const activeNodes = hardwarePoints.filter(point => nodeStatuses[point.id]?.status === "on")
+    const inactiveNodes = hardwarePoints.filter(point => nodeStatuses[point.id]?.status === "off")
+
+    const positions: Record<string, { x: number; y: number }> = {}
+
+    // Place active nodes at top (closer to gateway) with smooth spacing
+    if (activeNodes.length > 0) {
+      const activeSpacing = svgWidth / (activeNodes.length + 1)
+      activeNodes.forEach((node, index) => {
+        positions[node.id] = {
+          x: activeSpacing * (index + 1),
+          y: activeNodesY,
+        }
+      })
+    }
+
+    // Place inactive nodes at bottom (farther from gateway)
+    if (inactiveNodes.length > 0) {
+      const inactiveSpacing = svgWidth / (inactiveNodes.length + 1)
+      inactiveNodes.forEach((node, index) => {
+        positions[node.id] = {
+          x: inactiveSpacing * (index + 1),
+          y: inactiveNodesY,
+        }
+      })
+    }
+
+    return positions
+  }, [nodeStatuses, svgWidth, activeNodesY, inactiveNodesY])
+
+  const nodePositions = useMemo(() => getNodePositions(), [getNodePositions])
+
+  // Update prev positions for animation - only when positions actually change
+  useEffect(() => {
+    prevPositionsRef.current = nodePositions
+  }, [activeCount]) // Use activeCount instead of nodePositions.toString()
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-gradient-to-br from-white to-gray-50 p-6 shadow-sm">
-      <div className="mb-6">
-        <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-          <span className="text-2xl">📊</span>
+    <div className="rounded-3xl border-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-12 shadow-2xl overflow-hidden relative">
+      {/* Background animated gradient */}
+      <div className="absolute inset-0 opacity-20">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500 rounded-full mix-blend-screen filter blur-3xl animate-pulse" />
+        <div className="absolute bottom-0 right-0 w-96 h-96 bg-cyan-500 rounded-full mix-blend-screen filter blur-3xl animate-pulse" style={{ animationDelay: "1s" }} />
+      </div>
+
+      <div className="relative z-10">
+        <h3 className="text-3xl font-bold text-white flex items-center gap-3 mb-2">
+          <span className="text-4xl">📊</span>
           Dynamic Network Topology
         </h3>
-        <p className="mt-2 text-sm text-gray-600 flex items-center gap-2">
-          <span className="inline-flex items-center gap-1">
-            Gateway ↔ Nodes 
-            <span className="inline-flex items-center gap-1 ml-1 px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold">
-              <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
-              {activeCount}/{totalCount} เชื่อมต่อ
-            </span>
+        <p className="text-slate-300 flex items-center gap-2 mb-8">
+          <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-500/20 text-green-300 rounded-full text-sm font-semibold border border-green-500/50">
+            <span className="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse" />
+            {activeCount}/{totalCount} เชื่อมต่อ
           </span>
         </p>
-      </div>
 
-      <div className="overflow-x-auto bg-white rounded-xl border border-gray-100 p-4">
-        <svg
-          width={svgWidth}
-          height={svgHeight}
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="mx-auto"
-        >
-          {/* Gradient definitions */}
-          <defs>
-            <linearGradient id="gatewayGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="100%" stopColor="#3b82f6" />
-            </linearGradient>
-            <linearGradient id="nodeActiveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#f59e0b" />
-            </linearGradient>
-            <linearGradient id="nodeInactiveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#e5e7eb" />
-              <stop offset="100%" stopColor="#d1d5db" />
-            </linearGradient>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-              <feMerge>
-                <feMergeNode in="coloredBlur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <filter id="shadow">
-              <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.3" />
-            </filter>
-          </defs>
-
-          {/* Draw connection lines */}
-          {hardwarePoints.map((point, index) => {
-            const isActive = nodeStatuses[point.id] === "on"
-            if (!isActive) return null
-
-            return (
-              <g key={`line-${point.id}`}>
-                {/* Glow effect for line */}
-                <line
-                  x1={gatewayX}
-                  y1={gatewayY + 20}
-                  x2={nodePositions[index].x}
-                  y2={nodePositions[index].y - 15}
-                  stroke="#22c55e"
-                  strokeWidth={4}
-                  opacity={0.3}
-                  filter="url(#glow)"
-                >
-                  <animate
-                    attributeName="opacity"
-                    values="0.3;0.6;0.3"
-                    dur="2s"
-                    repeatCount="indefinite"
-                  />
-                </line>
-                {/* Main line */}
-                <line
-                  x1={gatewayX}
-                  y1={gatewayY + 20}
-                  x2={nodePositions[index].x}
-                  y2={nodePositions[index].y - 15}
-                  stroke="#22c55e"
-                  strokeWidth={2.5}
-                  strokeDasharray="5,5"
-                  opacity={0.9}
-                >
-                  <animate
-                    attributeName="stroke-dashoffset"
-                    from="0"
-                    to="10"
-                    dur="1s"
-                    repeatCount="indefinite"
-                  />
-                </line>
-              </g>
-            )
-          })}
-
-          {/* Gateway (top center) */}
-          <g filter="url(#shadow)">
-            {/* Outer glow */}
-            <circle
-              cx={gatewayX}
-              cy={gatewayY}
-              r={24}
-              fill="#3b82f6"
-              opacity={0.2}
-            >
-              <animate
-                attributeName="r"
-                values="24;28;24"
-                dur="2s"
-                repeatCount="indefinite"
-              />
-            </circle>
-            {/* Main circle */}
-            <circle
-              cx={gatewayX}
-              cy={gatewayY}
-              r={22}
-              fill="url(#gatewayGradient)"
-              stroke="#2563eb"
-              strokeWidth={3}
-            />
-            {/* Inner highlight */}
-            <circle
-              cx={gatewayX - 5}
-              cy={gatewayY - 5}
-              r={8}
-              fill="white"
-              opacity={0.3}
-            />
-            <text
-              x={gatewayX}
-              y={gatewayY + 6}
-              textAnchor="middle"
-              fill="white"
-              fontSize={13}
-              fontWeight="bold"
-            >
-              GW
-            </text>
-          </g>
-          <text
-            x={gatewayX}
-            y={gatewayY + 38}
-            textAnchor="middle"
-            fill="#111827"
-            fontSize={12}
-            fontWeight="600"
+        <div className="overflow-auto bg-gradient-to-br from-slate-800/50 to-slate-900/50 rounded-3xl border border-slate-700/50 p-8 backdrop-blur-sm">
+          <svg
+            width={svgWidth}
+            height={svgHeight}
+            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+            className="mx-auto filter drop-shadow-2xl"
+            style={{ filter: "drop-shadow(0 20px 30px rgba(0,0,0,0.3))" }}
+            preserveAspectRatio="xMidYMid meet"
           >
-            Gateway
-          </text>
+            {/* Gradient and filter definitions */}
+            <defs>
+              <linearGradient id="gatewayGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#0ea5e9" />
+                <stop offset="100%" stopColor="#0284c7" />
+              </linearGradient>
+              <linearGradient id="nodeActiveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#10b981" />
+                <stop offset="100%" stopColor="#059669" />
+              </linearGradient>
+              <linearGradient id="nodeInactiveGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#475569" />
+                <stop offset="100%" stopColor="#334155" />
+              </linearGradient>
 
-          {/* Nodes */}
-          {hardwarePoints.map((point, index) => {
-            const isActive = nodeStatuses[point.id] === "on"
-            const pos = nodePositions[index]
+              {/* Animation for flowing data */}
+              <linearGradient id="flowGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#10b981" stopOpacity="0" />
+                <stop offset="50%" stopColor="#10b981" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
+              </linearGradient>
 
-            return (
-              <g key={point.id} filter="url(#shadow)">
-                {/* Node box with gradient */}
-                <rect
-                  x={pos.x - 25}
-                  y={pos.y - 18}
-                  width={50}
-                  height={36}
-                  rx={8}
-                  fill={isActive ? "url(#nodeActiveGradient)" : "url(#nodeInactiveGradient)"}
-                  stroke={isActive ? "#d97706" : "#9ca3af"}
-                  strokeWidth={2.5}
-                />
-                
-                {/* Inner highlight */}
-                <rect
-                  x={pos.x - 23}
-                  y={pos.y - 16}
-                  width={46}
-                  height={16}
-                  rx={6}
-                  fill="white"
-                  opacity={0.2}
-                />
+              <filter id="glowActive">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
 
-                {/* Node icon/label */}
-                <text
-                  x={pos.x}
-                  y={pos.y + 2}
-                  textAnchor="middle"
-                  fill="white"
-                  fontSize={14}
-                  fontWeight="bold"
-                >
-                  {point.name.split(" ")[1]}
-                </text>
+            {/* Draw connection lines with flowing animation */}
+            {hardwarePoints.map((point, index) => {
+              const isActive = nodeStatuses[point.id]?.status === "on"
+              if (!isActive) return null
 
-                {/* Node label below */}
-                <text
-                  x={pos.x}
-                  y={pos.y + 38}
-                  textAnchor="middle"
-                  fill="#111827"
-                  fontSize={12}
-                  fontWeight="600"
-                >
-                  {point.name}
-                </text>
+              const pos = nodePositions[point.id]
+              if (!pos) return null
 
-                {/* Status indicator dot with pulse */}
-                <circle
-                  cx={pos.x + 22}
-                  cy={pos.y - 20}
-                  r={5}
-                  fill={isActive ? "#22c55e" : "#9ca3af"}
-                  stroke="white"
-                  strokeWidth={2}
-                >
-                  {isActive && (
-                    <animate
-                      attributeName="r"
-                      values="5;7;5"
-                      dur="1.5s"
-                      repeatCount="indefinite"
-                    />
-                  )}
-                </circle>
-                {isActive && (
-                  <circle
-                    cx={pos.x + 22}
-                    cy={pos.y - 20}
-                    r={8}
-                    fill="#22c55e"
-                    opacity={0.3}
+              const startX = gatewayX
+              const startY = gatewayY + 20
+              const endX = pos.x
+              const endY = pos.y - 15
+              const lineLength = Math.sqrt(Math.pow(endX - startX, 2) + Math.pow(endY - startY, 2))
+
+              return (
+                <g key={`line-${point.id}`}>
+                  {/* Glow effect line */}
+                  <line
+                    x1={startX}
+                    y1={startY}
+                    x2={endX}
+                    y2={endY}
+                    stroke="#10b981"
+                    strokeWidth={12}
+                    opacity={0.15}
+                    filter="url(#glowActive)"
                   >
                     <animate
-                      attributeName="r"
-                      values="8;12;8"
-                      dur="1.5s"
+                      attributeName="opacity"
+                      values="0.1;0.25;0.1"
+                      dur="2.5s"
                       repeatCount="indefinite"
+                    />
+                  </line>
+
+                  {/* Main connection line */}
+                  <line
+                    x1={startX}
+                    y1={startY}
+                    x2={endX}
+                    y2={endY}
+                    stroke="#10b981"
+                    strokeWidth={4}
+                    opacity={0.6}
+                  />
+
+                  {/* Flowing data packets - multiple waves */}
+                  {[0, 1, 2].map((packetIndex) => (
+                    <g key={`packet-${point.id}-${packetIndex}`}>
+                      <circle
+                        cx={startX}
+                        cy={startY}
+                        r={5}
+                        fill="#34d399"
+                        opacity={0.8}
+                      >
+                        <animate
+                          attributeName="cx"
+                          from={startX}
+                          to={endX}
+                          dur={`${2 + packetIndex * 0.5}s`}
+                          begin={`${packetIndex * 0.3}s`}
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="cy"
+                          from={startY}
+                          to={endY}
+                          dur={`${2 + packetIndex * 0.5}s`}
+                          begin={`${packetIndex * 0.3}s`}
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.2;0.8;0.2"
+                          dur={`${2 + packetIndex * 0.5}s`}
+                          begin={`${packetIndex * 0.3}s`}
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    </g>
+                  ))}
+                </g>
+              )
+            })}
+
+            {/* Gateway (top center) */}
+            <g filter="url(#glowActive)">
+              {/* Outer pulsing ring */}
+              <circle
+                cx={gatewayX}
+                cy={gatewayY}
+                r={56}
+                fill="none"
+                stroke="#0284c7"
+                strokeWidth={2}
+                opacity={0.3}
+              >
+                <animate
+                  attributeName="r"
+                  values="56;70;56"
+                  dur="2s"
+                  repeatCount="indefinite"
+                />
+                <animate
+                  attributeName="opacity"
+                  values="0.5;0.1;0.5"
+                  dur="2s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+
+              {/* Middle pulsing ring */}
+              <circle
+                cx={gatewayX}
+                cy={gatewayY}
+                r={44}
+                fill="none"
+                stroke="#0ea5e9"
+                strokeWidth={2.5}
+                opacity={0.4}
+              >
+                <animate
+                  attributeName="r"
+                  values="44;56;44"
+                  dur="2s"
+                  repeatCount="indefinite"
+                />
+              </circle>
+
+              {/* Main circle */}
+              <circle
+                cx={gatewayX}
+                cy={gatewayY}
+                r={32}
+                fill="url(#gatewayGradient)"
+                stroke="#06b6d4"
+                strokeWidth={3}
+                opacity={0.95}
+              />
+
+              {/* Inner highlight - rotating */}
+              <circle
+                cx={gatewayX}
+                cy={gatewayY}
+                r={25}
+                fill="white"
+                opacity={0.08}
+              >
+                <animate
+                  attributeName="r"
+                  values="20;25;20"
+                  dur="3s"
+                  repeatCount="indefinite"
+                  attributeType="XML"
+                />
+              </circle>
+
+              {/* Gateway label */}
+              <text
+                x={gatewayX}
+                y={gatewayY + 8}
+                textAnchor="middle"
+                fill="white"
+                fontSize={20}
+                fontWeight="900"
+                letterSpacing={1}
+              >
+                GW
+              </text>
+            </g>
+            <text
+              x={gatewayX}
+              y={gatewayY + 50}
+              textAnchor="middle"
+              fill="#94a3b8"
+              fontSize={14}
+              fontWeight="600"
+              letterSpacing={0.5}
+            >
+              Gateway
+            </text>
+
+            {/* Nodes */}
+            {hardwarePoints.map((point) => {
+              const isActive = nodeStatuses[point.id]?.status === "on"
+              const pos = nodePositions[point.id]
+              const prevPos = prevPositionsRef.current[point.id]
+
+              if (!pos) return null
+
+              // Use previous position for smooth animation
+              const fromY = prevPos?.y ?? pos.y
+              const fromX = prevPos?.x ?? pos.x
+
+              return (
+                <g key={point.id}>
+                  {/* Node outer glow - only for active nodes */}
+                  {isActive && (
+                    <>
+                      <rect
+                        x={pos.x - 42}
+                        y={pos.y - 32}
+                        width={84}
+                        height={64}
+                        rx={15}
+                        fill="#10b981"
+                        opacity={0.15}
+                        filter="url(#glowActive)"
+                      >
+                        <animate
+                          attributeName="x"
+                          from={fromX - 42}
+                          to={pos.x - 42}
+                          dur="0.5s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="y"
+                          from={fromY - 32}
+                          to={pos.y - 32}
+                          dur="0.5s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.08;0.25;0.08"
+                          dur="2s"
+                          repeatCount="indefinite"
+                        />
+                      </rect>
+                    </>
+                  )}
+
+                  {/* Main node box with smooth movement */}
+                  <rect
+                    x={pos.x - 38}
+                    y={pos.y - 29}
+                    width={76}
+                    height={58}
+                    rx={12}
+                    fill={isActive ? "url(#nodeActiveGradient)" : "url(#nodeInactiveGradient)"}
+                    stroke={isActive ? "#06b6d4" : "#64748b"}
+                    strokeWidth={2.5}
+                    opacity={0.95}
+                  >
+                    <animate
+                      attributeName="x"
+                      from={fromX - 38}
+                      to={pos.x - 38}
+                      dur="0.6s"
+                      fill="freeze"
                     />
                     <animate
-                      attributeName="opacity"
-                      values="0.3;0;0.3"
-                      dur="1.5s"
-                      repeatCount="indefinite"
+                      attributeName="y"
+                      from={fromY - 29}
+                      to={pos.y - 29}
+                      dur="0.6s"
+                      fill="freeze"
                     />
-                  </circle>
-                )}
-              </g>
-            )
-          })}
-        </svg>
-      </div>
+                  </rect>
 
-      {/* Status legend */}
-      <div className="mt-6 flex flex-wrap gap-4 border-t border-gray-200 pt-5">
-        <div className="flex items-center gap-2.5 px-3 py-1.5 bg-orange-50 rounded-lg border border-orange-100">
-          <div className="h-3 w-3 rounded-full bg-gradient-to-br from-yellow-400 to-orange-500" />
-          <span className="text-sm font-medium text-orange-900">Connected</span>
+                  {/* Inner gradient highlight - animated */}
+                  <rect
+                    x={pos.x - 34}
+                    y={pos.y - 25}
+                    width={68}
+                    height={20}
+                    rx={8}
+                    fill="white"
+                    opacity={isActive ? 0.25 : 0.1}
+                  >
+                    <animate
+                      attributeName="x"
+                      from={fromX - 34}
+                      to={pos.x - 34}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    <animate
+                      attributeName="y"
+                      from={fromY - 25}
+                      to={pos.y - 25}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    {isActive && (
+                      <animate
+                        attributeName="opacity"
+                        values="0.15;0.35;0.15"
+                        dur="2s"
+                        repeatCount="indefinite"
+                      />
+                    )}
+                  </rect>
+
+                  {/* Node label */}
+                  <text
+                    x={pos.x}
+                    y={pos.y + 3}
+                    textAnchor="middle"
+                    fill="white"
+                    fontSize={22}
+                    fontWeight="900"
+                    letterSpacing={1.5}
+                  >
+                    <animate
+                      attributeName="x"
+                      from={fromX}
+                      to={pos.x}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    <animate
+                      attributeName="y"
+                      from={fromY + 3}
+                      to={pos.y + 3}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    {point.name.split(" ")[1]}
+                  </text>
+
+                  {/* Node name below */}
+                  <text
+                    x={pos.x}
+                    y={pos.y + 55}
+                    textAnchor="middle"
+                    fill={isActive ? "#d1d5db" : "#94a3b8"}
+                    fontSize={16}
+                    fontWeight="600"
+                    letterSpacing={0.5}
+                  >
+                    <animate
+                      attributeName="x"
+                      from={fromX}
+                      to={pos.x}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    <animate
+                      attributeName="y"
+                      from={fromY + 55}
+                      to={pos.y + 55}
+                      dur="0.6s"
+                      fill="freeze"
+                    />
+                    {point.name}
+                  </text>
+
+                  {/* Status indicator - top right corner */}
+                  {isActive && (
+                    <g>
+                      {/* Pulse rings */}
+                      <circle
+                        cx={pos.x + 32}
+                        cy={pos.y - 25}
+                        r={10}
+                        fill="none"
+                        stroke="#34d399"
+                        strokeWidth={1.5}
+                        opacity={0.4}
+                      >
+                        <animate
+                          attributeName="cx"
+                          from={fromX + 32}
+                          to={pos.x + 32}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="cy"
+                          from={fromY - 25}
+                          to={pos.y - 25}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="r"
+                          values="10;15;10"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.6;0.1;0.6"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+
+                      {/* Center dot */}
+                      <circle
+                        cx={pos.x + 32}
+                        cy={pos.y - 25}
+                        r={6}
+                        fill="#34d399"
+                        opacity={0.9}
+                      >
+                        <animate
+                          attributeName="cx"
+                          from={fromX + 32}
+                          to={pos.x + 32}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="cy"
+                          from={fromY - 25}
+                          to={pos.y - 25}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="opacity"
+                          values="0.6;1;0.6"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+
+                      {/* Glow effect */}
+                      <circle
+                        cx={pos.x + 32}
+                        cy={pos.y - 25}
+                        r={7}
+                        fill="#34d399"
+                        opacity={0.3}
+                      >
+                        <animate
+                          attributeName="cx"
+                          from={fromX + 32}
+                          to={pos.x + 32}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="cy"
+                          from={fromY - 25}
+                          to={pos.y - 25}
+                          dur="0.6s"
+                          fill="freeze"
+                        />
+                        <animate
+                          attributeName="r"
+                          values="7;13;7"
+                          dur="1.5s"
+                          repeatCount="indefinite"
+                        />
+                      </circle>
+                    </g>
+                  )}
+
+                  {/* Inactive status */}
+                  {!isActive && (
+                    <circle
+                      cx={pos.x + 32}
+                      cy={pos.y - 25}
+                      r={6}
+                      fill="#94a3b8"
+                      opacity={0.5}
+                    >
+                      <animate
+                        attributeName="cx"
+                        from={fromX + 32}
+                        to={pos.x + 32}
+                        dur="0.6s"
+                        fill="freeze"
+                      />
+                      <animate
+                        attributeName="cy"
+                        from={fromY - 25}
+                        to={pos.y - 25}
+                        dur="0.6s"
+                        fill="freeze"
+                      />
+                    </circle>
+                  )}
+                </g>
+              )
+            })}
+          </svg>
         </div>
-        <div className="flex items-center gap-2.5 px-3 py-1.5 bg-gray-50 rounded-lg border border-gray-200">
-          <div className="h-3 w-3 rounded-full bg-gradient-to-br from-gray-300 to-gray-400" />
-          <span className="text-sm font-medium text-gray-700">Disconnected</span>
-        </div>
-        <div className="flex items-center gap-2.5 px-3 py-1.5 bg-green-50 rounded-lg border border-green-100">
-          <div className="h-1 w-8 bg-gradient-to-r from-green-400 to-green-600 rounded-full" />
-          <span className="text-sm font-medium text-green-900">Active Link</span>
+
+        {/* Status legend */}
+        <div className="mt-8 flex flex-wrap gap-4 px-2">
+          <div className="flex items-center gap-3 px-4 py-2 bg-green-500/10 rounded-full border border-green-500/30">
+            <div className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 animate-pulse" />
+            <span className="text-sm font-medium text-green-300">Connected</span>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-2 bg-slate-500/10 rounded-full border border-slate-500/30">
+            <div className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-slate-400 to-slate-500" />
+            <span className="text-sm font-medium text-slate-300">Disconnected</span>
+          </div>
+          <div className="flex items-center gap-3 px-4 py-2 bg-cyan-500/10 rounded-full border border-cyan-500/30">
+            <div className="h-1 w-6 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full" />
+            <span className="text-sm font-medium text-cyan-300">Data Flow</span>
+          </div>
         </div>
       </div>
     </div>

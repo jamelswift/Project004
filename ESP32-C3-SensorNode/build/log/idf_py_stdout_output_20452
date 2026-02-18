@@ -1,0 +1,21 @@
+Command: ninja all
+[1/9] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\io-t-sensor-management.test\ESP32-C3-SensorNode\build\bootloader\esp-idf\esptool_py && C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.2-3/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 C:/io-t-sensor-management.test/ESP32-C3-SensorNode/build/bootloader/bootloader.bin"
+Bootloader binary size 0x5270 bytes. 0x2d90 bytes (36%) free.
+[2/9] No install step for 'bootloader'
+[3/9] Completed 'bootloader'
+[4/9] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/mesh_network_espnow.c.obj
+C:/io-t-sensor-management.test/ESP32-C3-SensorNode/main/mesh_network_espnow.c:40:17: warning: 'random_delay_ms' defined but not used [-Wunused-variable]
+   40 | static uint32_t random_delay_ms = 0;                                                // การหน่วงเวลาแบบสุ่มในหน่วยมิลลิวินาที
+      |                 ^~~~~~~~~~~~~~~
+[5/9] Linking C static library esp-idf\main\libmain.a
+[6/9] Generating esp-idf/esp_system/ld/sections.ld
+[7/9] Linking CXX executable ESP32-C3-SensorNode.elf
+[8/9] Generating binary image from built executable
+esptool.py v4.12.dev1
+Creating esp32c3 image...
+Merged 1 ELF section
+Successfully created esp32c3 image.
+Generated C:/io-t-sensor-management.test/ESP32-C3-SensorNode/build/ESP32-C3-SensorNode.bin
+[9/9] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\io-t-sensor-management.test\ESP32-C3-SensorNode\build\esp-idf\esptool_py && C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.2-3/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/io-t-sensor-management.test/ESP32-C3-SensorNode/build/partition_table/partition-table.bin C:/io-t-sensor-management.test/ESP32-C3-SensorNode/build/ESP32-C3-SensorNode.bin"
+ESP32-C3-SensorNode.bin binary size 0xc8fb0 bytes. Smallest app partition is 0x100000 bytes. 0x37050 bytes (21%) free.

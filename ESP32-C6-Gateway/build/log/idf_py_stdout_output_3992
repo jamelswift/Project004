@@ -1,0 +1,1340 @@
+Command: C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools/idf_monitor.py -p COM4 -b 115200 --toolchain-prefix riscv32-esp-elf- --target esp32c6 --revision 0 --decode-panic backtrace C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\ESP32-C6-Gateway.elf C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\bootloader\bootloader.elf --force-color -m 'C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe' 'C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools\idf.py'
+[0;32mI (131) esp_image: segment 1: paddr=000491c0 vaddr=40800000 sizeI (525) wifi:Init static rx bufferESP-ROM:esp32c6-20220919[0m
+Build:Sep 19 2022
+rst:0x15 (USB_UART_HPSYS),boot:0xa (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4002088c
+SPIWP:0xee
+mode:DIO, clock div:2
+load:0x40875730,len:0x175c
+load:0x4086b910,len:0xec8
+load:0x4086e610,len:0x31c4
+entry 0x4086b91a
+[0;32mI (23) boot: ESP-IDF v5.5.2 2nd stage bootloader[0m
+[0;32mI (23) boot: compile time Feb 18 2026 03:13:25[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (24) boot: efuse block revision: v0.3[0m
+[0;32mI (26) boot.esp32c6: SPI Speed      : 80MHz[0m
+[0;32mI (30) boot.esp32c6: SPI Mode       : DIO[0m
+[0;32mI (34) boot.esp32c6: SPI Flash Size : 4MB[0m
+[0;32mI (38) boot: Enabling RNG early entropy source...[0m
+[0;32mI (42) boot: Partition Table:[0m
+[0;32mI (45) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (51) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (58) boot:  1 otadata          OTA data         01 00 0000f000 00002000[0m
+[0;32mI (64) boot:  2 phy_init         RF data          01 01 00011000 00001000[0m
+[0;32mI (71) boot:  3 ota_0            OTA app          00 10 00020000 001a9000[0m
+[0;32mI (77) boot:  4 ota_1            OTA app          00 11 001d0000 001a9000[0m
+[0;32mI (84) boot: End of partition table[0m
+[0;32mI (87) esp_image: segment 0: paddr=00020020 vaddr=420c0020 size=29198h (168344) map[0m
+[0;32mI (127) esp_image: segment 1: paddr=000491c0 vaddr=40800000 size=06e58h ( 28248) load[0m
+[0;32mI (133) esp_image: segment 2: paddr=00050020 vaddr=42000020 size=bf294h (782996) map[0m
+[0;32mI (283) esp_image: segment 3: paddr=0010f2bc vaddr=40806e58 size=154c0h ( 87232) load[0m
+[0;32mI (303) esp_image: segment 4: paddr=00124784 vaddr=4081c320 size=03840h ( 14400) load[0m
+[0;32mI (314) boot: Loaded app from partition at offset 0x20000[0m
+[0;32mI (314) boot: Disabling RNG early entropy source...[0m
+[0;32mI (324) cpu_start: Unicore app[0m
+[0;32mI (332) cpu_start: GPIO 17 and 16 are used as console UART I/O pins[0m
+[0;32mI (333) cpu_start: Pro cpu start user code[0m
+[0;32mI (333) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (335) app_init: Application information:[0m
+[0;32mI (338) app_init: Project name:     ESP32-C6-Gateway[0m
+[0;32mI (343) app_init: App version:      0a341e5-dirty[0m
+[0;32mI (348) app_init: Compile time:     Feb 18 2026 03:12:57[0m
+[0;32mI (353) app_init: ELF file SHA256:  07a164f27...[0m
+[0;32mI (357) app_init: ESP-IDF:          v5.5.2[0m
+[0;32mI (361) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (365) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (369) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (373) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (379) heap_init: At 40825DC0 len 00056850 (346 KiB): RAM[0m
+[0;32mI (384) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM[0m
+[0;32mI (389) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM[0m
+[0;32mI (395) spi_flash: detected chip: generic[0m
+[0;32mI (398) spi_flash: flash io: dio[0m
+[0;33mW (401) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (411) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (417) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (432) main_task: Started on CPU0[0m
+[0;32mI (432) main_task: Calling app_main()[0m
+[0;32mI (452) pp: pp rom version: 5b8dcfa[0m
+[0;32mI (452) net80211: net80211 rom version: 5b8dcfa[0m
+[0;32mI (462) wifi:wifi driver task: 4082c4fc, prio:23, stack:6656, core=0[0m
+[0;32mI (472) wifi:wifi firmware version: ee91c8c[0m
+[0;32mI (472) wifi:wifi certification version: v7.0[0m
+[0;32mI (472) wifi:config NVS flash: enabled[0m
+[0;32mI (472) wifi:config nano formatting: disabled[0m
+[0;32mI (472) wifi:mac_version:HAL_MAC_ESP32AX_761,ut_version:N, band mode:0x1[0m
+[0;32mI (482) wifi:Init data frame dynamic rx buffer num: 32[0m
+[0;32mI (482) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (492) wifi:Init management short buffer num: 32[0m
+[0;32mI (492) wifi:Init dynamic tx buffer num: 32[0m
+[0;32mI (502) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (502) wifi:Init static rx buffer size: 1700 (rxctrl:92, csi:512)[0m
+[0;32mI (512) wifi:Init static rx buffer num: 10[0m
+[0;32mI (512) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (512) wifi_init: rx ba win: 6[0m
+[0;32mI (522) wifi_init: accept mbox: 6[0m
+[0;32mI (522) wifi_init: tcpip mbox: 32[0m
+[0;32mI (522) wifi_init: udp mbox: 6[0m
+[0;32mI (532) wifi_init: tcp mbox: 6[0m
+[0;32mI (532) wifi_init: tcp tx win: 5760[0m
+[0;32mI (532) wifi_init: tcp rx win: 5760[0m
+[0;32mI (532) wifi_init: tcp mss: 1440[0m
+[0;32mI (542) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (542) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (552) wifi_init: WiFi SLP IRAM OP enabled[0m
+[0;32mI (552) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12[0m
+[0;32mI (632) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(0)[0m
+[0;33mW (672) wifi:ACK_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (672) wifi:CTS_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (682) wifi:(agc)0x600a7128:0xd213c9b8, min.avgNF:0xce->0xd2(dB), RCalCount:0x13c, min.RRssi:0x9b8(-100.50)[0m
+[0;32mI (692) wifi:11ax coex: WDEVAX_PTI0(0x55777555), WDEVAX_PTI1(0x00003377).[0m
+
+[0;32mI (692) wifi:mode : sta (fc:01:2c:f5:fb:64)[0m
+[0;32mI (702) wifi:enable tsf[0m
+[0;32mI (702) WIFI_MGR: 📶 WiFi Initialized. Connecting to Getzy...[0m
+[0;32mI (712) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (712) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (722) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (722) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (732) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (742) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (752) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (762) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (762) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (772) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (782) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (792) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (802) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:0x3, group_cipher:0x3[0m
+[0;32mI (802) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (812) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (832) wifi:(assoc)RESP, Extended Capabilities length:8, operating_mode_notification:0[0m
+[0;32mI (842) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0[0m
+[0;32mI (842) wifi:Extended Capabilities length:8, operating_mode_notification:1[0m
+[0;32mI (852) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (862) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (862) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (872) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (882) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (882) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (892) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (902) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (912) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (922) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (932) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (932) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (942) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)[0m
+[0;32mI (942) wifi:(trc)phytype:CBW20-SGI, snr:50, maxRate:172, highestRateIdx:0[0m
+[0;33mW (952) wifi:(trc)band:2G, phymode:3, highestRateIdx:0, lowestRateIdx:11, dataSchedTableSize:14[0m
+[0;32mI (962) wifi:(trc)band:2G, rate(S-MCS7, rateIdx:0), ampdu(rate:S-MCS7, schedIdx(0, stop:8)), snr:50, ampduState:wait operational[0m
+[0;32mI (972) wifi:ifidx:0, rssi:-49, nf:-99, phytype(0x3, CBW20-SGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1[0m
+[0;32mI (982) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:6(8 us)[0m
+[0;32mI (1002) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0[0m
+[0;32mI (1002) wifi:connected with Getzy, aid = 1, channel 6, BW20, bssid = 6a:f9:76:a9:3d:f1[0m
+[0;32mI (1012) wifi:security: WPA2-PSK, phy:ax, rssi:-49, cipher(pairwise:0x3, group:0x3), pmf:0, [0m
+[0;32mI (1022) wifi:pm start, type: 1, twt_start:0[0m
+
+[0;32mI (1022) wifi:pm start, type:1, aid:0x1, trans-BSSID:6a:f9:76:a9:3d:f1, BSSID[5]:0xf1, mbssid(max-indicator:0, index:0), he:1[0m
+[0;32mI (1032) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (1042) wifi:set rx beacon pti, rx_bcn_pti: 10, bcn_timeout: 25000, mt_pti: 10, mt_time: 10000[0m
+[0;32mI (1052) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1062) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)[0m
+[0;32mI (1072) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1092) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;32mI (1092) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;32mI (1102) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:16, batimeout:0, txa_wnd:16[0m
+[0;32mI (1212) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;33mW (1582) wifi:<ba-add>idx:0, ifx:0, tid:6, TAHI:0x100f13d, TALO:0xa976f96a, (ssn:0, win:64, cur_ssn:0), CONF:0xc0006005[0m
+[0;32mI (2602) esp_netif_handlers: sta ip: 172.20.10.3, mask: 255.255.255.240, gw: 172.20.10.1[0m
+[0;32mI (2602) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2602) WIFI_MGR: ✅ Got IP Address: 172.20.10.3[0m
+[0;32mI (2602) WIFI_MGR: 🎉 Connected to AP SSID: Getzy[0m
+[0;32mI (2612) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2612) CLOUD: 🔐 Initializing MQTT with mTLS[0m
+[0;32mI (2622) LED_STATUS: ✅ LED System Started[0m
+[0;32mI (2622) MESH_NETWORK: ----------------------------------------[0m
+[0;33mW (2632) wifi:<ba-add>idx:1, ifx:0, tid:0, TAHI:0x100f13d, TALO:0xa976f96a, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000005[0m
+[0;32mI (2642) MESH_NETWORK: 📍Gateway MAC: fc:01:2c:f5:fb:64[0m
+[0;32mI (2642) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (2652) DISPLAY: Initializing OLED...[0m
+[0;32mI (2652) u8g2_hal: sda_io_num 6[0m
+[0;32mI (2652) u8g2_hal: scl_io_num 7[0m
+[0;32mI (2662) u8g2_hal: clk_speed 50000[0m
+[0;32mI (2662) u8g2_hal: i2c_param_config 1[0m
+[0;32mI (2662) u8g2_hal: i2c_driver_install 0[0m
+[0;32mI (4902) CLOUD: ==========================================[0m
+[0;32mI (4902) CLOUD: ✅ MQTT Connected to AWS IoT Core![0m
+[0;32mI (4902) CLOUD: 🌐 Broker: mqtts://a2zdea8txl0m71-ats.iot.ap-southeast-1.amazonaws.com[0m
+[0;32mI (4912) CLOUD: ==========================================[0m
+[0;32mI (4922) CLOUD: 📡 Subscribed to: esp32-relay-01/sensor/control[0m
+[0;32mI (6662) DISPLAY: Display Ready.[0m
+[0;32mI (8892) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (8892) MESH_NETWORK: ✅ Initializing ESP-NOW...[0m
+[0;32mI (8892) ESPNOW: espnow [version: 2.0] init[0m
+[0;32mI (8892) MESH_NETWORK: 🔐 PMK Configured[0m
+[0;32mI (8892) MESH_NETWORK: Registering Receive Callback...[0m
+[0;32mI (8902) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (8912) MESH_NETWORK:  ✅ Gateway ESP-NOW Ready.[0m
+[0;32mI (8912) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (8912) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (8922) MONITOR: 🧠 RAM: Free 231 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (8932) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (8912) MAIN: Gateway Main Task finished (but ESP-NOW is running).[0m
+[0;32mI (8942) main_task: Returned from app_main()[0m
+[0;32mI (8942) MONITOR: 📶 Wi-Fi Signal: -42 dBm[0m
+[0;32mI (8942) MONITOR: ===============================================[0m
+[0;32mI (18952) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (18952) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (18952) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (18952) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (18962) MONITOR: ===============================================[0m
+[0;32mI (28962) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (28962) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (28962) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (28962) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (28972) MONITOR: ===============================================[0m
+[0;32mI (38972) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (38972) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (38972) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (38972) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (38982) MONITOR: ===============================================[0m
+[0;32mI (48982) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (48982) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (48982) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (48982) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (48992) MONITOR: ===============================================[0m
+[0;32mI (58992) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (58992) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (58992) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (58992) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (59002) MONITOR: ===============================================[0m
+[0;32mI (69002) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (69002) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (69002) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (69002) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (69012) MONITOR: ===============================================[0m
+[0;32mI (79012) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (79012) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (79012) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (79012) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (79022) MONITOR: ===============================================[0m
+[0;32mI (89022) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (89022) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (89022) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (89022) MONITOR: 📶 Wi-Fi Signal: -42 dBm[0m
+[0;32mI (89032) MONITOR: ===============================================[0m
+[0;32mI (99032) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (99032) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (99032) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (99032) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (99042) MONITOR: ===============================================[0m
+[0;32mI (109042) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (109042) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (109042) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (109042) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (109052) MONITOR: ===============================================[0m
+[0;32mI (119052) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (119052) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (119052) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (119052) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (119062) MONITOR: ===============================================[0m
+[0;32mI (129062) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (129062) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (129062) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (129062) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (129072) MONITOR: ===============================================[0m
+[0;32mI (139072) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (139072) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (139072) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (139072) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (139082) MONITOR: ===============================================[0m
+[0;32mI (149082) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (149082) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (149082) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (149082) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (149092) MONITOR: ===============================================[0m
+[0;32mI (159092) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (159092) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (159092) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (159092) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (159102) MONITOR: ===============================================[0m
+[0;32mI (169102) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (169102) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (169102) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (169102) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (169112) MONITOR: ===============================================[0m
+[0;32mI (179112) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (179112) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (179112) MONITOR: ⏳ Uptime: 0 days, 0 hours, 2 min[0m
+[0;32mI (179112) MONITOR: 📶 Wi-Fi Signal: -45 dBm[0m
+[0;32mI (179122) MONITOR: ===============================================[0m
+[0;32mI (189122) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (189122) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (189122) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (189122) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (189132) MONITOR: ===============================================[0m
+[0;32mI (199132) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (199132) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (199132) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (199132) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (199142) MONITOR: ===============================================[0m
+[0;32mI (209142) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (209142) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (209142) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (209142) MONITOR: 📶 Wi-Fi Signal: -43 dBm[0m
+[0;32mI (209152) MONITOR: ===============================================[0m
+[0;32mI (219152) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (219152) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (219152) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (219152) MONITOR: 📶 Wi-Fi Signal: -25 dBm[0m
+[0;32mI (219162) MONITOR: ===============================================[0m
+[0;32mI (229162) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (229162) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (229162) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (229162) MONITOR: 📶 Wi-Fi Signal: -43 dBm[0m
+[0;32mI (229172) MONITOR: ===============================================[0m
+[0;32mI (239172) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (239172) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (239172) MONITOR: ⏳ Uptime: 0 days, 0 hours, 3 min[0m
+[0;32mI (239172) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (239182) MONITOR: ===============================================[0m
+[0;32mI (249182) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (249182) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (249182) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (249182) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (249192) MONITOR: ===============================================[0m
+[0;32mI (259192) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (259192) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (259192) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (259192) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (259202) MONITOR: ===============================================[0m
+[0;32mI (269202) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (269202) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (269202) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (269202) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (269212) MONITOR: ===============================================[0m
+[0;32mI (279212) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (279212) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (279212) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (279212) MONITOR: 📶 Wi-Fi Signal: -45 dBm[0m
+[0;32mI (279222) MONITOR: ===============================================[0m
+[0;32mI (289222) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (289222) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (289222) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (289222) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (289232) MONITOR: ===============================================[0m
+[0;32mI (299232) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (299232) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (299232) MONITOR: ⏳ Uptime: 0 days, 0 hours, 4 min[0m
+[0;32mI (299232) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (299242) MONITOR: ===============================================[0m
+[0;32mI (309242) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (309242) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (309242) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (309242) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (309252) MONITOR: ===============================================[0m
+[0;32mI (319252) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (319252) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (319252) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (319252) MONITOR: 📶 Wi-Fi Signal: -52 dBm[0m
+[0;32mI (319262) MONITOR: ===============================================[0m
+[0;32mI (329262) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (329262) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (329262) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (329262) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (329272) MONITOR: ===============================================[0m
+[0;32mI (339272) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (339272) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (339272) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (339272) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (339282) MONITOR: ===============================================[0m
+[0;32mI (349282) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (349282) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (349282) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (349282) MONITOR: 📶 Wi-Fi Signal: -23 dBm[0m
+[0;32mI (349292) MONITOR: ===============================================[0m
+[0;32mI (359292) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (359292) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (359292) MONITOR: ⏳ Uptime: 0 days, 0 hours, 5 min[0m
+[0;32mI (359292) MONITOR: 📶 Wi-Fi Signal: -39 dBm[0m
+[0;32mI (359302) MONITOR: ===============================================[0m
+[0;32mI (369302) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (369302) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (369302) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (369302) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (369312) MONITOR: ===============================================[0m
+[0;32mI (379312) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (379312) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (379312) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (379312) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (379322) MONITOR: ===============================================[0m
+[0;32mI (389322) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (389322) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (389322) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (389322) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (389332) MONITOR: ===============================================[0m
+[0;32mI (399332) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (399332) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (399332) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (399332) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (399342) MONITOR: ===============================================[0m
+[0;32mI (409342) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (409342) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (409342) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (409342) MONITOR: 📶 Wi-Fi Signal: -25 dBm[0m
+[0;32mI (409352) MONITOR: ===============================================[0m
+[0;32mI (419352) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (419352) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (419352) MONITOR: ⏳ Uptime: 0 days, 0 hours, 6 min[0m
+[0;32mI (419352) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (419362) MONITOR: ===============================================[0m
+[0;32mI (429362) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (429362) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (429362) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (429362) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (429372) MONITOR: ===============================================[0m
+[0;32mI (439372) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (439372) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (439372) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (439372) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (439382) MONITOR: ===============================================[0m
+[0;32mI (449382) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (449382) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (449382) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (449382) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (449392) MONITOR: ===============================================[0m
+[0;32mI (459392) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (459392) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (459392) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (459392) MONITOR: 📶 Wi-Fi Signal: -60 dBm[0m
+[0;32mI (459402) MONITOR: ===============================================[0m
+[0;32mI (469402) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (469402) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (469402) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (469402) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (469412) MONITOR: ===============================================[0m
+[0;32mI (479412) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (479412) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (479412) MONITOR: ⏳ Uptime: 0 days, 0 hours, 7 min[0m
+[0;32mI (479412) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (479422) MONITOR: ===============================================[0m
+[0;32mI (489422) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (489422) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (489422) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (489422) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (489432) MONITOR: ===============================================[0m
+[0;32mI (499432) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (499432) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (499432) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (499432) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (499442) MONITOR: ===============================================[0m
+[0;32mI (509442) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (509442) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (509442) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (509442) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (509452) MONITOR: ===============================================[0m
+[0;32mI (519452) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (519452) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (519452) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (519452) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (519462) MONITOR: ===============================================[0m
+[0;32mI (529462) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (529462) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (529462) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (529462) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (529472) MONITOR: ===============================================[0m
+[0;32mI (539472) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (539472) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (539472) MONITOR: ⏳ Uptime: 0 days, 0 hours, 8 min[0m
+[0;32mI (539472) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (539482) MONITOR: ===============================================[0m
+[0;32mI (549482) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (549482) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 231 KB[0m
+[0;32mI (549482) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (549482) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (549492) MONITOR: ===============================================[0m
+[0;32mI (559492) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (559492) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (559492) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (559492) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (559502) MONITOR: ===============================================[0m
+[0;32mI (569502) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (569502) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (569502) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (569502) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (569512) MONITOR: ===============================================[0m
+[0;32mI (579512) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (579512) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (579512) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (579512) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (579522) MONITOR: ===============================================[0m
+[0;32mI (589522) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (589522) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (589522) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (589522) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (589532) MONITOR: ===============================================[0m
+[0;32mI (599532) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (599532) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (599532) MONITOR: ⏳ Uptime: 0 days, 0 hours, 9 min[0m
+[0;32mI (599532) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (599542) MONITOR: ===============================================[0m
+[0;32mI (609542) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (609542) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (609542) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (609542) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (609552) MONITOR: ===============================================[0m
+[0;32mI (619552) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (619552) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (619552) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (619552) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (619562) MONITOR: ===============================================[0m
+[0;32mI (629562) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (629562) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (629562) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (629562) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (629572) MONITOR: ===============================================[0m
+[0;32mI (639572) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (639572) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (639572) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (639572) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (639582) MONITOR: ===============================================[0m
+[0;32mI (649582) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (649582) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (649582) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (649582) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (649592) MONITOR: ===============================================[0m
+[0;32mI (659592) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (659592) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (659592) MONITOR: ⏳ Uptime: 0 days, 0 hours, 10 min[0m
+[0;32mI (659592) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (659602) MONITOR: ===============================================[0m
+[0;32mI (669602) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (669602) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (669602) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (669602) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (669612) MONITOR: ===============================================[0m
+[0;32mI (679612) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (679612) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (679612) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (679612) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (679622) MONITOR: ===============================================[0m
+[0;32mI (689622) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (689622) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (689622) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (689622) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (689632) MONITOR: ===============================================[0m
+[0;32mI (699632) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (699632) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (699632) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (699632) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (699642) MONITOR: ===============================================[0m
+[0;32mI (709642) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (709642) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (709642) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (709642) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (709652) MONITOR: ===============================================[0m
+[0;32mI (719652) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (719652) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (719652) MONITOR: ⏳ Uptime: 0 days, 0 hours, 11 min[0m
+[0;32mI (719652) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (719662) MONITOR: ===============================================[0m
+[0;32mI (729662) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (729662) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (729662) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (729662) MONITOR: 📶 Wi-Fi Signal: -50 dBm[0m
+[0;32mI (729672) MONITOR: ===============================================[0m
+[0;32mI (739672) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (739672) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (739672) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (739672) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (739682) MONITOR: ===============================================[0m
+[0;32mI (749682) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (749682) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (749682) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (749682) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (749692) MONITOR: ===============================================[0m
+[0;32mI (759692) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (759692) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (759692) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (759692) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (759702) MONITOR: ===============================================[0m
+[0;32mI (769702) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (769702) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (769702) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (769702) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (769712) MONITOR: ===============================================[0m
+[0;32mI (779712) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (779712) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (779712) MONITOR: ⏳ Uptime: 0 days, 0 hours, 12 min[0m
+[0;32mI (779712) MONITOR: 📶 Wi-Fi Signal: -49 dBm[0m
+[0;32mI (779722) MONITOR: ===============================================[0m
+[0;32mI (789722) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (789722) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (789722) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (789722) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (789732) MONITOR: ===============================================[0m
+[0;32mI (799732) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (799732) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (799732) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (799732) MONITOR: 📶 Wi-Fi Signal: -23 dBm[0m
+[0;32mI (799742) MONITOR: ===============================================[0m
+[0;32mI (809742) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (809742) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (809742) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (809742) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (809752) MONITOR: ===============================================[0m
+[0;32mI (819752) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (819752) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (819752) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (819752) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (819762) MONITOR: ===============================================[0m
+[0;32mI (829762) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (829762) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (829762) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (829762) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (829772) MONITOR: ===============================================[0m
+[0;32mI (839772) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (839772) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (839772) MONITOR: ⏳ Uptime: 0 days, 0 hours, 13 min[0m
+[0;32mI (839772) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (839782) MONITOR: ===============================================[0m
+[0;32mI (849782) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (849782) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (849782) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (849782) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (849792) MONITOR: ===============================================[0m
+[0;32mI (859792) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (859792) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (859792) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (859792) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (859802) MONITOR: ===============================================[0m
+[0;32mI (869802) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (869802) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (869802) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (869802) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (869812) MONITOR: ===============================================[0m
+[0;32mI (879812) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (879812) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (879812) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (879812) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (879822) MONITOR: ===============================================[0m
+[0;32mI (889822) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (889822) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (889822) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (889822) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (889832) MONITOR: ===============================================[0m
+[0;32mI (899832) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (899832) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (899832) MONITOR: ⏳ Uptime: 0 days, 0 hours, 14 min[0m
+[0;32mI (899832) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (899842) MONITOR: ===============================================[0m
+[0;32mI (909842) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (909842) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (909842) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (909842) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (909852) MONITOR: ===============================================[0m
+[0;32mI (919852) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (919852) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (919852) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (919852) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (919862) MONITOR: ===============================================[0m
+[0;32mI (929862) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (929862) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (929862) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (929862) MONITOR: 📶 Wi-Fi Signal: -45 dBm[0m
+[0;32mI (929872) MONITOR: ===============================================[0m
+[0;32mI (939872) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (939872) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (939872) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (939872) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (939882) MONITOR: ===============================================[0m
+[0;32mI (949882) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (949882) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (949882) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (949882) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (949892) MONITOR: ===============================================[0m
+[0;32mI (959892) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (959892) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (959892) MONITOR: ⏳ Uptime: 0 days, 0 hours, 15 min[0m
+[0;32mI (959892) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (959902) MONITOR: ===============================================[0m
+[0;32mI (969902) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (969902) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (969902) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (969902) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (969912) MONITOR: ===============================================[0m
+[0;32mI (979912) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (979912) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (979912) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (979912) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (979922) MONITOR: ===============================================[0m
+[0;32mI (989922) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (989922) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (989922) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (989922) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (989932) MONITOR: ===============================================[0m
+[0;32mI (999932) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (999932) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (999932) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (999932) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (999942) MONITOR: ===============================================[0m
+[0;32mI (1009942) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1009942) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1009942) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (1009942) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (1009952) MONITOR: ===============================================[0m
+[0;32mI (1019952) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1019952) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1019952) MONITOR: ⏳ Uptime: 0 days, 0 hours, 16 min[0m
+[0;32mI (1019952) MONITOR: 📶 Wi-Fi Signal: -70 dBm[0m
+[0;32mI (1019962) MONITOR: ===============================================[0m
+[0;32mI (1029962) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1029962) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1029962) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1029962) MONITOR: 📶 Wi-Fi Signal: -71 dBm[0m
+[0;32mI (1029972) MONITOR: ===============================================[0m
+[0;32mI (1039972) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1039972) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1039972) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1039972) MONITOR: 📶 Wi-Fi Signal: -61 dBm[0m
+[0;32mI (1039982) MONITOR: ===============================================[0m
+[0;32mI (1049982) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1049982) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1049982) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1049982) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1049992) MONITOR: ===============================================[0m
+[0;32mI (1059992) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1059992) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1059992) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1059992) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (1060002) MONITOR: ===============================================[0m
+[0;32mI (1070002) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1070002) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1070002) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1070002) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (1070012) MONITOR: ===============================================[0m
+[0;32mI (1080012) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1080012) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1080012) MONITOR: ⏳ Uptime: 0 days, 0 hours, 17 min[0m
+[0;32mI (1080012) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1080022) MONITOR: ===============================================[0m
+[0;32mI (1090022) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1090022) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1090022) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1090022) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (1090032) MONITOR: ===============================================[0m
+[0;32mI (1100032) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1100032) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1100032) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1100032) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1100042) MONITOR: ===============================================[0m
+[0;32mI (1110042) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1110042) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1110042) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1110042) MONITOR: 📶 Wi-Fi Signal: -50 dBm[0m
+[0;32mI (1110052) MONITOR: ===============================================[0m
+[0;32mI (1120052) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1120052) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1120052) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1120052) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (1120062) MONITOR: ===============================================[0m
+[0;32mI (1130062) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1130062) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1130062) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1130062) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (1130072) MONITOR: ===============================================[0m
+[0;32mI (1140072) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1140072) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1140072) MONITOR: ⏳ Uptime: 0 days, 0 hours, 18 min[0m
+[0;32mI (1140072) MONITOR: 📶 Wi-Fi Signal: -20 dBm[0m
+[0;32mI (1140082) MONITOR: ===============================================[0m
+[0;32mI (1150082) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1150082) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1150082) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1150082) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1150092) MONITOR: ===============================================[0m
+[0;32mI (1160092) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1160092) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1160092) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1160092) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (1160102) MONITOR: ===============================================[0m
+[0;32mI (1170102) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1170102) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1170102) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1170102) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1170112) MONITOR: ===============================================[0m
+[0;32mI (1180112) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1180112) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1180112) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1180112) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (1180122) MONITOR: ===============================================[0m
+[0;32mI (1190122) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1190122) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1190122) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1190122) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (1190132) MONITOR: ===============================================[0m
+[0;32mI (1200132) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1200132) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1200132) MONITOR: ⏳ Uptime: 0 days, 0 hours, 19 min[0m
+[0;32mI (1200132) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1200142) MONITOR: ===============================================[0m
+[0;32mI (1210142) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1210142) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1210142) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1210142) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1210152) MONITOR: ===============================================[0m
+[0;32mI (1220152) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1220152) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1220152) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1220152) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1220162) MONITOR: ===============================================[0m
+[0;32mI (1230162) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1230162) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1230162) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1230162) MONITOR: 📶 Wi-Fi Signal: -25 dBm[0m
+[0;32mI (1230172) MONITOR: ===============================================[0m
+[0;32mI (1240172) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1240172) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1240172) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1240172) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (1240182) MONITOR: ===============================================[0m
+[0;32mI (1250182) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1250182) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1250182) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1250182) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1250192) MONITOR: ===============================================[0m
+[0;32mI (1260192) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1260192) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1260192) MONITOR: ⏳ Uptime: 0 days, 0 hours, 20 min[0m
+[0;32mI (1260192) MONITOR: 📶 Wi-Fi Signal: -39 dBm[0m
+[0;32mI (1260202) MONITOR: ===============================================[0m
+[0;32mI (1270202) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1270202) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1270202) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1270202) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (1270212) MONITOR: ===============================================[0m
+[0;32mI (1280212) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1280212) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1280212) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1280212) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (1280222) MONITOR: ===============================================[0m
+[0;32mI (1290222) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1290222) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1290222) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1290222) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (1290232) MONITOR: ===============================================[0m
+[0;32mI (1300232) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1300232) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1300232) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1300232) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (1300242) MONITOR: ===============================================[0m
+[0;32mI (1310242) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1310242) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1310242) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1310242) MONITOR: 📶 Wi-Fi Signal: -23 dBm[0m
+[0;32mI (1310252) MONITOR: ===============================================[0m
+[0;32mI (1320252) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1320252) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1320252) MONITOR: ⏳ Uptime: 0 days, 0 hours, 21 min[0m
+[0;32mI (1320252) MONITOR: 📶 Wi-Fi Signal: -22 dBm[0m
+[0;32mI (1320262) MONITOR: ===============================================[0m
+[0;32mI (1330262) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1330262) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1330262) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1330262) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1330272) MONITOR: ===============================================[0m
+[0;32mI (1340272) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1340272) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1340272) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1340272) MONITOR: 📶 Wi-Fi Signal: -22 dBm[0m
+[0;32mI (1340282) MONITOR: ===============================================[0m
+[0;32mI (1350282) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1350282) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1350282) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1350282) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (1350292) MONITOR: ===============================================[0m
+[0;32mI (1360292) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1360292) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1360292) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1360292) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1360302) MONITOR: ===============================================[0m
+[0;32mI (1370302) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1370302) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1370302) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1370302) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (1370312) MONITOR: ===============================================[0m
+[0;32mI (1380312) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1380312) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1380312) MONITOR: ⏳ Uptime: 0 days, 0 hours, 22 min[0m
+[0;32mI (1380312) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (1380322) MONITOR: ===============================================[0m
+[0;32mI (1390322) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1390322) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1390322) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1390322) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1390332) MONITOR: ===============================================[0m
+[0;32mI (1400332) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1400332) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1400332) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1400332) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (1400342) MONITOR: ===============================================[0m
+[0;32mI (1410342) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1410342) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1410342) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1410342) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1410352) MONITOR: ===============================================[0m
+[0;32mI (1420352) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1420352) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1420352) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1420352) MONITOR: 📶 Wi-Fi Signal: -49 dBm[0m
+[0;32mI (1420362) MONITOR: ===============================================[0m
+[0;32mI (1430362) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1430362) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1430362) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1430362) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1430372) MONITOR: ===============================================[0m
+[0;32mI (1440372) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1440372) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1440372) MONITOR: ⏳ Uptime: 0 days, 0 hours, 23 min[0m
+[0;32mI (1440372) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1440382) MONITOR: ===============================================[0m
+[0;32mI (1450382) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1450382) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1450382) MONITOR: ⏳ Uptime: 0 days, 0 hours, 24 min[0m
+[0;32mI (1450382) MONITOR: 📶 Wi-Fi Signal: -23 dBm[0m
+[0;32mI (1450392) MONITOR: ===============================================[0m
+[0;32mI (1460392) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1460392) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1460392) MONITOR: ⏳ Uptime: 0 days, 0 hours, 24 min[0m
+[0;32mI (1460392) MONITOR: 📶 Wi-Fi Signal: -21 dBm[0m
+[0;32mI (1460402) MONITOR: ===============================================[0m
+[0;32mI (1470402) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1470402) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1470402) MONITOR: ⏳ Uptime: 0 days, 0 hours, 24 min[0m
+[0;32mI (1470402) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (1470412) MONITOR: ===============================================[0m
+[0;32mI (1480412) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1480412) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1480412) MONITOR: ⏳ Uptime: 0 days, 0 hours, 24 min[0m
+[0;32mI (1480412) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (1480422) MONITOR: ===============================================[0m
+[0;32mI (1490422) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1490422) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1490422) MONITOR: ⏳ Uptime: 0 days, 0 hours, 24 min[0m
+[0;32mI (1490422) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1490432) MONITOR: ===============================================[0m
+[0;32mI (1500432) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1500432) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1500432) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1500432) MONITOR: 📶 Wi-Fi Signal: -48 dBm[0m
+[0;32mI (1500442) MONITOR: ===============================================[0m
+[0;32mI (1510442) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1510442) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1510442) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1510442) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (1510452) MONITOR: ===============================================[0m
+[0;32mI (1520452) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1520452) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1520452) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1520452) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1520462) MONITOR: ===============================================[0m
+[0;32mI (1530462) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1530462) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1530462) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1530462) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1530472) MONITOR: ===============================================[0m
+[0;32mI (1540472) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1540472) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1540472) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1540472) MONITOR: 📶 Wi-Fi Signal: -49 dBm[0m
+[0;32mI (1540482) MONITOR: ===============================================[0m
+[0;32mI (1550482) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1550482) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1550482) MONITOR: ⏳ Uptime: 0 days, 0 hours, 25 min[0m
+[0;32mI (1550482) MONITOR: 📶 Wi-Fi Signal: -23 dBm[0m
+[0;32mI (1550492) MONITOR: ===============================================[0m
+[0;32mI (1560492) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1560492) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1560492) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1560492) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (1560502) MONITOR: ===============================================[0m
+[0;32mI (1570502) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1570502) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1570502) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1570502) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1570512) MONITOR: ===============================================[0m
+[0;32mI (1580512) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1580512) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1580512) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1580512) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1580522) MONITOR: ===============================================[0m
+[0;32mI (1590522) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1590522) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1590522) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1590522) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1590532) MONITOR: ===============================================[0m
+[0;32mI (1600532) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1600532) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1600532) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1600532) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (1600542) MONITOR: ===============================================[0m
+[0;32mI (1610542) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1610542) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1610542) MONITOR: ⏳ Uptime: 0 days, 0 hours, 26 min[0m
+[0;32mI (1610542) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1610552) MONITOR: ===============================================[0m
+[0;32mI (1620552) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1620552) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1620552) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1620552) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1620562) MONITOR: ===============================================[0m
+[0;32mI (1630562) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1630562) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1630562) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1630562) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1630572) MONITOR: ===============================================[0m
+[0;32mI (1640572) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1640572) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1640572) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1640572) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (1640582) MONITOR: ===============================================[0m
+[0;32mI (1642262) MESH_NETWORK: 💾 Peer saved to NVS: 1c:db:d4:c6:77:00[0m
+[0;32mI (1642262) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (1642262) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (1642512) MESH_NETWORK:    ├─ 📍 MAC Address: 1c:db:d4:c6:77:00[0m
+[0;32mI (1642512) MESH_NETWORK:    ├─ 🔗 Via Intermediate MAC Address: 1c:db:d4:c6:77:00[0m
+[0;32mI (1642512) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1[0m
+[0;32mI (1642522) MESH_NETWORK:    ├─ 🔂 Hop Count: 0[0m
+[0;32mI (1642522) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (1642532) MESH_NETWORK: 🔎 Status[0m
+[0;32mI (1642532) MESH_NETWORK:    ├─ ✅ Connection Established[0m
+[0;32mI (1642542) MESH_NETWORK:    ├─ ✅ joined network[0m
+[0;32mI (1642542) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (1642552) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (1650582) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1650582) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1650582) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1650582) MONITOR: 📶 Wi-Fi Signal: -33 dBm[0m
+[0;32mI (1650592) MONITOR: ===============================================[0m
+[0;32mI (1660592) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1660592) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1660592) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1660592) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1660602) MONITOR: ===============================================[0m
+[0;32mI (1670602) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1670602) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1670602) MONITOR: ⏳ Uptime: 0 days, 0 hours, 27 min[0m
+[0;32mI (1670602) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1670612) MONITOR: ===============================================[0m
+[0;32mI (1680612) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1680612) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1680612) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1680612) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (1680622) MONITOR: ===============================================[0m
+[0;32mI (1690622) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1690622) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1690622) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1690622) MONITOR: 📶 Wi-Fi Signal: -50 dBm[0m
+[0;32mI (1690632) MONITOR: ===============================================[0m
+[0;32mI (1700632) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1700632) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1700632) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1700632) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1700642) MONITOR: ===============================================[0m
+[0;32mI (1702922) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (1702922) MESH_NETWORK: 🛑 Sensor Node: 1c:db:d4:c6:77:00 disconnected (Timeout)[0m
+[0;32mI (1702922) MESH_NETWORK:    ├─ ⏰ Last Seen: 60.6 seconds ago[0m
+[0;32mI (1702922) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (1702932) MESH_NETWORK:    ├─ 🗑️  Peer deleted from NVS[0m
+[0;32mI (1702932) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (1702942) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (1710642) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1710642) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1710642) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1710642) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (1710652) MONITOR: ===============================================[0m
+[0;32mI (1720652) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1720652) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1720652) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1720652) MONITOR: 📶 Wi-Fi Signal: -35 dBm[0m
+[0;32mI (1720662) MONITOR: ===============================================[0m
+[0;32mI (1730662) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1730662) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1730662) MONITOR: ⏳ Uptime: 0 days, 0 hours, 28 min[0m
+[0;32mI (1730662) MONITOR: 📶 Wi-Fi Signal: -18 dBm[0m
+[0;32mI (1730672) MONITOR: ===============================================[0m
+[0;32mI (1740672) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1740672) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1740672) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1740672) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1740682) MONITOR: ===============================================[0m
+[0;32mI (1750682) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1750682) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1750682) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1750682) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1750692) MONITOR: ===============================================[0m
+[0;32mI (1760692) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1760692) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1760692) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1760692) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (1760702) MONITOR: ===============================================[0m
+[0;32mI (1770702) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1770702) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1770702) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1770702) MONITOR: 📶 Wi-Fi Signal: -20 dBm[0m
+[0;32mI (1770712) MONITOR: ===============================================[0m
+[0;32mI (1780712) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1780712) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1780712) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1780712) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1780722) MONITOR: ===============================================[0m
+[0;32mI (1790722) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1790722) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1790722) MONITOR: ⏳ Uptime: 0 days, 0 hours, 29 min[0m
+[0;32mI (1790722) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1790732) MONITOR: ===============================================[0m
+[0;32mI (1800732) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1800732) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1800732) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1800732) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1800742) MONITOR: ===============================================[0m
+[0;32mI (1810742) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1810742) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1810742) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1810742) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (1810752) MONITOR: ===============================================[0m
+[0;32mI (1820752) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1820752) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1820752) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1820752) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (1820762) MONITOR: ===============================================[0m
+[0;32mI (1830762) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1830762) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1830762) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1830762) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (1830772) MONITOR: ===============================================[0m
+[0;32mI (1840772) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1840772) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1840772) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1840772) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1840782) MONITOR: ===============================================[0m
+[0;32mI (1850782) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1850782) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1850782) MONITOR: ⏳ Uptime: 0 days, 0 hours, 30 min[0m
+[0;32mI (1850782) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1850792) MONITOR: ===============================================[0m
+[0;32mI (1860792) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1860792) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1860792) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1860792) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1860802) MONITOR: ===============================================[0m
+[0;32mI (1870802) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1870802) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1870802) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1870802) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1870812) MONITOR: ===============================================[0m
+[0;32mI (1880812) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1880812) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1880812) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1880812) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1880822) MONITOR: ===============================================[0m
+[0;32mI (1890822) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1890822) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1890822) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1890822) MONITOR: 📶 Wi-Fi Signal: -50 dBm[0m
+[0;32mI (1890832) MONITOR: ===============================================[0m
+[0;32mI (1900832) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1900832) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1900832) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1900832) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1900842) MONITOR: ===============================================[0m
+[0;32mI (1910842) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1910842) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1910842) MONITOR: ⏳ Uptime: 0 days, 0 hours, 31 min[0m
+[0;32mI (1910842) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (1910852) MONITOR: ===============================================[0m
+[0;32mI (1920852) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1920852) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1920852) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1920852) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1920862) MONITOR: ===============================================[0m
+[0;32mI (1930862) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1930862) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1930862) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1930862) MONITOR: 📶 Wi-Fi Signal: -21 dBm[0m
+[0;32mI (1930872) MONITOR: ===============================================[0m
+[0;32mI (1940872) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1940872) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1940872) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1940872) MONITOR: 📶 Wi-Fi Signal: -27 dBm[0m
+[0;32mI (1940882) MONITOR: ===============================================[0m
+[0;32mI (1950882) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1950882) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1950882) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1950882) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (1950892) MONITOR: ===============================================[0m
+[0;32mI (1960892) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1960892) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1960892) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1960892) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (1960902) MONITOR: ===============================================[0m
+[0;32mI (1970902) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1970902) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1970902) MONITOR: ⏳ Uptime: 0 days, 0 hours, 32 min[0m
+[0;32mI (1970902) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (1970912) MONITOR: ===============================================[0m
+[0;32mI (1980912) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1980912) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1980912) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (1980912) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1980922) MONITOR: ===============================================[0m
+[0;32mI (1990922) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (1990922) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (1990922) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (1990922) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (1990932) MONITOR: ===============================================[0m
+[0;32mI (2000932) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2000932) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2000932) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (2000932) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (2000942) MONITOR: ===============================================[0m
+[0;32mI (2010942) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2010942) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2010942) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (2010942) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (2010952) MONITOR: ===============================================[0m
+[0;32mI (2020952) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2020952) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2020952) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (2020952) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (2020962) MONITOR: ===============================================[0m
+[0;32mI (2030962) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2030962) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2030962) MONITOR: ⏳ Uptime: 0 days, 0 hours, 33 min[0m
+[0;32mI (2030962) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (2030972) MONITOR: ===============================================[0m
+[0;32mI (2040972) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2040972) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2040972) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2040972) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (2040982) MONITOR: ===============================================[0m
+[0;32mI (2050982) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2050982) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2050982) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2050982) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (2050992) MONITOR: ===============================================[0m
+[0;32mI (2060992) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2060992) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2060992) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2060992) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (2061002) MONITOR: ===============================================[0m
+[0;32mI (2071002) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2071002) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2071002) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2071002) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (2071012) MONITOR: ===============================================[0m
+[0;32mI (2081012) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2081012) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2081012) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2081012) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (2081022) MONITOR: ===============================================[0m
+[0;32mI (2091022) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2091022) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2091022) MONITOR: ⏳ Uptime: 0 days, 0 hours, 34 min[0m
+[0;32mI (2091022) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (2091032) MONITOR: ===============================================[0m
+[0;32mI (2101032) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2101032) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2101032) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2101032) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (2101042) MONITOR: ===============================================[0m
+[0;32mI (2111042) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2111042) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2111042) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2111042) MONITOR: 📶 Wi-Fi Signal: -29 dBm[0m
+[0;32mI (2111052) MONITOR: ===============================================[0m
+[0;32mI (2121052) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2121052) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2121052) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2121052) MONITOR: 📶 Wi-Fi Signal: -30 dBm[0m
+[0;32mI (2121062) MONITOR: ===============================================[0m
+[0;32mI (2131062) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2131062) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2131062) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2131062) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (2131072) MONITOR: ===============================================[0m
+[0;32mI (2141072) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2141072) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2141072) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2141072) MONITOR: 📶 Wi-Fi Signal: -32 dBm[0m
+[0;32mI (2141082) MONITOR: ===============================================[0m
+[0;32mI (2151082) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2151082) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2151082) MONITOR: ⏳ Uptime: 0 days, 0 hours, 35 min[0m
+[0;32mI (2151082) MONITOR: 📶 Wi-Fi Signal: -31 dBm[0m
+[0;32mI (2151092) MONITOR: ===============================================[0m
+[0;32mI (2161092) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2161092) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2161092) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2161092) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (2161102) MONITOR: ===============================================[0m
+[0;32mI (2171102) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2171102) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2171102) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2171102) MONITOR: 📶 Wi-Fi Signal: -68 dBm[0m
+[0;32mI (2171112) MONITOR: ===============================================[0m
+[0;32mI (2181112) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2181112) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2181112) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2181112) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (2181122) MONITOR: ===============================================[0m
+[0;32mI (2191122) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2191122) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2191122) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2191122) MONITOR: 📶 Wi-Fi Signal: -26 dBm[0m
+[0;32mI (2191132) MONITOR: ===============================================[0m
+[0;32mI (2201132) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2201132) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2201132) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2201132) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (2201142) MONITOR: ===============================================[0m
+[0;32mI (2211142) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2211142) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2211142) MONITOR: ⏳ Uptime: 0 days, 0 hours, 36 min[0m
+[0;32mI (2211142) MONITOR: 📶 Wi-Fi Signal: -21 dBm[0m
+[0;32mI (2211152) MONITOR: ===============================================[0m
+[0;32mI (2221152) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2221152) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2221152) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2221152) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (2221162) MONITOR: ===============================================[0m
+[0;32mI (2231162) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2231162) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2231162) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2231162) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (2231172) MONITOR: ===============================================[0m
+[0;32mI (2241172) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2241172) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2241172) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2241172) MONITOR: 📶 Wi-Fi Signal: -28 dBm[0m
+[0;32mI (2241182) MONITOR: ===============================================[0m
+[0;32mI (2251182) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2251182) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2251182) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2251182) MONITOR: 📶 Wi-Fi Signal: -34 dBm[0m
+[0;32mI (2251192) MONITOR: ===============================================[0m
+[0;32mI (2261192) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2261192) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2261192) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2261192) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (2261202) MONITOR: ===============================================[0m
+[0;32mI (2271202) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2271202) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2271202) MONITOR: ⏳ Uptime: 0 days, 0 hours, 37 min[0m
+[0;32mI (2271202) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (2271212) MONITOR: ===============================================[0m
+[0;32mI (2281212) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (2281212) MONITOR: 🧠 RAM: Free 235 KB / Total 373 KB | Min Ever 230 KB[0m
+[0;32mI (2281212) MONITOR: ⏳ Uptime: 0 days, 0 hours, 38 min[0m
+[0;32mI (2281212) MONITOR: 📶 Wi-Fi Signal: -36 dBm[0m
+[0;32mI (2281222) MONITOR: ===============================================[0m

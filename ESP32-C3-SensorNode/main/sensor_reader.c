@@ -44,7 +44,7 @@ void sensor_reader_init(void) // ฟังก์ชันเริ่มต้�
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1_handle, ADC_CHANNEL_3, &adc1_chan_cfg)); // กำหนดค่าช่อง ADC 3 (Battery)
 
     // --- เริ่มต้นระบบ Calibration ---
-    ESP_LOGI(TAG, "Calibration Scheme: Curve Fitting"); // แจ้งเตือนว่าใช้ Curve Fitting
+    ESP_LOGI(TAG, "Calibration Scheme: Curve Fitting (ESP32-C3)"); // แจ้งเตือนว่าใช้ Curve Fitting สำหรับ ESP32-C3
     adc_cali_curve_fitting_config_t cali_config = { // กำหนดค่าเริ่มต้นสำหรับ Calibration
         .unit_id = ADC_UNIT_1, // ใช้ ADC Unit 1
         .atten = ADC_ATTEN_DB_12, // การลดทอนสัญญาณ 12dB

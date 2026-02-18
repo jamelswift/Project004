@@ -1,0 +1,2 @@
+source C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/bootloader/gdbinit/symbols
+source C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/bootloader/gdbinit/connect

@@ -1,23 +1,24 @@
 #include "cloud_connector.h" // ไฟล์หัวข้อสำหรับการเชื่อมต่อ Cloud
 #include "mqtt_client.h"      // ไลบรารีสำหรับ MQTT Client
-#include <string.h>            // สำหรับ strlen
 #include "esp_log.h"          // ไลบรารีสำหรับการบันทึก Log
 #include "cJSON.h"            // ไลบรารีสำหรับจัดการ JSON
 #include "esp_crt_bundle.h"   // ไลบรารีสำหรับ Certificate Bundle
 #include "order_sent_manager.h" // ไลบรารีสำหรับจัดการคำสั่ง
 #include "wifi_manager.h"     // ไลบรารีสำหรับจัดการ Wi-Fi
-#include "esp_timer.h"        // สำหรับเวลา timestamp
+#include <time.h>             // สำหรับ timestamp
+#include <sys/time.h>         // สำหรับ time functions
+
+// Embedded certificates - ประกาศแบบสัญลักษณ์ตัวชี้ข้อมูล
+extern uint8_t AmazonRootCA1_pem_start[] asm("_binary_AmazonRootCA1_pem_start");
+extern uint8_t AmazonRootCA1_pem_end[] asm("_binary_AmazonRootCA1_pem_end");
+extern uint8_t esp32_relay_01_certificate_pem_crt_start[] asm("_binary_esp32_relay_01_certificate_pem_crt_start");
+extern uint8_t esp32_relay_01_certificate_pem_crt_end[] asm("_binary_esp32_relay_01_certificate_pem_crt_end");
+extern uint8_t esp32_relay_01_private_pem_key_start[] asm("_binary_esp32_relay_01_private_pem_key_start");
+extern uint8_t esp32_relay_01_private_pem_key_end[] asm("_binary_esp32_relay_01_private_pem_key_end");
 
 static const char *TAG = "CLOUD"; // แท็กสำหรับการบันทึกข้อมูล Log
 
 static esp_mqtt_client_handle_t client = NULL; // ตัวแปรสำหรับจัดการ MQTT Client
-
-extern const char aws_root_ca_pem_start[] asm("_binary_AmazonRootCA1_pem_start");
-extern const char aws_root_ca_pem_end[] asm("_binary_AmazonRootCA1_pem_end");
-extern const char aws_device_cert_pem_start[] asm("_binary_esp32_relay_01_certificate_pem_crt_start");
-extern const char aws_device_cert_pem_end[] asm("_binary_esp32_relay_01_certificate_pem_crt_end");
-extern const char aws_device_key_pem_start[] asm("_binary_esp32_relay_01_private_pem_key_start");
-extern const char aws_device_key_pem_end[] asm("_binary_esp32_relay_01_private_pem_key_end");
 
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data) // ฟังก์ชันจัดการเหตุการณ์ MQTT
 {
@@ -25,21 +26,32 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     switch ((esp_mqtt_event_id_t)event_id) // ตรวจสอบประเภทเหตุการณ์
     {
     case MQTT_EVENT_CONNECTED: // กรณีเชื่อมต่อสำเร็จ
-        ESP_LOGI(TAG, "✅ MQTT Connected"); // บันทึก Log ว่าเชื่อมต่อสำเร็จ
-        esp_mqtt_client_subscribe(client, MQTT_TOPIC_CONTROL, 0); // สมัครรับข้อมูลหัวข้อคำสั่ง
+        ESP_LOGI(TAG, "==========================================");
+        ESP_LOGI(TAG, "✅ MQTT Connected to AWS IoT Core!");
+        ESP_LOGI(TAG, "🌐 Broker: %s", MQTT_BROKER_URI);
+        ESP_LOGI(TAG, "==========================================");
+        esp_mqtt_client_subscribe(client, MQTT_TOPIC_CONTROL, 1); // Subscribe to control topic
+        ESP_LOGI(TAG, "📡 Subscribed to: %s", MQTT_TOPIC_CONTROL);
         break; // จบการทำงานในเคสนี้
     case MQTT_EVENT_DISCONNECTED: // กรณีการเชื่อมต่อหลุด
-        ESP_LOGW(TAG, "❌ MQTT Disconnected"); // บันทึก Log ว่าการเชื่อมต่อหลุด
+        ESP_LOGW(TAG, "==========================================");
+        ESP_LOGW(TAG, "❌ MQTT Disconnected from AWS IoT");
+        ESP_LOGW(TAG, "🔄 Reconnecting...");
+        ESP_LOGW(TAG, "==========================================");
         break; // จบการทำงานในเคสนี้
     case MQTT_EVENT_DATA: // กรณีได้รับข้อมูล
-        if (event->topic_len == strlen(MQTT_TOPIC_CONTROL) &&
-            strncmp(event->topic, MQTT_TOPIC_CONTROL, event->topic_len) == 0) // ตรวจสอบหัวข้อว่าตรงกับที่ต้องการหรือไม่
+        ESP_LOGI(TAG, "📩 Received: Topic=%.*s, Data=%.*s", 
+                 event->topic_len, event->topic, event->data_len, event->data);
+        if (strncmp(event->topic, MQTT_TOPIC_CONTROL, event->topic_len) == 0) // ตรวจสอบหัวข้อว่าตรงกับที่ต้องการหรือไม่
         {
             order_process_mqtt_command(event->topic, event->topic_len, event->data, event->data_len); // ประมวลผลคำสั่ง MQTT
         }
         break; // จบการทำงานในเคสนี้
     case MQTT_EVENT_ERROR: // กรณีเกิดข้อผิดพลาด
-        ESP_LOGE(TAG, "MQTT Error"); // บันทึก Log ข้อผิดพลาด
+        ESP_LOGE(TAG, "❌ MQTT Error: type=%d", event->error_handle->error_type);
+        if (event->error_handle->error_type == MQTT_ERROR_TYPE_TCP_TRANSPORT) {
+            ESP_LOGE(TAG, "   Transport error: 0x%x", event->error_handle->esp_transport_sock_errno);
+        }
         break; // จบการทำงานในเคสนี้
     default: // กรณือื่นๆ
         break; // ไม่ทำอะไร
@@ -48,19 +60,29 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 
 void cloud_connector_init(void) // ฟังก์ชันเริ่มต้นการเชื่อมต่อ Cloud
 {
-    esp_mqtt_client_config_t mqtt_cfg = { // กำหนดค่า MQTT Client
-        .broker.address.uri = MQTT_BROKER_URI, // ที่อยู่ Broker MQTT
-        .broker.verification.certificate = aws_root_ca_pem_start, // Root CA (embedded)
-        .credentials.username = MQTT_USERNAME, // ชื่อผู้ใช้ MQTT (เว้นว่างสำหรับ AWS IoT)
-        .credentials.authentication.password = MQTT_PASSWORD, // รหัสผ่าน MQTT (เว้นว่างสำหรับ AWS IoT)
-        .credentials.authentication.certificate = aws_device_cert_pem_start, // Device cert (embedded)
-        .credentials.authentication.key = aws_device_key_pem_start, // Device key (embedded)
-        .credentials.client_id = MQTT_CLIENT_ID, // Client ID
+    ESP_LOGI(TAG, "🔐 Initializing MQTT with mTLS");
+    
+    esp_mqtt_client_config_t mqtt_cfg = {
+        .broker = {
+            .address.uri = MQTT_BROKER_URI,
+            .verification = {
+                .certificate = (const char *)AmazonRootCA1_pem_start,
+                .certificate_len = AmazonRootCA1_pem_end - AmazonRootCA1_pem_start,
+            }
+        },
+        .credentials = {
+            .authentication = {
+                .certificate = (const char *)esp32_relay_01_certificate_pem_crt_start,
+                .certificate_len = esp32_relay_01_certificate_pem_crt_end - esp32_relay_01_certificate_pem_crt_start,
+                .key = (const char *)esp32_relay_01_private_pem_key_start,
+                .key_len = esp32_relay_01_private_pem_key_end - esp32_relay_01_private_pem_key_start,
+            }
+        }
     };
 
-    client = esp_mqtt_client_init(&mqtt_cfg); // เริ่มต้น MQTT Client ด้วยค่าที่กำหนด
-    esp_mqtt_client_register_event(client, ESP_EVENT_ANY_ID, mqtt_event_handler, client); // ลงทะเบียนฟังก์ชันจัดการเหตุการณ์
-    esp_mqtt_client_start(client); // เริ่มการทำงานของ MQTT Client
+    client = esp_mqtt_client_init(&mqtt_cfg);
+    esp_mqtt_client_register_event(client, ESP_EVENT_ANY_ID, mqtt_event_handler, client);
+    esp_mqtt_client_start(client);
 }
 
 void cloud_publish_data(const uint8_t *mac, float temp, float hum, int light, int soil, int bat, int rssi) // ฟังก์ชันส่งข้อมูลไปยัง Cloud
@@ -68,46 +90,56 @@ void cloud_publish_data(const uint8_t *mac, float temp, float hum, int light, in
     if (client == NULL) // ตรวจสอบว่า Client ถูกสร้างหรือยัง
         return; // ถ้ายังไม่สร้าง ให้จบการทำงาน
 
-    // 1. สร้าง JSON
-    cJSON *root = cJSON_CreateObject(); // สร้าง Object JSON ใหม่
-    char mac_str[18]; // ตัวแปรเก็บ MAC Address ในรูปแบบสตริง
-    snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X", // จัดรูปแบบ MAC Address
-             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]); // นำค่า MAC Address มาใส่
+    // สร้าง JSON ตาม DynamoDB schema
+    cJSON *root = cJSON_CreateObject();
+    
+    // 1. MAC Address
+    char mac_str[18];
+    snprintf(mac_str, sizeof(mac_str), "%02X:%02X:%02X:%02X:%02X:%02X",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    cJSON_AddStringToObject(root, "mac_address", mac_str);
+    
+    // 2. Timestamp (ISO 8601 format)
+    time_t now;
+    struct tm timeinfo;
+    char timestamp[30];
+    time(&now);
+    gmtime_r(&now, &timeinfo);
+    strftime(timestamp, sizeof(timestamp), "%Y-%m-%dT%H:%M:%SZ", &timeinfo);
+    cJSON_AddStringToObject(root, "created_at", timestamp);
+    
+    // 3. Sensor Data (ใช้ชื่อตาม schema)
+    cJSON_AddNumberToObject(root, "temperature", (double)((int)(temp * 100 + 0.5)) / 100.0);
+    cJSON_AddNumberToObject(root, "humidity", (double)((int)(hum * 100 + 0.5)) / 100.0);
+    cJSON_AddNumberToObject(root, "light_intensity", light);
+    cJSON_AddNumberToObject(root, "soil_moisture", soil);
+    
+    // 4. Battery Level (แปลง % เป็น voltage: 100% = 4.2V, 0% = 3.0V)
+    double battery_voltage = 3.0 + (bat / 100.0) * 1.2;
+    cJSON_AddNumberToObject(root, "battery_level", (double)((int)(battery_voltage * 100 + 0.5)) / 100.0);
+    
+    // 5. RSSI
+    cJSON_AddNumberToObject(root, "rssi", rssi);
 
-    cJSON_AddStringToObject(root, "mac", mac_str); // เพิ่ม MAC Address ลงใน JSON
-    cJSON_AddStringToObject(root, "deviceId", mac_str); // ใช้ MAC เป็น deviceId
-    cJSON_AddStringToObject(root, "sensorId", mac_str); // ใช้ MAC เป็น sensorId
+    // ส่งข้อมูลไปยัง AWS IoT Core
+    char *json_str = cJSON_PrintUnformatted(root);
+    
+    // Debug log
+    ESP_LOGI(TAG, "🔄 Publishing from Node: %s", mac_str);
+    
+    int msg_id = esp_mqtt_client_publish(client, MQTT_TOPIC_DATA, json_str, 0, 1, 0);
 
-    // ปัดเศษให้เหลือทศนิยม 2 ตำแหน่ง
-    double temp_rounded = (int)(temp * 100 + 0.5) / 100.0; // ปัดเศษอุณหภูมิเป็น 2 ตำแหน่ง
-    double hum_rounded = (int)(hum * 100 + 0.5) / 100.0; // ปัดเศษความชื้นเป็น 2 ตำแหน่ง
-
-    cJSON_AddNumberToObject(root, "temp", temp_rounded); // เพิ่มอุณหภูมิลงใน JSON
-    cJSON_AddNumberToObject(root, "hum", hum_rounded); // เพิ่มความชื้นลงใน JSON
-    cJSON_AddNumberToObject(root, "light", light); // เพิ่มค่าแสงลงใน JSON
-    cJSON_AddNumberToObject(root, "soil", soil); // เพิ่มค่าความชื้นในดินลงใน JSON
-    cJSON_AddNumberToObject(root, "bat", bat); // เพิ่มค่าแบตเตอรี่ลงใน JSON
-    cJSON_AddNumberToObject(root, "rssi", rssi); // เพิ่มค่า RSSI ลงใน JSON
-
-    // เวลาปัจจุบัน (milliseconds)
-    int64_t now_ms = esp_timer_get_time() / 1000;
-    cJSON_AddNumberToObject(root, "timestamp", (double)now_ms);
-
-    // เพิ่ม WiFi Strength ของ Gateway
-    int wifi_strength = wifi_get_rssi(); // อ่านค่าความแรงสัญญาณ Wi-Fi
-    cJSON_AddNumberToObject(root, "wifiStrength", wifi_strength); // เพิ่มค่าความแรงสัญญาณ Wi-Fi ลงใน JSON
-
-    // 2. แปลงเป็นข้อความและส่ง
-    char *json_str = cJSON_PrintUnformatted(root); // แปลง JSON Object เป็นสตริง
-    int msg_id = esp_mqtt_client_publish(client, MQTT_TOPIC_DATA, json_str, 0, 1, 0); // ส่งข้อมูลไปยัง MQTT Broker
-
-    if (msg_id != -1) // ตรวจสอบว่าส่งสำเร็จหรือไม่
+    if (msg_id != -1)
     {
-        ESP_LOGI(TAG, "📤 Sent Cloud: %s", json_str); // บันทึก Log ว่าส่งข้อมูลสำเร็จพร้อมข้อมูลที่ส่ง
+        ESP_LOGI(TAG, "✅ Sent to AWS IoT Core [ID:%d]: %s", msg_id, json_str);
+    }
+    else
+    {
+        ESP_LOGE(TAG, "❌ Failed to publish to AWS IoT Core (client not ready)");
     }
 
-    cJSON_Delete(root); // ลบ JSON Object เพื่อคืนหน่วยความจำ
-    free(json_str); // ลบสตริง JSON เพื่อคืนหน่วยความจำ
+    cJSON_Delete(root);
+    free(json_str);
 }
 
 void cloud_publish_event(const uint8_t *mac, const char *event, int pin, int state) // ฟังก์ชันส่งเหตุการณ์ไปยัง Cloud
@@ -126,7 +158,7 @@ void cloud_publish_event(const uint8_t *mac, const char *event, int pin, int sta
     cJSON_AddNumberToObject(root, "state", state); // เพิ่มสถานะลงใน JSON
 
     char *json_str = cJSON_PrintUnformatted(root); // แปลง JSON Object เป็นสตริง
-    esp_mqtt_client_publish(client, MQTT_TOPIC_EVENT, json_str, 0, 1, 0); // ส่งข้อมูลเหตุการณ์ไปยัง MQTT Broker
+    esp_mqtt_client_publish(client, "mac-ohmies/sensor/event", json_str, 0, 1, 0); // ส่งข้อมูลเหตุการณ์ไปยัง MQTT Broker
 
     ESP_LOGW(TAG, "🔔 Event Published: %s", json_str); // บันทึก Log ว่าส่งเหตุการณ์สำเร็จ
 

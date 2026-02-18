@@ -10,8 +10,9 @@ import { sendAlertEmail } from "./email.service.js";
 
 // Type Definitions
 interface SensorData {
+  sensorId: string;  // Primary key for DynamoDB
   deviceId: string;
-  timestamp: number;
+  timestamp: string;  // ISO string format
   temperature?: number;
   humidity?: number;
   value?: number;

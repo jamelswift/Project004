@@ -18,10 +18,11 @@
 #include "actuator_control.h"    // สำหรับควบคุม Actuator
 #include "automation_timer.h"    // สำหรับจัดการระบบตั้งเวลา
 
+#define ESPNOW_CHANNEL 6                // กำหนดช่องสัญญาณ ESP-NOW
 #define MAX_HOPS 10                     // กำหนดจำนวน Hop สูงสุด
 #define MAX_CONSECUTIVE_FAILURES 5      // จำนวนครั้งสูงสุดที่ส่งล้มเหลวก่อนตัดการเชื่อมต่อ
-#define SENSOR_DATA_INTERVAL_MS 10000   // ช่วงเวลาส่งข้อมูลเซ็นเซอร์ (10 วินาที)
-#define NODE_DISCOVERY_INTERVAL_MS 5000 // ช่วงเวลาค้นหาโหนด (5 วินาที)
+#define SENSOR_DATA_INTERVAL_MS 1000    // ช่วงเวลาส่งข้อมูลเซ็นเซอร์ (1 วินาที)
+#define NODE_DISCOVERY_INTERVAL_MS 3000 // ช่วงเวลาค้นหาโหนด (3 วินาที - ลดจาก 5 เพื่อลบ scan ความเร็ว)
 #define ENABLE_OLED_DISPLAY 1           // เปิดใช้งานการแสดงผล OLED (0 = ปิด, 1 = เปิด)
 #define ENABLE_MOCKUP_DATA 0            // เปิดใช้งานข้อมูลจำลอง (0 = ใช้ข้อมูลจริง, 1 = ใช้ข้อมูลจำลอง)
 #define RSSI_THRESHOLD -85              // ค่า RSSI ขั้นต่ำสำหรับการเชื่อมต่อกับ Parent
@@ -322,6 +323,11 @@ static void sensor_node_recv_cb(const esp_now_recv_info_t *recv_info, const uint
         bool is_for_me = (memcmp(recv_msg.final_dest_mac, s_my_mac, 6) == 0);                     // ตรวจสอบว่าข้อความนี้ส่งถึงเราไหม
         bool is_from_broadcast = (memcmp(recv_msg.final_dest_mac, s_broadcast_mac_addr, 6) == 0); // ตรวจสอบว่าข้อความมาจาก Broadcast ไหม
 
+        if (recv_msg.msg_type == MSG_TYPE_BEACON) // ถ้าเป็นข้อความ Beacon
+        {
+            ESP_LOGD(TAG, "🔔 Received Beacon from Gateway: " MACSTR, MAC2STR(recv_info->src_addr)); // แจ้งเตือนรับ Beacon
+        }
+
         if (!is_for_me && !is_from_broadcast) // ถ้าไม่ใช่ข้อความของเราและไม่ใช่ Broadcast
         {
             return; // ออกจากฟังก์ชัน
@@ -495,16 +501,7 @@ static void espnow_send_task(void *pvParameter) // Task สำหรับส่
         }
         else
         {
-            if (s_my_layer > 1) // ถ้าเราอยู่ในชั้นที่มากกว่า 1
-            {
-                esp_now_message_t discovery_msg = send_msg;                                                        // สร้างข้อความค้นหาโหนดใหม่
-                discovery_msg.msg_type = MSG_TYPE_NODE_DISCOVERY;                                                  // ประเภทข้อความเป็นคำขอค้นหาโหนด (Node Discovery)
-                memcpy(discovery_msg.final_dest_mac, s_broadcast_mac_addr, 6);                                     // กำหนด MAC Address ปลายทางเป็น Broadcast
-                ESP_LOGW(TAG, "🔍 Connected to layer %d, but still scanning for better paths...", s_my_layer - 1); // เชื่อมต่อแล้ว แต่ยังค้นหาเส้นทางที่ดีกว่า...
-                esp_now_send(s_broadcast_mac_addr, (uint8_t *)&discovery_msg, sizeof(esp_now_message_t));          // ส่งข้อความค้นหาโหนด
-                vTaskDelay(pdMS_TO_TICKS(100));                                                                    // รอ 100 มิลลิวินาทีก่อนส่งคำขอค้นหาโหนดใหม่
-            }
-
+            // ส่งข้อมูลเซ็นเซอร์ทุก 1 วินาที
             dht_data_t dht_data;   // ตัวแปรเก็บข้อมูล DHT
             esp_err_t read_status; // สถานะการอ่านค่าเซ็นเซอร์
             int ldr_value;         // ค่าแสง
@@ -532,10 +529,11 @@ static void espnow_send_task(void *pvParameter) // Task สำหรับส่
 
             send_msg.msg_type = MSG_TYPE_SENSOR_DATA;               // ประเภทข้อความเป็นข้อมูลเซ็นเซอร์
             memcpy(send_msg.final_dest_mac, s_gateway_mac_addr, 6); // กำหนด MAC Address ปลายทางเป็น Gateway/Parent
+            
             if (read_status == ESP_OK)                              // ตรวจสอบการอ่านข้อมูลสำเร็จ
             {
                 snprintf((char *)send_msg.payload, sizeof(send_msg.payload), "T:%.2f°C H:%.2f%% Light:%d%% Soil:%d%% Battery:%d%%", dht_data.temperature, dht_data.humidity, ldr_value, soil_moisture, battery_level); // เตรียมข้อมูลเซ็นเซอร์ในรูปแบบข้อความ
-                ESP_LOGI(TAG, "📊 Sensor Data Read", send_msg.payload);                                                                                                                                                // แจ้งเตือนการอ่านข้อมูลสำเร็จ
+                ESP_LOGI(TAG, "📊 Sensor Data Read");                                                                                                                                                                   // แจ้งเตือนการอ่านข้อมูลสำเร็จ
                 ESP_LOGI(TAG, "   ├─ 🌡️  Temperature : %.2f °C", dht_data.temperature);                                                                                                                                // แจ้งเตือนอุณหภูมิ
                 ESP_LOGI(TAG, "   ├─ ☁️  Humidity    : %.2f %%", dht_data.humidity);                                                                                                                                    // แจ้งเตือนความชื้น
                 ESP_LOGI(TAG, "   ├─ ☀️  Light Level : %d %%", ldr_value);                                                                                                                                              // แจ้งเตือนระดับแสง
@@ -544,12 +542,21 @@ static void espnow_send_task(void *pvParameter) // Task สำหรับส่
             }
             else
             {
-                ESP_LOGE(TAG, "❌ Failed to read from DHT sensor!"); // แจ้งเตือนการอ่านข้อมูลล้มเหลว
+                // ถ้าอ่านเซ็นเซอร์ล้มเหลว ใช้ค่า default เพื่อส่ง keepalive
+                ESP_LOGE(TAG, "❌ Failed to read from DHT sensor! Sending default values..."); // แจ้งเตือนการอ่านข้อมูลล้มเหลว
+                snprintf((char *)send_msg.payload, sizeof(send_msg.payload), "T:0.00°C H:0.00%% Light:%d%% Soil:%d%% Battery:%d%%", ldr_value, soil_moisture, battery_level);
             }
 
-            esp_now_send(s_gateway_mac_addr, (uint8_t *)&send_msg, sizeof(esp_now_message_t)); // ส่งข้อความ
-            random_delay_ms = esp_random() % 2001;                                             // สุ่มการหน่วงเวลา 0-2000 ms
-            vTaskDelay(pdMS_TO_TICKS(SENSOR_DATA_INTERVAL_MS + random_delay_ms));              // รอ 10 วินาทีบวกกับการหน่วงเวลาสุ่มก่อนส่งข้อมูลเซ็นเซอร์ใหม่
+            // ส่งข้อมูลไปยัง Gateway ไม่ว่าจะอ่านสำเร็จหรือไม่
+            esp_err_t send_result = esp_now_send(s_gateway_mac_addr, (uint8_t *)&send_msg, sizeof(esp_now_message_t)); // ส่งข้อความ
+            if (send_result == ESP_OK) {
+                ESP_LOGI(TAG, "✅ Data sent to Gateway: %s", (char *)send_msg.payload);
+            } else {
+                ESP_LOGE(TAG, "❌ Failed to send data: %s", esp_err_to_name(send_result));
+            }
+            
+            // รอ 5 วินาทีก่อนส่งข้อมูลเซ็นเซอร์ใหม่
+            vTaskDelay(pdMS_TO_TICKS(5000));
         }
     }
 }

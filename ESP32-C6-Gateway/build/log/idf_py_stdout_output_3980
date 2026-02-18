@@ -1,0 +1,18 @@
+Command: ninja all
+[1/9] Performing build step for 'bootloader'
+[1/1] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\bootloader\esp-idf\esptool_py && C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.2-3/components/partition_table/check_sizes.py --offset 0x8000 bootloader 0x0 C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/bootloader/bootloader.bin"
+Bootloader binary size 0x5840 bytes. 0x27c0 bytes (31%) free.
+[2/9] No install step for 'bootloader'
+[3/9] Completed 'bootloader'
+[4/9] Building C object esp-idf/main/CMakeFiles/__idf_main.dir/mesh_network_espnow.c.obj
+[5/9] Linking C static library esp-idf\main\libmain.a
+[6/9] Generating esp-idf/esp_system/ld/sections.ld
+[7/9] Linking CXX executable ESP32-C6-Gateway.elf
+[8/9] Generating binary image from built executable
+esptool.py v4.12.dev1
+Creating esp32c6 image...
+Merged 1 ELF section
+Successfully created esp32c6 image.
+Generated C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/ESP32-C6-Gateway.bin
+[9/9] C:\WINDOWS\system32\cmd.exe /C "cd /D C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\esp-idf\esptool_py && C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:/Espressif/frameworks/esp-idf-v5.5.2-3/components/partition_table/check_sizes.py --offset 0x8000 partition --type app C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/partition_table/partition-table.bin C:/io-t-sensor-management.test/ESP32-C6-Gateway/build/ESP32-C6-Gateway.bin"
+ESP32-C6-Gateway.bin binary size 0x108000 bytes. Smallest app partition is 0x1a9000 bytes. 0xa1000 bytes (38%) free.
