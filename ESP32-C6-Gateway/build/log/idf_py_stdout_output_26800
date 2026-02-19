@@ -1,0 +1,453 @@
+Command: C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools/idf_monitor.py -p COM4 -b 115200 --toolchain-prefix riscv32-esp-elf- --target esp32c6 --revision 0 --decode-panic backtrace C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\ESP32-C6-Gateway.elf C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\bootloader\bootloader.elf --force-color -m 'C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe' 'C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools\idf.py'
+[0;32mI (131) esp_image: segment 1: paddr=00049288 vaddr=40800000 sizeESP-ROM:esp32c6-20220919[0m
+Build:Sep 19 2022
+rst:0x15 (USB_UART_HPSYS),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x4080e3a2
+SPIWP:0xee
+mode:DIO, clock div:2
+load:0x40875730,len:0x175c
+load:0x4086b910,len:0xec8
+load:0x4086e610,len:0x31c4
+entry 0x4086b91a
+[0;32mI (23) boot: ESP-IDF v5.5.2 2nd stage bootloader[0m
+[0;32mI (23) boot: compile time Feb 18 2026 03:13:25[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (24) boot: efuse block revision: v0.3[0m
+[0;32mI (26) boot.esp32c6: SPI Speed      : 80MHz[0m
+[0;32mI (30) boot.esp32c6: SPI Mode       : DIO[0m
+[0;32mI (34) boot.esp32c6: SPI Flash Size : 4MB[0m
+[0;32mI (38) boot: Enabling RNG early entropy source...[0m
+[0;32mI (42) boot: Partition Table:[0m
+[0;32mI (45) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (51) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (58) boot:  1 otadata          OTA data         01 00 0000f000 00002000[0m
+[0;32mI (64) boot:  2 phy_init         RF data          01 01 00011000 00001000[0m
+[0;32mI (71) boot:  3 ota_0            OTA app          00 10 00020000 001a9000[0m
+[0;32mI (77) boot:  4 ota_1            OTA app          00 11 001d0000 001a9000[0m
+[0;32mI (84) boot: End of partition table[0m
+[0;32mI (87) esp_image: segment 0: paddr=00020020 vaddr=420c0020 size=29260h (168544) map[0m
+[0;32mI (127) esp_image: segment 1: paddr=00049288 vaddr=40800000 size=06d90h ( 28048) load[0m
+[0;32mI (134) esp_image: segment 2: paddr=00050020 vaddr=42000020 size=bf3c0h (783296) map[0m
+[0;32mI (284) esp_image: segment 3: paddr=0010f3e8 vaddr=40806d90 size=15588h ( 87432) load[0m
+[0;32mI (303) esp_image: segment 4: paddr=00124978 vaddr=4081c320 size=03840h ( 14400) load[0m
+[0;32mI (314) boot: Loaded app from partition at offset 0x20000[0m
+[0;32mI (314) boot: Disabling RNG early entropy source...[0m
+[0;32mI (324) cpu_start: Unicore app[0m
+[0;32mI (332) cpu_start: GPIO 17 and 16 are used as console UART I/O pins[0m
+[0;32mI (333) cpu_start: Pro cpu start user code[0m
+[0;32mI (333) cpu_start: cpu freq: 160000000 Hz[0m
+[0;32mI (335) app_init: Application information:[0m
+[0;32mI (339) app_init: Project name:     ESP32-C6-Gateway[0m
+[0;32mI (343) app_init: App version:      90f6031-dirty[0m
+[0;32mI (348) app_init: Compile time:     Feb 19 2026 16:27:15[0m
+[0;32mI (353) app_init: ELF file SHA256:  0302b5cca...[0m
+[0;32mI (357) app_init: ESP-IDF:          v5.5.2[0m
+[0;32mI (361) efuse_init: Min chip rev:     v0.0[0m
+[0;32mI (365) efuse_init: Max chip rev:     v0.99 [0m
+[0;32mI (369) efuse_init: Chip rev:         v0.2[0m
+[0;32mI (373) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (379) heap_init: At 40825DF0 len 00056820 (346 KiB): RAM[0m
+[0;32mI (384) heap_init: At 4087C610 len 00002F54 (11 KiB): RAM[0m
+[0;32mI (389) heap_init: At 50000000 len 00003FE8 (15 KiB): RTCRAM[0m
+[0;32mI (395) spi_flash: detected chip: generic[0m
+[0;32mI (398) spi_flash: flash io: dio[0m
+[0;33mW (401) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (411) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (417) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (432) main_task: Started on CPU0[0m
+[0;32mI (432) main_task: Calling app_main()[0m
+[0;32mI (452) MAIN: =========================================[0m
+[0;32mI (452) MAIN: 🚀 ESP32-C6 Gateway Starting...[0m
+[0;32mI (452) MAIN: =========================================[0m
+[0;32mI (462) pp: pp rom version: 5b8dcfa[0m
+[0;32mI (462) net80211: net80211 rom version: 5b8dcfa[0m
+[0;32mI (482) wifi:wifi driver task: 4082c52c, prio:23, stack:6656, core=0[0m
+[0;32mI (492) wifi:wifi firmware version: ee91c8c[0m
+[0;32mI (492) wifi:wifi certification version: v7.0[0m
+[0;32mI (492) wifi:config NVS flash: enabled[0m
+[0;32mI (492) wifi:config nano formatting: disabled[0m
+[0;32mI (492) wifi:mac_version:HAL_MAC_ESP32AX_761,ut_version:N, band mode:0x1[0m
+[0;32mI (502) wifi:Init data frame dynamic rx buffer num: 32[0m
+[0;32mI (502) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (512) wifi:Init management short buffer num: 32[0m
+[0;32mI (512) wifi:Init dynamic tx buffer num: 32[0m
+[0;32mI (522) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (522) wifi:Init static rx buffer size: 1700 (rxctrl:92, csi:512)[0m
+[0;32mI (532) wifi:Init static rx buffer num: 10[0m
+[0;32mI (532) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (532) wifi_init: rx ba win: 6[0m
+[0;32mI (542) wifi_init: accept mbox: 6[0m
+[0;32mI (542) wifi_init: tcpip mbox: 32[0m
+[0;32mI (542) wifi_init: udp mbox: 6[0m
+[0;32mI (542) wifi_init: tcp mbox: 6[0m
+[0;32mI (552) wifi_init: tcp tx win: 5760[0m
+[0;32mI (552) wifi_init: tcp rx win: 5760[0m
+[0;32mI (552) wifi_init: tcp mss: 1440[0m
+[0;32mI (562) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (562) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (562) wifi_init: WiFi SLP IRAM OP enabled[0m
+[0;32mI (572) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12[0m
+[0;33mW (632) wifi:ACK_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (632) wifi:CTS_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (642) wifi:(agc)0x600a7128:0xd20da9ce, min.avgNF:0xce->0xd2(dB), RCalCount:0xda, min.RRssi:0x9ce(-99.12)[0m
+[0;32mI (652) wifi:11ax coex: WDEVAX_PTI0(0x55777555), WDEVAX_PTI1(0x00003377).[0m
+
+[0;32mI (652) wifi:mode : sta (fc:01:2c:f5:fb:64)[0m
+[0;32mI (662) wifi:enable tsf[0m
+[0;32mI (662) WIFI_MGR: 📶 WiFi Initialized. Connecting to Getzy...[0m
+[0;32mI (692) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (692) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (692) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (692) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (702) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (712) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (722) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (732) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (732) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (752) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (752) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (762) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (772) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:0x3, group_cipher:0x3[0m
+[0;32mI (782) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (812) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (872) wifi:(assoc)RESP, Extended Capabilities length:8, operating_mode_notification:0[0m
+[0;32mI (872) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0[0m
+[0;32mI (872) wifi:Extended Capabilities length:8, operating_mode_notification:1[0m
+[0;32mI (882) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (892) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (892) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (902) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (912) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (922) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (922) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (932) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (942) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (952) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (962) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (972) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (972) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)[0m
+[0;32mI (982) wifi:(trc)phytype:CBW20-SGI, snr:65, maxRate:172, highestRateIdx:0[0m
+[0;33mW (982) wifi:(trc)band:2G, phymode:3, highestRateIdx:0, lowestRateIdx:11, dataSchedTableSize:14[0m
+[0;32mI (992) wifi:(trc)band:2G, rate(S-MCS7, rateIdx:0), ampdu(rate:S-MCS7, schedIdx(0, stop:8)), snr:65, ampduState:wait operational[0m
+[0;32mI (1002) wifi:ifidx:0, rssi:-34, nf:-99, phytype(0x3, CBW20-SGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1[0m
+[0;32mI (1012) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:6(8 us)[0m
+[0;32mI (1042) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0[0m
+[0;32mI (1042) wifi:connected with Getzy, aid = 1, channel 6, BW20, bssid = 06:98:e3:23:1e:e9[0m
+[0;32mI (1052) wifi:security: WPA2-PSK, phy:ax, rssi:-34, cipher(pairwise:0x3, group:0x3), pmf:0, [0m
+[0;32mI (1062) wifi:pm start, type: 1, twt_start:0[0m
+
+[0;32mI (1062) wifi:pm start, type:1, aid:0x1, trans-BSSID:06:98:e3:23:1e:e9, BSSID[5]:0xe9, mbssid(max-indicator:0, index:0), he:1[0m
+[0;32mI (1072) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (1082) wifi:set rx beacon pti, rx_bcn_pti: 10, bcn_timeout: 25000, mt_pti: 10, mt_time: 10000[0m
+[0;32mI (1092) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1102) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)[0m
+[0;32mI (1112) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1132) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;32mI (1142) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:16, batimeout:0, txa_wnd:16[0m
+[0;32mI (1152) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;33mW (1152) wifi:<ba-add>idx:0, ifx:0, tid:6, TAHI:0x100e91e, TALO:0x23e39806, (ssn:0, win:64, cur_ssn:0), CONF:0xc0006005[0m
+[0;32mI (1232) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;32mI (2192) esp_netif_handlers: sta ip: 172.20.10.3, mask: 255.255.255.240, gw: 172.20.10.1[0m
+[0;32mI (2192) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2192) WIFI_MGR: ✅ Got IP Address: 172.20.10.3[0m
+[0;32mI (2192) WIFI_MGR: 🎉 Connected to AP SSID: Getzy[0m
+[0;32mI (2202) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2202) MAIN: ⏳ Waiting for WiFi to be ready...[0m
+[0;32mI (5212) CLOUD: 🔐 Initializing MQTT with mTLS[0m
+[0;32mI (5212) LED_STATUS: ✅ LED System Started[0m
+[0;32mI (5212) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (5212) MESH_NETWORK: 📍Gateway MAC: fc:01:2c:f5:fb:64[0m
+[0;32mI (5212) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (5222) DISPLAY: Initializing OLED...[0m
+[0;33mW (5222) wifi:<ba-add>idx:1, ifx:0, tid:0, TAHI:0x100e91e, TALO:0x23e39806, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000005[0m
+[0;32mI (5232) u8g2_hal: sda_io_num 6[0m
+[0;32mI (5242) u8g2_hal: scl_io_num 7[0m
+[0;32mI (5242) u8g2_hal: clk_speed 50000[0m
+[0;32mI (5242) u8g2_hal: i2c_param_config 1[0m
+[0;32mI (5252) u8g2_hal: i2c_driver_install 0[0m
+[0;32mI (7892) CLOUD: ==========================================[0m
+[0;32mI (7892) CLOUD: ✅ MQTT Connected to AWS IoT Core![0m
+[0;32mI (7892) CLOUD: 🌐 Broker: mqtts://a2zdea8txl0m71-ats.iot.ap-southeast-1.amazonaws.com[0m
+[0;32mI (7902) CLOUD: ==========================================[0m
+[0;32mI (7902) CLOUD: 📡 Subscribed to: esp32-relay-01/sensor/control[0m
+[0;32mI (9252) DISPLAY: Display Ready.[0m
+[0;32mI (11492) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11492) MESH_NETWORK: ✅ Initializing ESP-NOW...[0m
+[0;32mI (11492) ESPNOW: espnow [version: 2.0] init[0m
+[0;32mI (11492) MESH_NETWORK: 🔐 PMK Configured[0m
+[0;32mI (11492) MESH_NETWORK: Registering Receive Callback...[0m
+[0;32mI (11502) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11512) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c6:77:00[0m
+[0;32mI (11512) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c5:e8:38[0m
+[0;32mI (11522) MESH_NETWORK: 📂 Loaded peer from NVS: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (11522) MESH_NETWORK: 📂 Loaded peer from NVS: 8c:d0:b2:a8:6f:99[0m
+[0;32mI (11532) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c5:e8:fc[0m
+[0;32mI (11532) MESH_NETWORK:  ✅ Gateway ESP-NOW Ready.[0m
+[0;32mI (11542) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11542) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (11552) MONITOR: 🧠 RAM: Free 225 KB / Total 373 KB | Min Ever 225 KB[0m
+[0;32mI (11562) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (11552) MAIN: Gateway Main Task finished (but ESP-NOW is running).[0m
+[0;32mI (11572) main_task: Returned from app_main()[0m
+[0;32mI (11562) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (11582) MONITOR: ===============================================[0m
+[0;32mI (19072) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (19072) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (19072) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (19082) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (19082) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (19092) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (19092) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (19102) CLOUD: ✅ Sent to AWS IoT Core [ID:26960]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:29Z","temperature":30,"humidity":77.9,"light_intensity":54,"soil_moisture":53,"battery_level":3.96,"rssi":-72}[0m
+[0;32mI (19122) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (19122) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (19132) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (19142) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 16[0m
+[0;32mI (19142) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (19152) MESH_NETWORK:    ├─ 📊 Sensor Data: T:30.00°C H:77.90% Light:54% Soil:53% Battery:80%[0m
+[0;32mI (19162) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 30.00 °C Hum: 77.90 % Light: 54% Soil: 53% Battery: 80%[0m
+[0;32mI (19172) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (19172) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (20532) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (20532) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (20532) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.5 seconds ago[0m
+[0;32mI (20532) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (20542) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (20542) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (20552) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (20552) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (20562) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (20572) CLOUD: ✅ Sent to AWS IoT Core [ID:42270]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:31Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (21582) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (21582) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 225 KB[0m
+[0;32mI (21582) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (21582) MONITOR: 📶 Wi-Fi Signal: -39 dBm[0m
+[0;32mI (21592) MONITOR: ===============================================[0m
+[0;32mI (30002) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (30002) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (30002) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (30002) MESH_NETWORK:    ├─ 📶 RSSI: -68 dBm[0m
+[0;32mI (30012) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (30012) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (30022) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (30032) CLOUD: ✅ Sent to AWS IoT Core [ID:29451]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:40Z","temperature":29.7,"humidity":61.6,"light_intensity":58,"soil_moisture":50,"battery_level":4.16,"rssi":-68}[0m
+[0;32mI (30042) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (30052) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (30062) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (30062) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 17[0m
+[0;32mI (30072) MESH_NETWORK:    ├─ 📶 RSSI: -68 dBm[0m
+[0;32mI (30082) MESH_NETWORK:    ├─ 📊 Sensor Data: T:29.70°C H:61.60% Light:58% Soil:50% Battery:97%[0m
+[0;32mI (30082) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 29.70 °C Hum: 61.60 % Light: 58% Soil: 50% Battery: 97%[0m
+[0;32mI (30102) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (30102) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (31332) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (31332) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (31332) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.3 seconds ago[0m
+[0;32mI (31332) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (31342) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (31342) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (31352) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (31352) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (31362) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (31372) CLOUD: ✅ Sent to AWS IoT Core [ID:5899]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:42Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (31592) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (31592) MONITOR: 🧠 RAM: Free 228 KB / Total 373 KB | Min Ever 225 KB[0m
+[0;32mI (31592) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (31592) MONITOR: 📶 Wi-Fi Signal: -59 dBm[0m
+[0;32mI (31602) MONITOR: ===============================================[0m
+[0;32mI (41492) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (41492) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (41492) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (41492) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (41502) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (41502) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (41512) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (41522) CLOUD: ✅ Sent to AWS IoT Core [ID:8968]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:52Z","temperature":29.8,"humidity":74.3,"light_intensity":76,"soil_moisture":61,"battery_level":3.89,"rssi":-72}[0m
+[0;32mI (41532) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (41542) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (41552) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (41552) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 18[0m
+[0;32mI (41562) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (41572) MESH_NETWORK:    ├─ 📊 Sensor Data: T:29.80°C H:74.30% Light:76% Soil:61% Battery:74%[0m
+[0;32mI (41582) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 29.80 °C Hum: 74.30 % Light: 76% Soil: 61% Battery: 74%[0m
+[0;32mI (41592) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (41592) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (41602) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (41602) CLOUD: ✅ Sent to AWS IoT Core [ID:5674]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:52Z","temperature":29.8,"humidity":74.3,"light_intensity":76,"soil_moisture":61,"battery_level":3.89,"rssi":-72}[0m
+[0;32mI (41622) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (41632) MONITOR: 🧠 RAM: Free 225 KB / Total 373 KB | Min Ever 224 KB[0m
+[0;32mI (41632) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (41642) MONITOR: 📶 Wi-Fi Signal: -44 dBm[0m
+[0;32mI (41642) MONITOR: ===============================================[0m
+[0;32mI (42632) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (42632) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (42632) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.1 seconds ago[0m
+[0;32mI (42632) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (42642) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (42642) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (42652) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (42652) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (42662) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (42672) CLOUD: ✅ Sent to AWS IoT Core [ID:26060]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:10:53Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (51652) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (51652) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 223 KB[0m
+[0;32mI (51652) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (51652) MONITOR: 📶 Wi-Fi Signal: -47 dBm[0m
+[0;32mI (51662) MONITOR: ===============================================[0m
+[0;32mI (51932) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (51932) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (51932) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (51932) MESH_NETWORK:    ├─ 📶 RSSI: -69 dBm[0m
+[0;32mI (51942) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (51942) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (51952) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (51962) CLOUD: ✅ Sent to AWS IoT Core [ID:35147]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:02Z","temperature":28.9,"humidity":54.9,"light_intensity":38,"soil_moisture":77,"battery_level":4.13,"rssi":-69}[0m
+[0;32mI (51982) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (51982) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (51992) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (51992) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 19[0m
+[0;32mI (52002) MESH_NETWORK:    ├─ 📶 RSSI: -69 dBm[0m
+[0;32mI (52012) MESH_NETWORK:    ├─ 📊 Sensor Data: T:28.90°C H:54.90% Light:38% Soil:77% Battery:94%[0m
+[0;32mI (52022) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 28.90 °C Hum: 54.90 % Light: 38% Soil: 77% Battery: 94%[0m
+[0;32mI (52032) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (52032) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (53432) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (53432) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (53432) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.5 seconds ago[0m
+[0;32mI (53432) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (53442) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (53442) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (53452) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (53452) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (53462) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (53472) CLOUD: ✅ Sent to AWS IoT Core [ID:26109]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:04Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (61662) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (61662) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 223 KB[0m
+[0;32mI (61662) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (61662) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (61672) MONITOR: ===============================================[0m
+[0;32mI (63132) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (63132) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (63132) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (63132) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (63142) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (63142) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (63152) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (63152) CLOUD: ✅ Sent to AWS IoT Core [ID:7279]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:13Z","temperature":26.1,"humidity":68.4,"light_intensity":78,"soil_moisture":56,"battery_level":4.16,"rssi":-72}[0m
+[0;32mI (63172) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (63182) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (63182) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (63192) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 20[0m
+[0;32mI (63202) MESH_NETWORK:    ├─ 📶 RSSI: -72 dBm[0m
+[0;32mI (63202) MESH_NETWORK:    ├─ 📊 Sensor Data: T:26.10°C H:68.40% Light:78% Soil:56% Battery:97%[0m
+[0;32mI (63212) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 26.10 °C Hum: 68.40 % Light: 78% Soil: 56% Battery: 97%[0m
+[0;32mI (63222) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (63232) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (64232) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (64232) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (64232) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.1 seconds ago[0m
+[0;32mI (64232) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (64242) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (64242) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (64252) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (64252) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (64262) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (64272) CLOUD: ✅ Sent to AWS IoT Core [ID:20617]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:15Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (71672) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (71672) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 223 KB[0m
+[0;32mI (71672) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (71672) MONITOR: 📶 Wi-Fi Signal: -46 dBm[0m
+[0;32mI (71682) MONITOR: ===============================================[0m
+[0;32mI (74312) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (74312) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (74312) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (74312) MESH_NETWORK:    ├─ 📶 RSSI: -73 dBm[0m
+[0;32mI (74322) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (74322) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (74332) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (74332) CLOUD: ✅ Sent to AWS IoT Core [ID:44753]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:25Z","temperature":32.7,"humidity":76.4,"light_intensity":37,"soil_moisture":61,"battery_level":3.84,"rssi":-73}[0m
+[0;32mI (74352) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (74362) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (74362) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (74372) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 21[0m
+[0;32mI (74382) MESH_NETWORK:    ├─ 📶 RSSI: -73 dBm[0m
+[0;32mI (74382) MESH_NETWORK:    ├─ 📊 Sensor Data: T:32.70°C H:76.40% Light:37% Soil:61% Battery:70%[0m
+[0;32mI (74392) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 32.70 °C Hum: 76.40 % Light: 37% Soil: 61% Battery: 70%[0m
+[0;32mI (74402) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (74412) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (75532) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (75532) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (75532) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.2 seconds ago[0m
+[0;32mI (75532) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (75542) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (75542) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (75552) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (75552) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (75562) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (75572) CLOUD: ✅ Sent to AWS IoT Core [ID:31175]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:26Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (81682) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (81682) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 223 KB[0m
+[0;32mI (81682) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (81682) MONITOR: 📶 Wi-Fi Signal: -45 dBm[0m
+[0;32mI (81692) MONITOR: ===============================================[0m
+[0;32mI (85022) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (85022) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (85022) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (85022) MESH_NETWORK:    ├─ 📶 RSSI: -67 dBm[0m
+[0;32mI (85032) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (85032) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (85042) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (85042) CLOUD: ✅ Sent to AWS IoT Core [ID:39681]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:35Z","temperature":32.5,"humidity":71.6,"light_intensity":54,"soil_moisture":73,"battery_level":4.13,"rssi":-67}[0m
+[0;32mI (85062) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (85072) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (85072) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (85082) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 22[0m
+[0;32mI (85092) MESH_NETWORK:    ├─ 📶 RSSI: -67 dBm[0m
+[0;32mI (85092) MESH_NETWORK:    ├─ 📊 Sensor Data: T:32.50°C H:71.60% Light:54% Soil:73% Battery:94%[0m
+[0;32mI (85102) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 32.50 °C Hum: 71.60 % Light: 54% Soil: 73% Battery: 94%[0m
+[0;32mI (85112) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (85122) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (86332) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (86332) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (86332) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.3 seconds ago[0m
+[0;32mI (86332) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (86342) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (86342) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (86352) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (86352) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (86362) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (86372) CLOUD: ✅ Sent to AWS IoT Core [ID:36196]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:37Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m
+[0;32mI (91692) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (91692) MONITOR: 🧠 RAM: Free 229 KB / Total 373 KB | Min Ever 223 KB[0m
+[0;32mI (91692) MONITOR: ⏳ Uptime: 0 days, 0 hours, 1 min[0m
+[0;32mI (91692) MONITOR: 📶 Wi-Fi Signal: -38 dBm[0m
+[0;32mI (91702) MONITOR: ===============================================[0m
+[0;32mI (96102) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (96102) MESH_NETWORK: 🆕 New Sensor Node Detected[0m
+[0;32mI (96102) MESH_NETWORK:    ├─ 📍 MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (96102) MESH_NETWORK:    ├─ 📶 RSSI: -70 dBm[0m
+[0;32mI (96112) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (96112) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (96122) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (96122) CLOUD: ✅ Sent to AWS IoT Core [ID:39754]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:46Z","temperature":30.1,"humidity":76.3,"light_intensity":79,"soil_moisture":72,"battery_level":3.86,"rssi":-70}[0m
+[0;32mI (96142) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (96152) MESH_NETWORK: 📥 Received Sensor Data from 8c:d0:b2:a8:96:ab[0m
+[0;32mI (96152) MESH_NETWORK:    ├─ 📍 Via MAC Address: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (96162) MESH_NETWORK:    ├─ 🛤️  Network Routing : Layer 1, Hop Count 0, Seq 23[0m
+[0;32mI (96172) MESH_NETWORK:    ├─ 📶 RSSI: -70 dBm[0m
+[0;32mI (96172) MESH_NETWORK:    ├─ 📊 Sensor Data: T:30.10°C H:76.30% Light:79% Soil:72% Battery:72%[0m
+[0;32mI (96182) MESH_NETWORK:    ├─ ☁️ Sending to Cloud -> Temp: 30.10 °C Hum: 76.30 % Light: 79% Soil: 72% Battery: 72%[0m
+[0;32mI (96192) MESH_NETWORK: 🌐 Total Online Devices: 1[0m
+[0;32mI (96202) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (96622) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (96622) CLOUD: ✅ Sent to AWS IoT Core [ID:12810]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:47Z","temperature":30.1,"humidity":76.3,"light_intensity":79,"soil_moisture":72,"battery_level":3.86,"rssi":-70}[0m
+[0;32mI (97202) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (97202) MESH_NETWORK: 🛑 Sensor Node: 8c:d0:b2:a8:96:ab timeout (soft)[0m
+[0;32mI (97202) MESH_NETWORK:    ├─ ⏰ Last Seen: 1.1 seconds ago[0m
+[0;32mI (97202) MESH_NETWORK:    ├─ 🛤️  Layer: 1[0m
+[0;32mI (97212) MESH_NETWORK:    ├─ ✅ Peer kept (auto-reconnect)[0m
+[0;32mI (97212) MESH_NETWORK: 🌐 Total Online Devices: 0[0m
+[0;32mI (97222) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (97222) MESH_NETWORK: 🗑️  Cleared cached data for disconnected node[0m
+[0;32mI (97232) CLOUD: 🔄 Publishing from Node: 8C:D0:B2:A8:96:AB[0m
+[0;32mI (97242) CLOUD: ✅ Sent to AWS IoT Core [ID:23611]: {"mac_address":"8C:D0:B2:A8:96:AB","created_at":"1970-01-01T00:11:48Z","temperature":0,"humidity":0,"light_intensity":0,"soil_moisture":0,"battery_level":3,"rssi":-999}[0m

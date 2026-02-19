@@ -49,7 +49,7 @@ const batteryLegend = [
   { label: "batteryLevel", color: "bg-emerald-500" },
 ]
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000'
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<AverageStats>({

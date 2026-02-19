@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback, useMemo } from "react"
 
-const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000") : "http://localhost:5000"
+const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001") : "http://localhost:3001"
 
 const hardwarePoints = [
   { id: "HW-01", name: "Node A" },
@@ -29,9 +29,10 @@ function isNodeOnline(timestamp: string, rssi?: number | null): boolean {
   // ถ้า RSSI = -999 หมายถึง Gateway ส่ง offline marker มา
   if (rssi === -999) return false
   
-  const tenSecondsAgo = Date.now() - 10 * 1000
+  // ถ้าโหนดส่งมาภายใน 8 วินาที = เชื่อม, ไม่ส่ง = ไม่เชื่อม
+  const eightSecondsAgo = Date.now() - 8 * 1000
   const readingTime = new Date(timestamp).getTime()
-  return readingTime > tenSecondsAgo
+  return readingTime > eightSecondsAgo
 }
 
 // Persistent MAC to Node mapping (stored in component state)

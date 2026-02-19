@@ -19,10 +19,10 @@
 #define MAX_NODES 20                           // จำนวนโหนดสูงสุดที่รองรับ
 #define ESPNOW_CHANNEL 6                       // ช่องสัญญาณ ESP-NOW (ต้องตรงกับโหนดเซ็นเซอร์)
 #define SEC_TO_US(sec) ((sec) * 1000 * 1000LL) // แปลงวินาทีเป็นไมโครวินาที
-#define NODE_TIMEOUT_US SEC_TO_US(5)           // เวลา Timeout ของโหนด (5 วินาที - ป้องกันขาดๆ เชื่อมๆ)
+#define NODE_TIMEOUT_US SEC_TO_US(30)          // เวลา Timeout ของโหนด (30 วินาที - รองรับ sensor ส่งทุก 5 วินาที)
 #define ENABLE_OLED_DISPLAY 1                  // เปิดใช้งานการแสดงผล OLED (0 = ปิด, 1 = เปิด)
-#define GATEWAY_PUBLISH_INTERVAL_MS 5000       // ส่งข้อมูลซ้ำทุก 5 วินาที
-#define GATEWAY_CACHE_TTL_US SEC_TO_US(5)      // ข้อมูลล่าสุดใช้ได้ 5 วินาที
+#define GATEWAY_PUBLISH_INTERVAL_MS 3000       // ส่งข้อมูลซ้ำทุก 3 วินาที
+#define GATEWAY_CACHE_TTL_US SEC_TO_US(30)     // ข้อมูลล่าสุดใช้ได้ 30 วินาที
 
 static const char *TAG = "MESH_NETWORK";                                       // Tag สำหรับ ESP_LOG
 static node_info_t nodes[MAX_NODES];                                           // อาร์เรย์เก็บข้อมูลโหนด
@@ -465,6 +465,7 @@ static void gateway_recv_cb(const esp_now_recv_info_t *esp_now_info, const uint8
         ESP_LOGI(TAG, "   ├─ 📶 RSSI: %d dBm", esp_now_info->rx_ctrl->rssi);
         ESP_LOGI(TAG, "🌐 Total Online Devices: %d", active_nodes);
         ESP_LOGI(TAG, "----------------------------------------");
+        update_gateway_display("New:", msg.original_src_mac); // อัปเดตจอแสดง
     }
     // กรณี B: ข้อมูลปกติ (ประมวลผลตามประเภท)
     if (msg.msg_type == MSG_TYPE_SENSOR_DATA) // ถ้าเป็นข้อความข้อมูลเซ็นเซอร์
@@ -518,6 +519,7 @@ static void gateway_recv_cb(const esp_now_recv_info_t *esp_now_info, const uint8
         ESP_LOGI(TAG, "   ├─ ☁️ Sending to Cloud -> Temp: %.2f °C Hum: %.2f %% Light: %d%% Soil: %d%% Battery: %d%%", temperature, humidity, light, soil_moisture, battery); // แสดงข้อมูลที่จะส่งขึ้น Cloud
         ESP_LOGI(TAG, "🌐 Total Online Devices: %d", active_nodes);                                                                                                         // แสดงจำนวนโหนดออนไลน์
         ESP_LOGI(TAG, "----------------------------------------");
+        update_gateway_display("RX:", msg.original_src_mac); // อัปเดตจอแสดง
     }
     else if (msg.msg_type != MSG_TYPE_NODE_DISCOVERY) // ถ้าเป็นข้อความประเภทอื่น
     {

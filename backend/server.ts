@@ -288,7 +288,7 @@ async function initializeMqttClient() {
           const record = {
             sensorId,  // Add sensorId for DynamoDB SensorData table
             deviceId,
-            timestamp: new Date(Number.isFinite(timestampMs) ? timestampMs : Date.now()).toISOString(),
+            timestamp: new Date().toISOString(),  // ใช้ server timestamp แทน (Gateway timestamp ไม่ถูกต้อง)
             mac: payload.mac_address || payload.mac || null,
             temperature: payload.temperature ?? payload.temp ?? null,
             humidity: payload.humidity ?? payload.hum ?? null,
@@ -2677,11 +2677,11 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   const { limit } = req.query;
   const resolvedLimit = parseInt(limit as string) || 50;
   
-  // Filter readings to only show data from last 10 seconds (active nodes only - with buffer)
-  const tenSecondsAgo = Date.now() - 10 * 1000;
+  // Filter readings to only show data from last 8 seconds (sensor sends every ~5s, responsive disconnect)
+  const eightSecondsAgo = Date.now() - 8 * 1000;
   const activeReadings = gatewayReadings.filter(reading => {
     const readingTime = new Date(reading.timestamp).getTime();
-    return readingTime > tenSecondsAgo;
+    return readingTime > eightSecondsAgo;
   });
   
   const data = activeReadings.slice(0, resolvedLimit);

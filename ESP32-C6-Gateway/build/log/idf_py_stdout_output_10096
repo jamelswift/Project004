@@ -1,0 +1,155 @@
+Command: C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools/idf_monitor.py -p COM4 -b 115200 --toolchain-prefix riscv32-esp-elf- --target esp32c6 --revision 0 --decode-panic backtrace C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\ESP32-C6-Gateway.elf C:\io-t-sensor-management.test\ESP32-C6-Gateway\build\bootloader\bootloader.elf --force-color -m 'C:\Espressif\python_env\idf5.3_py3.11_env\Scripts\Scripts\python.exe' 'C:\Espressif\frameworks\esp-idf-v5.5.2-3\tools\idf.py'
+[0;32mI (131) esp_image: segment 1: paddr=00049288 vaddr=40800000 size00000 len 0000ESP-ROM:esp32c6-20220919[0m
+Build:Sep 19 2022
+rst:0x15 (USB_UART_HPSYS),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x400294a8
+SPIWP:0xee
+mode:DIO, clock div:2
+load:0x40875730,len:0x175c
+load:0x4086b910,len:0xec8
+load:0x4086e610,len:0x31c4
+entry 0x4086b91a
+[0;32mI (23) boot: ESP-IDF v5.5.2 2nd stage bootloader[0m
+[0;32mI (23) boot: compile time Feb 18 2026 03:13:25[0m
+[0;32mI (24) boot: chip revision: v0.2[0m
+[0;32mI (24) boot: efuse block revision: v0.3[0m
+[0;32mI (26) boot.esp32c6: SPI Speed      : 80MHz[0m
+[0;32mI (30) boot.esp32c6: SPI Mode       : DIO[0m
+[0;32mI (34) boot.esp32c6: SPI Flash Size : 4MB[0m
+[0;32mI (38) boot: Enabling RNG early entropy source...[0m
+[0;32mI (42) boot: Partition Table:[0m
+[0;32mI (45) boot: ## Label            Usage          Type ST Offset   Length[0m
+[0;32mI (51) boot:  0 nvs              WiFi data        01 02 00009000 00006000[0m
+[0;32mI (58) boot:  1 otadata          OTA data         01 00 0000f000 00002000[0m
+[0;32mI (64) boot:  2 phy_init         RF data          01 01 00011000 00001000[0m
+[0;32mI (71) boot:  3 ota_0            OTA app          00 10 00020000 001a9000[0m
+[0;32mI (77) boot:  4 ota_1            OTA app          00 11 001d0000 001a9000[0m
+[0;32mI (84) boot: End of partition table[0m
+[0;32mI (87) esp_image: segment 0: paddr=00020020 vaddr=420c0020 size=29260h (168544) map[0m
+[0;32mI (127) esp_image: segment 1: paddr=00049288 vaddr=40800000 size=06d90h ( 28048) load[0m
+[0;32mI (134) esp_image: segment 2: paddr=00050020 vaddr=42000020 size=bf3e8h (783336) map[0m
+[0;32mI (284) esp_image: segment 3: paddr=0010f410 vaddr=40806d90 size=15588h ( 87432) load[0m
+[0;32mI (303) esp_image: segment 4: paddr=001249a0 vaddr=4081c320 size=03840h ( 14400) load[0m
+[0;32mI (314) boot: Loaded app from partition at offset 0x20000[0m
+[0;32mI (314) boot: Disabling RNG early entropy source...[0m
+[0;32mI (324) cpu_start: Unicore app[0m
+[0;32mI (528) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (528) wifi:Init static rx buffer size: 1700 (rxctrl:92, csi:512)[0m
+[0;32mI (538) wifi:Init static rx buffer num: 10[0m
+[0;32mI (538) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (548) wifi_init: rx ba win: 6[0m
+[0;32mI (548) wifi_init: accept mbox: 6[0m
+[0;32mI (548) wifi_init: tcpip mbox: 32[0m
+[0;32mI (548) wifi_init: udp mbox: 6[0m
+[0;32mI (558) wifi_init: tcp mbox: 6[0m
+[0;32mI (558) wifi_init: tcp tx win: 5760[0m
+[0;32mI (558) wifi_init: tcp rx win: 5760[0m
+[0;32mI (568) wifi_init: tcp mss: 1440[0m
+[0;32mI (568) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (568) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (578) wifi_init: WiFi SLP IRAM OP enabled[0m
+[0;32mI (578) phy_init: phy_version 343,b513b46,Nov 14 2025,16:34:12[0m
+[0;33mW (638) wifi:ACK_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (638) wifi:CTS_TAB0   :0x   90a0b, QAM16:0x9 (24Mbps), QPSK:0xa (12Mbps), BPSK:0xb (6Mbps)[0m
+[0;33mW (648) wifi:(agc)0x600a7128:0xd20899be, min.avgNF:0xce->0xd2(dB), RCalCount:0x89, min.RRssi:0x9be(-100.12)[0m
+[0;32mI (658) wifi:11ax coex: WDEVAX_PTI0(0x55777555), WDEVAX_PTI1(0x00003377).[0m
+
+[0;32mI (668) wifi:mode : sta (fc:01:2c:f5:fb:64)[0m
+[0;32mI (668) wifi:enable tsf[0m
+[0;32mI (668) WIFI_MGR: 📶 WiFi Initialized. Connecting to Getzy...[0m
+[0;32mI (678) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (688) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (688) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (698) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (698) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (708) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (718) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (728) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (738) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (748) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (758) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (758) wifi:new:<6,0>, old:<1,0>, ap:<255,255>, sta:<6,0>, prof:1, snd_ch_cfg:0x0[0m
+[0;32mI (768) wifi:(connect)dot11_authmode:0x3, pairwise_cipher:0x3, group_cipher:0x3[0m
+[0;32mI (778) wifi:state: init -> auth (0xb0)[0m
+[0;32mI (828) wifi:state: auth -> assoc (0x0)[0m
+[0;32mI (838) wifi:(assoc)RESP, Extended Capabilities length:8, operating_mode_notification:0[0m
+[0;32mI (838) wifi:(assoc)RESP, Extended Capabilities, MBSSID:0, TWT Responder:0, OBSS Narrow Bandwidth RU In OFDMA Tolerance:0[0m
+[0;32mI (848) wifi:Extended Capabilities length:8, operating_mode_notification:1[0m
+[0;32mI (848) wifi:(he)max.RxAMPDULenExponentExtension:3, max.RxAMPDUpre-EOFpaddingBytes:8388607(0x7fffff)[0m
+[0;32mI (858) wifi:(mac)omc_ul_mu_data_disable_rx:0[0m
+[0;32mI (858) wifi:(phy)ppe_thresholds_present:1, nominal_packet_padding:0[0m
+[0;32mI (868) wifi:(phy)dcm tx(constellation:0, nss:0), dcm rx(constellation:0, nss:0)[0m
+[0;32mI (878) wifi:(phy)rx_mcs_map:0xfff5, tx_mcs_map:0xfff5, stbc_tx:0, bfmer(su:0, mu:0), ldpc:1, max_rate:172[0m
+[0;32mI (888) wifi:(phy)nsts:2, ru_index_bitmap:0x7(242:1, 484:1, 996:1, 2*996:0)[0m
+[0;32mI (888) wifi:(phy)threshold_bits:36, nsts_num:2, ru_num:3, he_cap->len:28, ppe_threshold_len:6(6,11,4)[0m
+[0;32mI (898) wifi:(ppe)RU242, NSTS0, PPE16:0, PPE8:7, nominal_packet_padding:2[0m
+[0;32mI (908) wifi:(opr)len:7, TWT Required:0, VHT Opr Info Present:0, 6GHz Opr Info Present:0, Co-Hosted BSS:0(max_indicator:0), Basic MCS and NSS:0xfffc[0m
+[0;32mI (918) wifi:(opr)len:7, Default PE Duration:4, TXOP RTS Threshold:0(0 us), ER-SU-Disable:0[0m
+[0;32mI (928) wifi:(opr)len:7, BSS Color:0, disabled:0, Partial BSS Color:0[0m
+[0;32mI (938) wifi:state: assoc -> run (0x10)[0m
+[0;32mI (938) wifi:(he)ppe_thresholds_present:1, nominal_packet_padding(rx:0, cfg:2)[0m
+[0;32mI (948) wifi:(trc)phytype:CBW20-SGI, snr:29, maxRate:172, highestRateIdx:0[0m
+[0;33mW (948) wifi:(trc)band:2G, phymode:3, highestRateIdx:0, lowestRateIdx:11, dataSchedTableSize:14[0m
+[0;32mI (958) wifi:(trc)band:2G, rate(L-MCS5, rateIdx:3), ampdu(rate:L-MCS5, schedIdx(3, stop:8)), snr:29, ampduState:wait operational[0m
+[0;32mI (968) wifi:ifidx:0, rssi:-68, nf:-97, phytype(0x3, CBW20-SGI), phymode(0x7, 11ax), max_rate:172, he:1, vht:0, ht:1[0m
+[0;32mI (978) wifi:(ht)max.RxAMPDULenExponent:3(65535 bytes), MMSS:6(8 us)[0m
+[0;32mI (1008) wifi:(extcap)mbssid:0, enhanced_mbssid_advertise:0, complete_nontxbssid_profiles:0, twt_responder: 0[0m
+[0;32mI (1008) wifi:connected with Getzy, aid = 1, channel 6, BW20, bssid = 06:98:e3:23:1e:e9[0m
+[0;32mI (1018) wifi:security: WPA2-PSK, phy:ax, rssi:-68, cipher(pairwise:0x3, group:0x3), pmf:0, [0m
+[0;32mI (1028) wifi:pm start, type: 1, twt_start:0[0m
+
+[0;32mI (1028) wifi:pm start, type:1, aid:0x1, trans-BSSID:06:98:e3:23:1e:e9, BSSID[5]:0xe9, mbssid(max-indicator:0, index:0), he:1[0m
+[0;32mI (1038) wifi:dp: 1, bi: 102400, li: 3, scale listen interval from 307200 us to 307200 us[0m
+[0;32mI (1048) wifi:set rx beacon pti, rx_bcn_pti: 10, bcn_timeout: 25000, mt_pti: 10, mt_time: 10000[0m
+[0;32mI (1058) wifi:[ADDBA]TX addba request, tid:0, dialogtoken:1, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1068) wifi:[ADDBA]TX addba request, tid:7, dialogtoken:2, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x20)[0m
+[0;32mI (1078) wifi:[ADDBA]TX addba request, tid:5, dialogtoken:3, bufsize:32, A-MSDU:0(not supported), policy:1(IMR), ssn:0(0x0)[0m
+[0;32mI (1088) wifi:AP's beacon interval = 102400 us, DTIM period = 1[0m
+[0;32mI (1098) wifi:[ADDBA]RX addba response, status:0, tid:0/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;32mI (1108) wifi:[ADDBA]RX addba response, status:0, tid:7/tb:1(0xa1), bufsize:32, batimeout:0, txa_wnd:32[0m
+[0;32mI (1118) wifi:[ADDBA]RX addba response, status:0, tid:5/tb:1(0xa1), bufsize:16, batimeout:0, txa_wnd:16[0m
+[0;33mW (1628) wifi:<ba-add>idx:0, ifx:0, tid:6, TAHI:0x100e91e, TALO:0x23e39806, (ssn:0, win:64, cur_ssn:0), CONF:0xc0006005[0m
+[0;32mI (2668) esp_netif_handlers: sta ip: 172.20.10.3, mask: 255.255.255.240, gw: 172.20.10.1[0m
+[0;32mI (2668) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2668) WIFI_MGR: ✅ Got IP Address: 172.20.10.3[0m
+[0;32mI (2668) WIFI_MGR: 🎉 Connected to AP SSID: Getzy[0m
+[0;32mI (2678) WIFI_MGR: ----------------------------------------[0m
+[0;32mI (2678) MAIN: ⏳ Waiting for WiFi to be ready...[0m
+[0;32mI (5688) CLOUD: 🔐 Initializing MQTT with mTLS[0m
+[0;32mI (5688) LED_STATUS: ✅ LED System Started[0m
+[0;32mI (5688) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (5688) MESH_NETWORK: 📍Gateway MAC: fc:01:2c:f5:fb:64[0m
+[0;33mW (5688) wifi:<ba-add>idx:1, ifx:0, tid:0, TAHI:0x100e91e, TALO:0x23e39806, (ssn:2, win:64, cur_ssn:2), CONF:0xc0000005[0m
+[0;32mI (5698) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (5708) DISPLAY: Initializing OLED...[0m
+[0;32mI (5708) u8g2_hal: sda_io_num 6[0m
+[0;32mI (5718) u8g2_hal: scl_io_num 7[0m
+[0;32mI (5718) u8g2_hal: clk_speed 50000[0m
+[0;32mI (5718) u8g2_hal: i2c_param_config 1[0m
+[0;32mI (5728) u8g2_hal: i2c_driver_install 0[0m
+[0;32mI (8088) CLOUD: ==========================================[0m
+[0;32mI (8098) CLOUD: ✅ MQTT Connected to AWS IoT Core![0m
+[0;32mI (8098) CLOUD: 🌐 Broker: mqtts://a2zdea8txl0m71-ats.iot.ap-southeast-1.amazonaws.com[0m
+[0;32mI (8098) CLOUD: ==========================================[0m
+[0;32mI (8108) CLOUD: 📡 Subscribed to: esp32-relay-01/sensor/control[0m
+[0;32mI (9638) DISPLAY: Display Ready.[0m
+[0;32mI (11878) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11878) MESH_NETWORK: ✅ Initializing ESP-NOW...[0m
+[0;32mI (11878) ESPNOW: espnow [version: 2.0] init[0m
+[0;32mI (11878) MESH_NETWORK: 🔐 PMK Configured[0m
+[0;32mI (11878) MESH_NETWORK: Registering Receive Callback...[0m
+[0;32mI (11888) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11898) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c6:77:00[0m
+[0;32mI (11898) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c5:e8:38[0m
+[0;32mI (11908) MESH_NETWORK: 📂 Loaded peer from NVS: 8c:d0:b2:a8:96:ab[0m
+[0;32mI (11908) MESH_NETWORK: 📂 Loaded peer from NVS: 8c:d0:b2:a8:6f:99[0m
+[0;32mI (11918) MESH_NETWORK: 📂 Loaded peer from NVS: 1c:db:d4:c5:e8:fc[0m
+[0;32mI (11918) MESH_NETWORK:  ✅ Gateway ESP-NOW Ready.[0m
+[0;32mI (11928) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (11928) MONITOR: ================ SYSTEM HEALTH ================[0m
+[0;32mI (11938) MONITOR: 🧠 RAM: Free 225 KB / Total 373 KB | Min Ever 225 KB[0m
+[0;32mI (11948) MONITOR: ⏳ Uptime: 0 days, 0 hours, 0 min[0m
+[0;32mI (11938) MAIN: Gateway Main Task finished (but ESP-NOW is running).[0m
+[0;32mI (11958) main_task: Returned from app_main()[0m
+[0;32mI (11958) MONITOR: 📶 Wi-Fi Signal: -37 dBm[0m
+[0;32mI (11968) MONITOR: ===============================================[0m
