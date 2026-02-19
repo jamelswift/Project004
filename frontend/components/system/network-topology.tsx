@@ -24,19 +24,33 @@ interface SensorReading {
   timestamp: string
 }
 
-// ตรวจสอบว่าโหนดออนไลน์หรือไม่ (ส่งข้อมูลภายใน 2 นาที)
-function isNodeOnline(timestamp: string): boolean {
-  const twoMinutesAgo = Date.now() - 2 * 60 * 1000
+// ตรวจสอบว่าโหนดออนไลน์หรือไม่ (ส่งข้อมูลภายใน 5 วินาที หรือ RSSI ไม่ใช่ -999)
+function isNodeOnline(timestamp: string, rssi?: number | null): boolean {
+  // ถ้า RSSI = -999 หมายถึง Gateway ส่ง offline marker มา
+  if (rssi === -999) return false
+  
+  const tenSecondsAgo = Date.now() - 10 * 1000
   const readingTime = new Date(timestamp).getTime()
-  return readingTime > twoMinutesAgo
+  return readingTime > tenSecondsAgo
 }
 
-// Map MAC addresses to nodes
-function mapReadingsToNodes(readings: SensorReading[]) {
-  const twoMinutesAgo = Date.now() - 2 * 60 * 1000
+// Persistent MAC to Node mapping (stored in component state)
+const macToNodeMap = new Map<string, string>() // MAC -> Hardware Point ID
+
+// Map MAC addresses to nodes with stable positions
+function mapReadingsToNodes(
+  readings: SensorReading[],
+  currentMapping?: Map<string, string>
+): { 
+  statuses: Record<string, { status: "on" | "off", mac?: string, rssi?: number }>,
+  newMapping: Map<string, string>
+} {
+  const fiveSecondsAgo = Date.now() - 5 * 1000
   const activeReadings = readings.filter(r => {
+    // กรอง: ต้องไม่เป็น offline marker (RSSI !== -999) และอยู่ภายใน 5 วินาที
+    if (r.rssi === -999) return false // Offline marker จาก Gateway
     const timestamp = new Date(r.timestamp).getTime()
-    return timestamp > twoMinutesAgo
+    return timestamp > fiveSecondsAgo
   })
 
   // Group by MAC address and get latest reading for each
@@ -49,26 +63,52 @@ function mapReadingsToNodes(readings: SensorReading[]) {
     }
   })
 
-  // Sort MAC addresses for consistent mapping
-  const sortedMacs = Array.from(latestByMac.keys()).sort()
+  // Use existing mapping or create new one
+  const mapping = new Map(currentMapping || macToNodeMap)
   
-  // Map to nodes
+  // Get all currently active MACs
+  const activeMacs = Array.from(latestByMac.keys())
+  
+  // Assign new MACs to available nodes (stable assignment)
+  activeMacs.forEach(mac => {
+    if (!mapping.has(mac)) {
+      // Find first available node
+      const usedNodes = new Set(Array.from(mapping.values()))
+      const availableNode = hardwarePoints.find(point => !usedNodes.has(point.id))
+      if (availableNode) {
+        mapping.set(mac, availableNode.id)
+      }
+    }
+  })
+  
+  // Build node statuses based on stable mapping
   const nodeStatuses: Record<string, { status: "on" | "off", mac?: string, rssi?: number }> = {}
-  hardwarePoints.forEach((point, index) => {
-    if (index < sortedMacs.length) {
-      const mac = sortedMacs[index]
-      const reading = latestByMac.get(mac)!
+  
+  hardwarePoints.forEach(point => {
+    // Check if this node has a MAC assigned
+    const assignedMac = Array.from(mapping.entries()).find(([mac, nodeId]) => nodeId === point.id)?.[0]
+    
+    if (assignedMac && latestByMac.has(assignedMac)) {
+      // Node is online with assigned MAC
+      const reading = latestByMac.get(assignedMac)!
       nodeStatuses[point.id] = {
         status: "on",
-        mac: mac,
+        mac: assignedMac,
         rssi: reading.rssi ?? undefined
       }
     } else {
-      nodeStatuses[point.id] = { status: "off" }
+      // Node is offline or not assigned
+      nodeStatuses[point.id] = { 
+        status: "off",
+        mac: assignedMac // Keep MAC for reference even when offline
+      }
     }
   })
 
-  return nodeStatuses
+  return {
+    statuses: nodeStatuses,
+    newMapping: mapping
+  }
 }
 
 export function NetworkTopology() {
@@ -78,6 +118,9 @@ export function NetworkTopology() {
       return acc
     }, {})
   )
+
+  // Store MAC to Node mapping (persistent across updates)
+  const macMappingRef = useRef<Map<string, string>>(new Map())
 
   // Store previous positions for smooth animation
   const prevPositionsRef = useRef<Record<string, { x: number; y: number }>>({})
@@ -103,8 +146,9 @@ export function NetworkTopology() {
             }))
           : []
 
-        const statuses = mapReadingsToNodes(readings)
-        setNodeStatuses(statuses)
+        const result = mapReadingsToNodes(readings, macMappingRef.current)
+        macMappingRef.current = result.newMapping // Update persistent mapping
+        setNodeStatuses(result.statuses)
       } catch (error) {
         console.warn("[Network Topology] Failed to fetch gateway data:", error)
       }
@@ -112,8 +156,8 @@ export function NetworkTopology() {
 
     fetchGatewayData()
     
-    // Update every 2 seconds for faster response
-    const interval = setInterval(fetchGatewayData, 2000)
+    // Update every 1 second for real-time response (Gateway checks every 500ms)
+    const interval = setInterval(fetchGatewayData, 1000)
     
     return () => clearInterval(interval)
   }, [])
@@ -121,54 +165,39 @@ export function NetworkTopology() {
   const activeCount = Object.values(nodeStatuses).filter((s) => s.status === "on").length
   const totalCount = hardwarePoints.length
 
-  // Dynamic SVG dimensions for better layout
+  // Fixed SVG dimensions
   const svgWidth = 800
   const svgHeight = 400
   const gatewayY = 60
-  const activeNodesY = 180    // Top layer - connected nodes close to gateway
-  const inactiveNodesY = 320  // Bottom layer - disconnected nodes far from gateway
+  const nodesY = 250  // Single fixed Y position for all nodes (no movement!)
 
   // Gateway position (center)
   const gatewayX = svgWidth / 2
 
-  // Calculate node positions - dynamic based on connection status
+  // Calculate node positions - FIXED positions (no dynamic movement)
   const getNodePositions = useCallback(() => {
-    const activeNodes = hardwarePoints.filter(point => nodeStatuses[point.id]?.status === "on")
-    const inactiveNodes = hardwarePoints.filter(point => nodeStatuses[point.id]?.status === "off")
-
     const positions: Record<string, { x: number; y: number }> = {}
 
-    // Place active nodes at top (closer to gateway) with smooth spacing
-    if (activeNodes.length > 0) {
-      const activeSpacing = svgWidth / (activeNodes.length + 1)
-      activeNodes.forEach((node, index) => {
-        positions[node.id] = {
-          x: activeSpacing * (index + 1),
-          y: activeNodesY,
-        }
-      })
-    }
-
-    // Place inactive nodes at bottom (farther from gateway)
-    if (inactiveNodes.length > 0) {
-      const inactiveSpacing = svgWidth / (inactiveNodes.length + 1)
-      inactiveNodes.forEach((node, index) => {
-        positions[node.id] = {
-          x: inactiveSpacing * (index + 1),
-          y: inactiveNodesY,
-        }
-      })
-    }
+    // Place ALL nodes at the same Y level with fixed spacing
+    const spacing = svgWidth / (hardwarePoints.length + 1)
+    hardwarePoints.forEach((node, index) => {
+      positions[node.id] = {
+        x: spacing * (index + 1),  // Fixed X based on index
+        y: nodesY,                  // Fixed Y for all nodes
+      }
+    })
 
     return positions
-  }, [nodeStatuses, svgWidth, activeNodesY, inactiveNodesY])
+  }, []) // No dependencies - positions are always fixed!
 
   const nodePositions = useMemo(() => getNodePositions(), [getNodePositions])
 
-  // Update prev positions for animation - only when positions actually change
+  // Initialize prev positions once (no updates needed since positions are fixed)
   useEffect(() => {
-    prevPositionsRef.current = nodePositions
-  }, [activeCount]) // Use activeCount instead of nodePositions.toString()
+    if (Object.keys(prevPositionsRef.current).length === 0) {
+      prevPositionsRef.current = nodePositions
+    }
+  }, [nodePositions])
 
   return (
     <div className="rounded-3xl border-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 p-12 shadow-2xl overflow-hidden relative">
@@ -452,14 +481,14 @@ export function NetworkTopology() {
                           attributeName="x"
                           from={fromX - 42}
                           to={pos.x - 42}
-                          dur="0.5s"
+                          dur="0.3s"
                           fill="freeze"
                         />
                         <animate
                           attributeName="y"
                           from={fromY - 32}
                           to={pos.y - 32}
-                          dur="0.5s"
+                          dur="0.3s"
                           fill="freeze"
                         />
                         <animate
@@ -488,14 +517,14 @@ export function NetworkTopology() {
                       attributeName="x"
                       from={fromX - 38}
                       to={pos.x - 38}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     <animate
                       attributeName="y"
                       from={fromY - 29}
                       to={pos.y - 29}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                   </rect>
@@ -514,14 +543,14 @@ export function NetworkTopology() {
                       attributeName="x"
                       from={fromX - 34}
                       to={pos.x - 34}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     <animate
                       attributeName="y"
                       from={fromY - 25}
                       to={pos.y - 25}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     {isActive && (
@@ -548,14 +577,14 @@ export function NetworkTopology() {
                       attributeName="x"
                       from={fromX}
                       to={pos.x}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     <animate
                       attributeName="y"
                       from={fromY + 3}
                       to={pos.y + 3}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     {point.name.split(" ")[1]}
@@ -575,14 +604,14 @@ export function NetworkTopology() {
                       attributeName="x"
                       from={fromX}
                       to={pos.x}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     <animate
                       attributeName="y"
                       from={fromY + 55}
                       to={pos.y + 55}
-                      dur="0.6s"
+                      dur="0.4s"
                       fill="freeze"
                     />
                     {point.name}
@@ -605,14 +634,14 @@ export function NetworkTopology() {
                           attributeName="cx"
                           from={fromX + 32}
                           to={pos.x + 32}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
                           attributeName="cy"
                           from={fromY - 25}
                           to={pos.y - 25}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
@@ -641,14 +670,14 @@ export function NetworkTopology() {
                           attributeName="cx"
                           from={fromX + 32}
                           to={pos.x + 32}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
                           attributeName="cy"
                           from={fromY - 25}
                           to={pos.y - 25}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
@@ -671,14 +700,14 @@ export function NetworkTopology() {
                           attributeName="cx"
                           from={fromX + 32}
                           to={pos.x + 32}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
                           attributeName="cy"
                           from={fromY - 25}
                           to={pos.y - 25}
-                          dur="0.6s"
+                          dur="0.4s"
                           fill="freeze"
                         />
                         <animate
@@ -704,14 +733,14 @@ export function NetworkTopology() {
                         attributeName="cx"
                         from={fromX + 32}
                         to={pos.x + 32}
-                        dur="0.6s"
+                        dur="0.4s"
                         fill="freeze"
                       />
                       <animate
                         attributeName="cy"
                         from={fromY - 25}
                         to={pos.y - 25}
-                        dur="0.6s"
+                        dur="0.4s"
                         fill="freeze"
                       />
                     </circle>

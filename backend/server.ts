@@ -2676,7 +2676,15 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   
   const { limit } = req.query;
   const resolvedLimit = parseInt(limit as string) || 50;
-  const data = gatewayReadings.slice(0, resolvedLimit);
+  
+  // Filter readings to only show data from last 10 seconds (active nodes only - with buffer)
+  const tenSecondsAgo = Date.now() - 10 * 1000;
+  const activeReadings = gatewayReadings.filter(reading => {
+    const readingTime = new Date(reading.timestamp).getTime();
+    return readingTime > tenSecondsAgo;
+  });
+  
+  const data = activeReadings.slice(0, resolvedLimit);
 
   res.json({
     success: true,

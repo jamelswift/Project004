@@ -19,10 +19,10 @@
 #define MAX_NODES 20                           // จำนวนโหนดสูงสุดที่รองรับ
 #define ESPNOW_CHANNEL 6                       // ช่องสัญญาณ ESP-NOW (ต้องตรงกับโหนดเซ็นเซอร์)
 #define SEC_TO_US(sec) ((sec) * 1000 * 1000LL) // แปลงวินาทีเป็นไมโครวินาที
-#define NODE_TIMEOUT_US SEC_TO_US(600)         // เวลา Timeout ของโหนด (600 วินาที - ลดการหลุดการเชื่อมต่อชั่วคราว)
+#define NODE_TIMEOUT_US SEC_TO_US(5)           // เวลา Timeout ของโหนด (5 วินาที - ป้องกันขาดๆ เชื่อมๆ)
 #define ENABLE_OLED_DISPLAY 1                  // เปิดใช้งานการแสดงผล OLED (0 = ปิด, 1 = เปิด)
 #define GATEWAY_PUBLISH_INTERVAL_MS 5000       // ส่งข้อมูลซ้ำทุก 5 วินาที
-#define GATEWAY_CACHE_TTL_US SEC_TO_US(300)    // ข้อมูลล่าสุดใช้ได้ 5 นาที
+#define GATEWAY_CACHE_TTL_US SEC_TO_US(5)      // ข้อมูลล่าสุดใช้ได้ 5 วินาที
 
 static const char *TAG = "MESH_NETWORK";                                       // Tag สำหรับ ESP_LOG
 static node_info_t nodes[MAX_NODES];                                           // อาร์เรย์เก็บข้อมูลโหนด
@@ -44,6 +44,19 @@ typedef struct {
 } gateway_cache_t;
 
 static gateway_cache_t s_last_reading = {0};
+
+// ฟังก์ชันตรวจสอบว่าโหนดยัง online อยู่หรือไม่
+static bool is_node_online(const uint8_t *mac_addr)
+{
+    for (int i = 0; i < node_count; i++)
+    {
+        if (memcmp(nodes[i].sensor_node_mac, mac_addr, 6) == 0)
+        {
+            return nodes[i].is_online; // คืนค่าสถานะ online
+        }
+    }
+    return false; // ไม่เจอโหนด = offline
+}
 
 // ฟังก์ชันช่วยอัปเดตจอ (Wrapper)
 void update_gateway_display(const char *status_msg, const uint8_t *mac_addr) // ฟังก์ชันอัปเดตหน้าจอ Gateway
@@ -207,7 +220,7 @@ static void check_node_timeouts(void *pvParameters) // Task ตรวจสอ�
 {
     while (1) // วนลูปตลอดเวลา
     {
-        vTaskDelay(pdMS_TO_TICKS(1000)); // ตรวจสอบทุก 1 วินาที
+        vTaskDelay(pdMS_TO_TICKS(500)); // ตรวจสอบทุก 500ms (เรียลไทม์)
         int64_t current_time = esp_timer_get_time(); // ดึงเวลาปัจจุบัน
         for (int i = 0; i < node_count; i++)         // วนลูปตรวจสอบทุกโหนด
         {
@@ -230,6 +243,17 @@ static void check_node_timeouts(void *pvParameters) // Task ตรวจสอ�
                 }
                 ESP_LOGI(TAG, "🌐 Total Online Devices: %d", online_count); // แสดงจำนวนโหนดออนไลน์
                 ESP_LOGI(TAG, "----------------------------------------");
+
+                // ลบ cache ถ้า node ที่ timeout คือ node ที่เรากำลังส่งข้อมูลอยู่
+                if (s_last_reading.has_data && memcmp(s_last_reading.mac, nodes[i].sensor_node_mac, 6) == 0)
+                {
+                    ESP_LOGI(TAG, "🗑️  Cleared cached data for disconnected node");
+                    s_last_reading.has_data = false; // ลบ cache เพื่อไม่ส่งข้อมูลเก่า
+                    
+                    // ส่งสถานะ offline ไปยัง Cloud ทันทีเพื่ออัปเดตเรียลไทม์
+                    cloud_publish_data(nodes[i].sensor_node_mac, 0, 0, 0, 0, 0, -999); // RSSI = -999 = offline marker
+                }
+
 #if ENABLE_OLED_DISPLAY
                 char mac_str[20];
                 snprintf(mac_str, sizeof(mac_str), "ID: %02X:%02X", nodes[i].sensor_node_mac[4], nodes[i].sensor_node_mac[5]); // สร้างข้อความ MAC Address
@@ -243,7 +267,7 @@ static void check_node_timeouts(void *pvParameters) // Task ตรวจสอ�
     }
 }
 
-static void gateway_publish_task(void *pvParameters) // Task ส่งข้อมูลซ้ำทุก 1 วินาที
+static void gateway_publish_task(void *pvParameters) // Task ส่งข้อมูลซ้ำทุก 5 วินาที
 {
     while (1)
     {
@@ -253,9 +277,18 @@ static void gateway_publish_task(void *pvParameters) // Task ส่งข้อ�
             continue;
         }
 
+        // ตรวจสอบว่าโหนดยัง online อยู่หรือไม่
+        if (!is_node_online(s_last_reading.mac))
+        {
+            ESP_LOGI(TAG, "🛑 Node " MACSTR " is offline - stopping data transmission", MAC2STR(s_last_reading.mac));
+            s_last_reading.has_data = false; // ลบ cache ทันที
+            continue;
+        }
+
         int64_t now = esp_timer_get_time();
         if ((now - s_last_reading.last_seen_us) > GATEWAY_CACHE_TTL_US)
         {
+            s_last_reading.has_data = false; // ลบ cache ถ้าข้อมูลเก่าเกินไป
             continue;
         }
 
