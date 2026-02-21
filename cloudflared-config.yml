@@ -1,0 +1,29 @@
+# Cloudflare Tunnel Configuration
+# Tunnel ID: df21a4a8-afc9-43a9-a483-ece11e0a6fb4
+# Domain: manoftheworld.xyz
+
+tunnel: df21a4a8-afc9-43a9-a483-ece11e0a6fb4
+credentials-file: cloudflared-credentials.json
+
+# Ingress Rules (order matters!)
+ingress:
+  # Frontend - Next.js Application
+  - hostname: iot.manoftheworld.xyz
+    service: http://localhost:3000
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 30s
+      
+  # Backend API - Express.js Application
+  - hostname: api-iot.manoftheworld.xyz
+    service: http://localhost:3001
+    originRequest:
+      noTLSVerify: true
+      connectTimeout: 30s
+      
+  # Catch-all rule (required)
+  - service: http_status:404
+
+# Logging
+logDirectory: ./logs
+loglevel: info
