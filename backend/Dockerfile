@@ -12,8 +12,10 @@ RUN npm ci || npm install
 COPY server.ts ./server.ts
 COPY services ./services
 COPY aws ./aws
+COPY middleware ./middleware
 COPY config ./config
 COPY prisma ./prisma
+COPY scripts ./scripts
 
 # Build TS → dist
 RUN npm run build

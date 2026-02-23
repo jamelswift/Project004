@@ -71,36 +71,36 @@ export function Sidebar({ className }: SidebarProps) {
 
     return (
         <div className={cn("pb-6 w-64 bg-gradient-to-b from-blue-600 via-blue-700 to-blue-800 h-screen fixed left-0 top-0 hidden md:flex md:flex-col shadow-xl z-50", className)}>
-            <div className="flex-1 flex flex-col space-y-6 py-6">
-                <div className="px-4">
-                    <div className="flex items-center gap-3 mb-8 px-2">
-                        <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-lg">
-                            <span className="text-2xl font-bold bg-gradient-to-br from-blue-500 to-blue-700 bg-clip-text text-transparent">I</span>
+            <div className="flex-1 flex flex-col space-y-4 md:space-y-6 py-4 md:py-6">
+                <div className="px-3 md:px-4">
+                    <div className="flex items-center gap-2 md:gap-3 mb-6 md:mb-8 px-2">
+                        <div className="w-10 md:w-12 h-10 md:h-12 rounded-xl md:rounded-2xl bg-white flex items-center justify-center shadow-lg flex-shrink-0">
+                            <span className="text-lg md:text-2xl font-bold bg-gradient-to-br from-blue-500 to-blue-700 bg-clip-text text-transparent">I</span>
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-white">
+                            <h2 className="text-base md:text-xl font-bold text-white">
                                 IoT Manager
                             </h2>
                             <p className="text-xs text-blue-200">ระบบจัดการ IoT</p>
                         </div>
                     </div>
-                    <div className="space-y-2 px-3">
+                    <div className="space-y-1 md:space-y-2 px-2 md:px-3">
                         {routes.map((route) => (
                             <Link key={route.href} href={route.href}>
                                 <div
                                     className={cn(
-                                        "flex items-center gap-3.5 px-4 py-3 transition-all duration-300 ease-in-out rounded-full",
+                                        "flex items-center gap-2 md:gap-3.5 px-3 md:px-4 py-2 md:py-3 transition-all duration-300 ease-in-out rounded-lg md:rounded-full text-sm md:text-base",
                                         route.active 
                                             ? "bg-white/95 text-blue-700 shadow-lg font-bold scale-[1.02]" 
                                             : "text-blue-50 hover:bg-white/10 hover:text-white font-medium hover:scale-[1.01]"
                                     )}
                                 >
                                     <route.icon className={cn(
-                                        "h-5 w-5 transition-all duration-300 flex-shrink-0",
+                                        "h-4 w-4 md:h-5 md:w-5 transition-all duration-300 flex-shrink-0",
                                         route.active ? "text-blue-700" : "text-blue-200"
                                     )} />
                                     <span className={cn(
-                                        "text-[14px] transition-all duration-300",
+                                        "transition-all duration-300 truncate",
                                         route.active ? "tracking-wide" : ""
                                     )}>
                                         {route.label}
@@ -110,19 +110,19 @@ export function Sidebar({ className }: SidebarProps) {
                         ))}
                     </div>
                 </div>
-                <div className="px-4 mt-auto pt-6">
-                    <div className="h-px bg-white/20 mb-5"></div>
-                    <div className="space-y-2 px-3">
+                <div className="px-3 md:px-4 mt-auto pt-4 md:pt-6">
+                    <div className="h-px bg-white/20 mb-3 md:mb-5"></div>
+                    <div className="space-y-1 md:space-y-2 px-2 md:px-3">
                         <Link href="/dashboard/settings">
-                            <div className="flex items-center gap-3.5 px-4 py-3 text-blue-50 hover:bg-white/10 hover:text-white hover:scale-[1.01] rounded-full transition-all duration-300 ease-in-out font-medium">
-                                <Settings className="h-5 w-5 text-blue-200 flex-shrink-0" />
-                                <span className="text-[14px]">ตั้งค่า</span>
+                            <div className="flex items-center gap-2 md:gap-3.5 px-3 md:px-4 py-2 md:py-3 text-blue-50 hover:bg-white/10 hover:text-white hover:scale-[1.01] rounded-lg md:rounded-full transition-all duration-300 ease-in-out font-medium text-sm md:text-base">
+                                <Settings className="h-4 w-4 md:h-5 md:w-5 text-blue-200 flex-shrink-0" />
+                                <span className="truncate">ตั้งค่า</span>
                             </div>
                         </Link>
                         <Link href="/docs">
-                            <div className="flex items-center gap-3.5 px-4 py-3 text-blue-50 hover:bg-white/10 hover:text-white hover:scale-[1.01] rounded-full transition-all duration-300 ease-in-out font-medium">
-                                <FileText className="h-5 w-5 text-blue-200 flex-shrink-0" />
-                                <span className="text-[14px]">เอกสาร</span>
+                            <div className="flex items-center gap-2 md:gap-3.5 px-3 md:px-4 py-2 md:py-3 text-blue-50 hover:bg-white/10 hover:text-white hover:scale-[1.01] rounded-lg md:rounded-full transition-all duration-300 ease-in-out font-medium text-sm md:text-base">
+                                <FileText className="h-4 w-4 md:h-5 md:w-5 text-blue-200 flex-shrink-0" />
+                                <span className="truncate">เอกสาร</span>
                             </div>
                         </Link>
                     </div>

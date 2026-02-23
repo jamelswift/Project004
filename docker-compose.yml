@@ -1,0 +1,122 @@
+version: '3.8'
+
+# IoT Sensor Management System - Docker Compose Configuration
+# Usage:
+#   Development: docker-compose up
+#   Production:  docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   Stop:        docker-compose down
+
+services:
+  # Backend API - Express.js + TypeScript
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: iot-backend
+    restart: unless-stopped
+    ports:
+      - "3001:5000"  # Backend Dockerfile uses PORT 5000
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      # Database
+      - DYNAMODB_USERS_TABLE=${DYNAMODB_USERS_TABLE:-Users}
+      - DYNAMODB_DEVICE_STATUS_TABLE=${DYNAMODB_DEVICE_STATUS_TABLE:-DeviceStatus}
+      - DYNAMODB_SENSOR_DATA_TABLE=${DYNAMODB_SENSOR_DATA_TABLE:-SensorData}
+      - DYNAMODB_NOTIFICATION_LOGS_TABLE=${DYNAMODB_NOTIFICATION_LOGS_TABLE:-NotificationLogs}
+      - DYNAMODB_DEVICE_ACCESS_TABLE=${DYNAMODB_DEVICE_ACCESS_TABLE:-DeviceAccess}
+      # AWS
+      - AWS_REGION=${AWS_REGION:-ap-southeast-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      # AWS IoT
+      - AWS_IOT_ENDPOINT=${AWS_IOT_ENDPOINT}
+      - AWS_IOT_REGION=${AWS_IOT_REGION:-ap-southeast-1}
+      - AWS_IOT_THING_NAME=${AWS_IOT_THING_NAME:-esp32-relay-01}
+      # JWT
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET}
+      # CORS
+      - FRONTEND_ORIGIN=${FRONTEND_ORIGIN:-https://iot.manoftheworld.xyz,http://localhost:3000}
+      - FRONTEND_URL=${FRONTEND_URL:-https://iot.manoftheworld.xyz}
+      # Email (optional)
+      - EMAIL_HOST=${EMAIL_HOST}
+      - EMAIL_PORT=${EMAIL_PORT}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASS=${EMAIL_PASS}
+    volumes:
+      - ./backend/certificates:/app/certificates:ro
+      - ./backend/.env:/app/.env:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - iot-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Frontend - Next.js + Nginx
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: iot-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"  # Frontend Dockerfile uses Nginx on port 80
+    environment:
+      - NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-https://api-iot.manoftheworld.xyz}
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - iot-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Cloudflare Tunnel
+  cloudflare-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: iot-cloudflare-tunnel
+    restart: unless-stopped
+    command: tunnel --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared-config.yml:/etc/cloudflared/config.yml:ro
+      - ./cloudflared-credentials.json:/etc/cloudflared/credentials.json:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    networks:
+      - iot-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  iot-network:
+    driver: bridge
+    name: iot-network
+
+# Volumes for persistent data (if needed in future)
+# volumes:
+#   backend-data:
+#   frontend-data:

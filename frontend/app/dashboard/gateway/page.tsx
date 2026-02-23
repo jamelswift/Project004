@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ensureCurrentUser } from "@/lib/auth"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -58,7 +58,7 @@ export default function SensorGatewayPage() {
     verify()
   }, [router])
 
-  const fetchGatewayData = async () => {
+  const fetchGatewayData = useCallback(async () => {
     setLoading(true)
     try {
       console.log("[Gateway] Fetching sensor logs...")
@@ -94,21 +94,22 @@ export default function SensorGatewayPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     if (!isAuthorized) return
 
+    // Fetch data immediately on load
     fetchGatewayData()
     
-    // Poll every 1 second for real-time updates
+    // Poll every 5 seconds for real-time updates (changed from 1 second)
     const interval = setInterval(() => {
       console.log("[Gateway] 🔄 Polling for updates...")
       fetchGatewayData()
-    }, 1000)
+    }, 5000)
     
     return () => clearInterval(interval)
-  }, [isAuthorized])
+  }, [isAuthorized, fetchGatewayData])
 
   const latest = useMemo(() => readings[0], [readings])
   const lastSeen = latest?.timestamp ? new Date(toTimestamp(latest.timestamp)) : null

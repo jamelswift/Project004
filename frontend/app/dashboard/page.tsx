@@ -217,35 +217,35 @@ export default function DashboardPage() {
   const uptime = stats.activeNodes > 0 ? Math.round((stats.activeNodes / stats.totalNodes) * 100) : 0
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-500">
+      <div className="grid gap-2 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
         {statCards.map((card) => {
           const Icon = card.icon
           return (
-            <Card key={card.title} className={`rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105 ${
+            <Card key={card.title} className={`rounded-xl sm:rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 hover:scale-105 ${
               card.tone === 'text-red-500' ? 'bg-gradient-to-br from-red-500 via-pink-500 to-rose-500' :
               card.tone === 'text-blue-500' ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-500' :
               card.tone === 'text-amber-500' ? 'bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-500' :
               'bg-gradient-to-br from-emerald-500 via-green-500 to-lime-500'
             } shadow-lg`}>
-              <CardHeader className="pb-2">
+              <CardHeader className="pb-2 p-3 sm:p-4">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="text-sm font-semibold text-white/90">
+                  <CardTitle className="text-xs sm:text-sm font-semibold text-white/90">
                     {card.title}
                   </CardTitle>
-                  <div className="h-12 w-12 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                    <Icon className="h-6 w-6 text-white" />
+                  <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg sm:rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
+                    <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="text-4xl font-black text-white">
+              <CardContent className="p-3 sm:p-4 pt-0">
+                <div className="text-2xl sm:text-4xl font-black text-white">
                   {card.value}
-                  <span className="text-lg font-bold text-white/80 ml-1">
+                  <span className="text-xs sm:text-lg font-bold text-white/80 ml-1">
                     {card.unit}
                   </span>
                 </div>
-                <p className="text-xs text-white/70 mt-2 flex items-center gap-1.5 font-medium">
+                <p className="text-xs text-white/70 mt-1 sm:mt-2 flex items-center gap-1.5 font-medium">
                   <span className={`inline-block w-2 h-2 rounded-full ${stats.activeNodes > 0 ? 'bg-green-400 animate-pulse' : 'bg-white/50'}`}></span>
                   {card.status}
                 </p>
@@ -255,20 +255,20 @@ export default function DashboardPage() {
         })}
       </div>
 
-        <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-600">
-          <CardHeader className="pb-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <Card className="rounded-xl sm:rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-purple-500 via-violet-500 to-indigo-600">
+          <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
                   <circle cx="12" cy="10" r="3"></circle>
                 </svg>
               </div>
-              <CardTitle className="text-xl font-black text-white">แผนที่อุปกรณ์</CardTitle>
+              <CardTitle className="text-base sm:text-xl font-black text-white break-words">แผนที่อุปกรณ์</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="rounded-xl overflow-hidden border-4 border-white/20 shadow-xl">
+          <CardContent className="pt-0 p-3 sm:p-4">
+            <div className="rounded-lg sm:rounded-xl overflow-hidden border-2 sm:border-4 border-white/20 shadow-xl">
               <DashboardMap />
             </div>
           </CardContent>
@@ -276,182 +276,182 @@ export default function DashboardPage() {
 
       <NetworkTopology />
 
-      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-              <Sun className="h-5 w-5 text-white" />
+      <Card className="rounded-xl sm:rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400">
+        <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+              <Sun className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
-            <CardTitle className="text-xl font-black text-white">
+            <CardTitle className="text-base sm:text-xl font-black text-white break-words">
               แนวโน้มแสงและความชื้นในดิน
             </CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="h-64 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+        <CardContent className="p-3 sm:p-4">
+          <div className="h-40 sm:h-64 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
             <div className="text-center">
-              <Sun className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" />
-              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+              <Sun className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" />
+              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
             </div>
           </div>
-          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+          <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {soilLegend.map((item) => (
-              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
-                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
-                <span className="font-bold text-white">{item.label}</span>
+              <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-2 w-2 sm:h-3 sm:w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white text-xs sm:text-sm">{item.label}</span>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+      <Card className="rounded-xl sm:rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500">
+        <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
                 <line x1="22" y1="11" x2="22" y2="13"></line>
               </svg>
             </div>
-            <CardTitle className="text-xl font-black text-white">
+            <CardTitle className="text-base sm:text-xl font-black text-white break-words">
               แนวโน้มระดับแบตเตอรี่
             </CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="h-56 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+        <CardContent className="p-3 sm:p-4">
+          <div className="h-40 sm:h-56 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
             <div className="text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
                 <line x1="22" y1="11" x2="22" y2="13"></line>
               </svg>
-              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
             </div>
           </div>
-          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+          <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {batteryLegend.map((item) => (
-              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
-                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
-                <span className="font-bold text-white">{item.label}</span>
+              <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-2 w-2 sm:h-3 sm:w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white text-xs sm:text-sm">{item.label}</span>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-pink-500 via-rose-500 to-red-500">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-              <Thermometer className="h-5 w-5 text-white" />
+      <Card className="rounded-xl sm:rounded-2xl border-0 shadow-xl hover:shadow-2xl transition-all bg-gradient-to-br from-pink-500 via-rose-500 to-red-500">
+        <CardHeader className="pb-2 sm:pb-3 p-3 sm:p-4">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+              <Thermometer className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
             </div>
-            <CardTitle className="text-xl font-black text-white">
+            <CardTitle className="text-base sm:text-xl font-black text-white break-words">
               แนวโน้มอุณหภูมิและความชื้น
             </CardTitle>
           </div>
         </CardHeader>
-        <CardContent>
-          <div className="h-64 rounded-2xl border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
+        <CardContent className="p-3 sm:p-4">
+          <div className="h-40 sm:h-64 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
             <div className="text-center">
-              <Thermometer className="h-16 w-16 text-white/80 mx-auto mb-3 animate-pulse" />
-              <p className="text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
+              <Thermometer className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" />
+              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
             </div>
           </div>
-          <div className="mt-4 flex items-center justify-center gap-6 text-xs">
+          <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {chartLegend.map((item) => (
-              <div key={item.label} className="flex items-center gap-2.5 px-4 py-2 bg-white/20 backdrop-blur-sm rounded-xl border border-white/30 shadow-lg">
-                <span className={`h-3 w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
-                <span className="font-bold text-white">{item.label}</span>
+              <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
+                <span className={`h-2 w-2 sm:h-3 sm:w-3 rounded-full ${item.color} shadow-lg ring-2 ring-white/50`} />
+                <span className="font-bold text-white text-xs sm:text-sm">{item.label}</span>
               </div>
             ))}
           </div>
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 shadow-lg">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                <ShieldCheck className="h-5 w-5 text-white" />
+      <div className="grid gap-2 sm:gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
+        <Card className="rounded-xl sm:rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 shadow-lg">
+          <CardHeader className="pb-2 p-3 sm:p-4">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+                <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <CardTitle className="text-base font-black text-white">ภาพรวมระบบ</CardTitle>
+              <CardTitle className="text-sm sm:text-base font-black text-white break-words">ภาพรวมระบบ</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="space-y-2.5 text-xs">
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
-              <span className="font-bold text-white/90">การทำงานระบบ</span>
-              <span className={`rounded-full backdrop-blur-sm px-3 py-1.5 font-black shadow-lg ${
+          <CardContent className="space-y-1.5 sm:space-y-2.5 text-xs p-3 sm:p-4 pt-0">
+            <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90 text-xs sm:text-sm">การทำงานระบบ</span>
+              <span className={`rounded-full backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 font-black shadow-lg text-xs sm:text-sm ${
                 stats.activeNodes > 0 ? 'bg-green-500/80 text-white' : 'bg-white/30 text-white'
               }`}>
                 {stats.activeNodes > 0 ? 'ทำงานปกติ' : 'รอข้อมูล'}
               </span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
-              <span className="font-bold text-white/90">อุปกรณ์ที่ทำงานอยู่</span>
-              <span className="font-black text-white">{stats.activeNodes} / {stats.totalNodes} รายการ</span>
+            <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90 text-xs sm:text-sm">อุปกรณ์ที่ทำงานอยู่</span>
+              <span className="font-black text-white text-xs sm:text-sm">{stats.activeNodes} / {stats.totalNodes} รายการ</span>
             </div>
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
-              <span className="font-bold text-white/90">ความเสถียร</span>
-              <span className="font-black text-white">{uptime}% ออนไลน์</span>
+            <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
+              <span className="font-bold text-white/90 text-xs sm:text-sm">ความเสถียร</span>
+              <span className="font-black text-white text-xs sm:text-sm">{uptime}% ออนไลน์</span>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-fuchsia-500 via-purple-500 to-violet-600 shadow-lg">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                <Sparkles className="h-5 w-5 text-white" />
+        <Card className="rounded-xl sm:rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-fuchsia-500 via-purple-500 to-violet-600 shadow-lg">
+          <CardHeader className="pb-2 p-3 sm:p-4">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+                <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <CardTitle className="text-base font-black text-white">สรุปการใช้พลังงาน</CardTitle>
+              <CardTitle className="text-sm sm:text-base font-black text-white break-words">สรุปการใช้พลังงาน</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="flex h-32 items-center justify-center text-xs">
-            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
-              <Sparkles className="mx-auto h-10 w-10 text-white/90 mb-2 animate-pulse" />
-              <p className="font-bold text-white">ไม่มีข้อมูล</p>
+          <CardContent className="flex h-24 sm:h-32 items-center justify-center text-xs p-3 sm:p-4">
+            <div className="text-center p-2 sm:p-4 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <Sparkles className="mx-auto h-8 w-8 sm:h-10 sm:w-10 text-white/90 mb-1 sm:mb-2 animate-pulse" />
+              <p className="font-bold text-white text-xs sm:text-sm">ไม่มีข้อมูล</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-600 shadow-lg">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                <Bell className="h-5 w-5 text-white" />
+        <Card className="rounded-xl sm:rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-600 shadow-lg">
+          <CardHeader className="pb-2 p-3 sm:p-4">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+                <Bell className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <CardTitle className="text-base font-black text-white">การแจ้งเตือนที่ใช้งานอยู่</CardTitle>
+              <CardTitle className="text-sm sm:text-base font-black text-white break-words">การแจ้งเตือนที่ใช้งานอยู่</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="flex h-32 items-center justify-center text-xs">
-            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
-              <Bell className="mx-auto h-10 w-10 text-white/90 mb-2 animate-bounce" />
-              <p className="font-black text-white">ทุกระบบปกติ</p>
+          <CardContent className="flex h-24 sm:h-32 items-center justify-center text-xs p-3 sm:p-4">
+            <div className="text-center p-2 sm:p-4 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <Bell className="mx-auto h-8 w-8 sm:h-10 sm:w-10 text-white/90 mb-1 sm:mb-2 animate-bounce" />
+              <p className="font-black text-white text-xs sm:text-sm">ทุกระบบปกติ</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-600 shadow-lg">
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+        <Card className="rounded-xl sm:rounded-2xl border-0 hover:shadow-2xl transition-all duration-300 hover:scale-105 bg-gradient-to-br from-indigo-500 via-blue-500 to-cyan-600 shadow-lg">
+          <CardHeader className="pb-2 p-3 sm:p-4">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <div className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30 flex-shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 sm:h-5 sm:w-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                   <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
                 </svg>
               </div>
-              <CardTitle className="text-base font-black text-white">สมุดระบบ</CardTitle>
+              <CardTitle className="text-sm sm:text-base font-black text-white break-words">สมุดระบบ</CardTitle>
             </div>
           </CardHeader>
-          <CardContent className="flex h-32 items-center justify-center text-xs">
-            <div className="text-center p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-white/90 mx-auto mb-2 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+          <CardContent className="flex h-24 sm:h-32 items-center justify-center text-xs p-3 sm:p-4">
+            <div className="text-center p-2 sm:p-4 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 sm:h-10 sm:w-10 text-white/90 mx-auto mb-1 sm:mb-2 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
               </svg>
-              <p className="font-bold text-white">ไม่มีเหตุการณ์</p>
+              <p className="font-bold text-white text-xs sm:text-sm">ไม่มีเหตุการณ์</p>
             </div>
           </CardContent>
         </Card>

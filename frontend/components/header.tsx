@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { logout } from "@/lib/auth"
 import { useLanguage } from "@/contexts/language-context"
+import { MobileNav } from "@/components/mobile-nav"
 
 export function Header() {
   const pathname = usePathname()
@@ -99,18 +100,19 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-gray-200">
-      <div className="mx-auto px-8">
-        <div className="flex h-16 items-center gap-6">
+      <div className="w-full px-4 sm:px-6 lg:px-8">
+        <div className="flex h-14 sm:h-16 items-center gap-2 sm:gap-4 lg:gap-6">
+          {/* Mobile Navigation */}
+          <MobileNav />
 
           {/* Right Section */}
-          <div className="ml-auto flex items-center gap-4">
-
-            {/* Search */}
-            <div suppressHydrationWarning className="relative w-80">
+          <div className="ml-auto flex items-center gap-2 sm:gap-3 lg:gap-4">
+            {/* Search - Hidden on small devices, visible on sm and up */}
+            <div suppressHydrationWarning className="hidden sm:block relative w-48 lg:w-80">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
               <Input
                 placeholder={t("search_placeholder")}
-                className="pl-9 rounded-xl border-gray-200 bg-gray-50 focus:bg-white h-10"
+                className="pl-9 rounded-lg sm:rounded-xl border-gray-200 bg-gray-50 focus:bg-white h-9 sm:h-10 text-sm"
               />
             </div>
 
@@ -119,7 +121,7 @@ export function Header() {
               suppressHydrationWarning
               variant="ghost" 
               size="icon" 
-              className="relative rounded-xl hover:bg-gray-50"
+              className="relative rounded-lg sm:rounded-xl hover:bg-gray-50"
             >
               <Bell className="h-5 w-5 text-gray-600" />
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
@@ -132,25 +134,25 @@ export function Header() {
                   suppressHydrationWarning
                   variant="ghost"
                   size="icon"
-                  className="rounded-xl bg-gray-50 hover:bg-gray-100"
+                  className="rounded-lg sm:rounded-xl bg-gray-50 hover:bg-gray-100"
                 >
                   <User className="h-5 w-5 text-gray-600" />
                 </Button>
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end">
-                <DropdownMenuLabel>{t("my_account")}</DropdownMenuLabel>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel className="text-sm">{t("my_account")}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild className="text-sm">
                   <Link href="/dashboard/profile">{t("profile")}</Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem asChild className="text-sm">
                   <Link href="/dashboard/settings">{t("settings")}</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={handleLogout}
-                  className="text-destructive focus:text-destructive"
+                  className="text-destructive focus:text-destructive text-sm"
                 >
                   <LogOut className="h-4 w-4 mr-2" />
                   {t("logout")}
