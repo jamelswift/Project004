@@ -222,9 +222,12 @@ export class SensorService {
       }
 
       return { saved: true, alerts: alerts.length > 0 ? alerts : undefined };
-    } catch (error) {
-      console.error("[DynamoDB Error] saveSensorData:", error);
-      throw error;
+    } catch (error: any) {
+      // Silently fail if AWS credentials not configured
+      if (error.name !== 'UnrecognizedClientException') {
+        console.error("[DynamoDB Error] saveSensorData:", error.message);
+      }
+      return { saved: false };
     }
   }
 }

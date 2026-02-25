@@ -170,8 +170,11 @@ export class DeviceRegistrationService {
 
       const response = await dynamoDb.send(command);
       return (response.Items as Device[]) || [];
-    } catch (error) {
-      console.error("Error getting all devices:", error);
+    } catch (error: any) {
+      // Silently fail if AWS credentials not configured
+      if (error.name !== 'UnrecognizedClientException') {
+        console.error("Error getting all devices:", error.message);
+      }
       return [];
     }
   }
@@ -314,8 +317,11 @@ export class DeviceRegistrationService {
       });
 
       await dynamoDb.send(command);
-    } catch (error) {
-      console.error("Error updating device status:", error);
+    } catch (error: any) {
+      // Silently fail if AWS credentials not configured
+      if (error.name !== 'UnrecognizedClientException') {
+        console.error("Error updating device status:", error.message);
+      }
     }
   }
 

@@ -1,9 +1,26 @@
 import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+// ES module dirname equivalent
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// ⚠️ CRITICAL: Load environment variables BEFORE importing auth.js
+// auth.js needs JWT_SECRET from .env to be available
+const envPath = path.join(__dirname, '.env');
+console.log('[ENV] Loading .env from:', envPath);
+const envResult = dotenv.config({ path: envPath });
+if (envResult.error) {
+  console.error('[ENV] Failed to load .env:', envResult.error);
+} else {
+  console.log('[ENV] ✅ Loaded .env successfully');
+  console.log('[ENV] JWT_SECRET length:', process.env.JWT_SECRET?.length || 0);
+}
+
+import cookieParser from 'cookie-parser';
 import sensorService from './services/sensor.service.js';
 import deviceService from './services/device.service.js';
 import { PutCommand, QueryCommand, ScanCommand, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
@@ -15,12 +32,6 @@ import { IoTDataPlaneClient, PublishCommand } from '@aws-sdk/client-iot-data-pla
 import { publishToTopic, updateThingShadow } from './services/iot.service.js';
 import { DeviceAccessService, DeviceRole } from './services/device-access.service.js';
 import mqtt from 'mqtt';
-
-dotenv.config();
-
-// ES module dirname equivalent
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 // Type Definitions
 interface Device {
@@ -97,12 +108,55 @@ const DEFAULT_ADMIN_EMAIL = process.env.DEFAULT_ADMIN_EMAIL || 'admin@wsn.com';
 const DEFAULT_ADMIN_PASSWORD = process.env.DEFAULT_ADMIN_PASSWORD || 'password123';
 const DEFAULT_ADMIN_NAME = process.env.DEFAULT_ADMIN_NAME || 'Admin';
 
+// In-memory mock users store (fallback when no AWS credentials)
+const mockUsers = new Map<string, any>();
+
 async function ensureDefaultAdmin() {
   if (isProduction && process.env.DEFAULT_ADMIN_SEED !== 'true') {
     return;
   }
 
   const normalizedEmail = DEFAULT_ADMIN_EMAIL.toLowerCase().trim();
+
+  // If AWS credentials not configured, create mock admin user
+  if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+    const userId = randomUUID();
+    const passwordHash = await hashPassword(DEFAULT_ADMIN_PASSWORD);
+    const createdAt = new Date().toISOString();
+    
+    mockUsers.set(normalizedEmail, {
+      userId,
+      email: normalizedEmail,
+      name: DEFAULT_ADMIN_NAME,
+      role: 'admin',
+      passwordHash,
+      createdAt,
+      updatedAt: createdAt,
+    });
+    
+    // Also add the demo account from UI
+    const demoEmail = '66030281@kmitl.ac.th';
+    const demoPassword = '123456';
+    const demoUserId = randomUUID();
+    const demoPasswordHash = await hashPassword(demoPassword);
+    
+    mockUsers.set(demoEmail, {
+      userId: demoUserId,
+      email: demoEmail,
+      name: 'Demo User',
+      role: 'user',
+      passwordHash: demoPasswordHash,
+      createdAt,
+      updatedAt: createdAt,
+    });
+    
+    console.log('[Default Admin] Created mock users (no AWS credentials):');
+    console.log(`  - Admin: ${normalizedEmail} / ${DEFAULT_ADMIN_PASSWORD}`);
+    console.log(`  - Demo: ${demoEmail} / ${demoPassword}`);
+    return;
+  }
+
+  // Continue with DynamoDB user creation if credentials available
   let existingUser: any = null;
 
   try {
@@ -3140,9 +3194,9 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
       if (result.Items && result.Items.length > 0) {
         user = result.Items[0];
       }
-    } catch (queryError) {
+    } catch (queryError: any) {
       // EmailIndex might not exist, fallback to Scan
-      console.warn('[Login] QueryCommand failed, trying ScanCommand:', queryError);
+      console.warn('[Login] QueryCommand failed, trying ScanCommand');
       
       try {
         const scanParams = {
@@ -3157,8 +3211,14 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
         if (scanResult.Items && scanResult.Items.length > 0) {
           user = scanResult.Items[0];
         }
-      } catch (scanError) {
-        console.error('[Login] Both Query and Scan failed:', scanError);
+      } catch (scanError: any) {
+        // Both DynamoDB methods failed - check mock users
+        if (queryError.name === 'UnrecognizedClientException' || scanError.name === 'UnrecognizedClientException') {
+          console.log('[Login] DynamoDB unavailable, checking mock users');
+          user = mockUsers.get(normalizedEmail) || null;
+        } else {
+          console.error('[Login] Both Query and Scan failed:', scanError);
+        }
       }
     }
 
@@ -3180,34 +3240,52 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const refreshTokenHash = await hashPassword(refreshToken);
     const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS).toISOString();
 
-    try {
-      await dynamoDb.send(new UpdateCommand({
-        TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-        Key: { userId: user.userId },
-        UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
-        ExpressionAttributeValues: {
-          ':hash': refreshTokenHash,
-          ':exp': refreshTokenExpiresAt,
-          ':updatedAt': new Date().toISOString(),
-        },
-      }));
-    } catch (updateError) {
-      console.warn('[Login] Failed to update refresh token:', updateError);
-      // Don't fail the entire login, just warn
+    // Update refresh token in DynamoDB (skip for mock users)
+    const isMockUser = mockUsers.has(normalizedEmail);
+    if (!isMockUser) {
+      try {
+        await dynamoDb.send(new UpdateCommand({
+          TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+          Key: { userId: user.userId },
+          UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
+          ExpressionAttributeValues: {
+            ':hash': refreshTokenHash,
+            ':exp': refreshTokenExpiresAt,
+            ':updatedAt': new Date().toISOString(),
+          },
+        }));
+      } catch (updateError: any) {
+        if (updateError.name !== 'UnrecognizedClientException') {
+          console.warn('[Login] Failed to update refresh token:', updateError);
+        }
+        // Don't fail the entire login, just warn
+      }
+    } else {
+      // Update mock user in memory
+      const mockUser = mockUsers.get(normalizedEmail);
+      if (mockUser) {
+        mockUser.refreshTokenHash = refreshTokenHash;
+        mockUser.refreshTokenExpiresAt = refreshTokenExpiresAt;
+        mockUser.updatedAt = new Date().toISOString();
+      }
     }
 
-    // Log login notification
-    try {
-      logNotification(
-        dynamoDb,
-        user.userId,
-        normalizedEmail,
-        'login',
-        'sent',
-        `User logged in successfully at ${new Date().toLocaleString('th-TH')}`
-      );
-    } catch (logError) {
-      console.warn('[Login] Failed to log notification:', logError);
+    // Log login notification (skip for mock users)
+    if (!isMockUser) {
+      try {
+        logNotification(
+          dynamoDb,
+          user.userId,
+          normalizedEmail,
+          'login',
+          'sent',
+          `User logged in successfully at ${new Date().toLocaleString('th-TH')}`
+        );
+      } catch (logError: any) {
+        if (logError.name !== 'UnrecognizedClientException') {
+          console.warn('[Login] Failed to log notification:', logError);
+        }
+      }
     }
 
     setAuthCookies(res, accessToken, refreshToken);
@@ -3245,16 +3323,37 @@ app.post('/api/auth/refresh', async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Invalid refresh token' });
     }
 
-    const userResult = await dynamoDb.send(new GetCommand({
-      TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-      Key: { userId: decoded.userId },
-    }));
+    // Try to get user from DynamoDB first, fallback to mock users
+    let user: any = null;
+    let isMockUser = false;
+    
+    try {
+      const userResult = await dynamoDb.send(new GetCommand({
+        TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+        Key: { userId: decoded.userId },
+      }));
 
-    if (!userResult.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      if (userResult.Item) {
+        user = userResult.Item;
+      }
+    } catch (dbError: any) {
+      if (dbError.name === 'UnrecognizedClientException') {
+        // Check mock users
+        for (const [email, mockUser] of mockUsers.entries()) {
+          if (mockUser.userId === decoded.userId) {
+            user = mockUser;
+            isMockUser = true;
+            break;
+          }
+        }
+      } else {
+        console.error('[Refresh] Failed to get user:', dbError);
+      }
     }
 
-    const user = userResult.Item as any;
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
     if (!user.refreshTokenHash || !user.refreshTokenExpiresAt) {
       return res.status(401).json({ error: 'Refresh token revoked' });
     }
@@ -3274,16 +3373,30 @@ app.post('/api/auth/refresh', async (req: Request, res: Response) => {
     const refreshTokenHash = await hashPassword(refreshToken);
     const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS).toISOString();
 
-    await dynamoDb.send(new UpdateCommand({
-      TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-      Key: { userId: user.userId },
-      UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
-      ExpressionAttributeValues: {
-        ':hash': refreshTokenHash,
-        ':exp': refreshTokenExpiresAt,
-        ':updatedAt': new Date().toISOString(),
-      },
-    }));
+    // Update refresh token (DynamoDB or mock users)
+    if (!isMockUser) {
+      try {
+        await dynamoDb.send(new UpdateCommand({
+          TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+          Key: { userId: user.userId },
+          UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
+          ExpressionAttributeValues: {
+            ':hash': refreshTokenHash,
+            ':exp': refreshTokenExpiresAt,
+            ':updatedAt': new Date().toISOString(),
+          },
+        }));
+      } catch (updateError: any) {
+        if (updateError.name !== 'UnrecognizedClientException') {
+          console.error('[Refresh] Failed to update token:', updateError);
+        }
+      }
+    } else {
+      // Update mock user
+      user.refreshTokenHash = refreshTokenHash;
+      user.refreshTokenExpiresAt = refreshTokenExpiresAt;
+      user.updatedAt = new Date().toISOString();
+    }
 
     setAuthCookies(res, accessToken, refreshToken);
 

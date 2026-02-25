@@ -14,8 +14,19 @@ function getSecret(name: 'JWT_SECRET' | 'JWT_REFRESH_SECRET'): string {
   return secret;
 }
 
-const JWT_SECRET = getSecret('JWT_SECRET');
-const JWT_REFRESH_SECRET = getSecret('JWT_REFRESH_SECRET');
+// Lazy initialization - secrets loaded on first use (after dotenv.config() runs)
+let JWT_SECRET: string | null = null;
+let JWT_REFRESH_SECRET: string | null = null;
+
+function getJWT_SECRET(): string {
+  if (!JWT_SECRET) JWT_SECRET = getSecret('JWT_SECRET');
+  return JWT_SECRET;
+}
+
+function getJWT_REFRESH_SECRET(): string {
+  if (!JWT_REFRESH_SECRET) JWT_REFRESH_SECRET = getSecret('JWT_REFRESH_SECRET');
+  return JWT_REFRESH_SECRET;
+}
 
 export interface AuthPayload extends JwtPayload {
   userId: string;
@@ -35,18 +46,18 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 // Generate short-lived access token
 export function generateAccessToken(payload: AuthPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: ACCESS_TOKEN_EXPIRES_IN });
+  return jwt.sign(payload, getJWT_SECRET(), { expiresIn: ACCESS_TOKEN_EXPIRES_IN });
 }
 
 // Generate long-lived refresh token
 export function generateRefreshToken(payload: AuthPayload): string {
-  return jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
+  return jwt.sign(payload, getJWT_REFRESH_SECRET(), { expiresIn: REFRESH_TOKEN_EXPIRES_IN });
 }
 
 // Verify tokens
 export function verifyAccessToken(token: string): AuthPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as AuthPayload;
+    return jwt.verify(token, getJWT_SECRET()) as AuthPayload;
   } catch (error) {
     return null;
   }
@@ -54,7 +65,7 @@ export function verifyAccessToken(token: string): AuthPayload | null {
 
 export function verifyRefreshToken(token: string): AuthPayload | null {
   try {
-    return jwt.verify(token, JWT_REFRESH_SECRET) as AuthPayload;
+    return jwt.verify(token, getJWT_REFRESH_SECRET()) as AuthPayload;
   } catch (error) {
     return null;
   }
