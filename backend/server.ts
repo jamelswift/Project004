@@ -2693,7 +2693,299 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   });
 });
 
-// GET: ข้อมูล Sensor ตามช่วงเวลา
+// GET: ข้อมูล 5 Devices แยกกัน (สำหรับแดชบอร์ด)
+app.get('/api/gateway/devices', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  
+  try {
+    // Define 5 devices (from seedSampleSensorData)
+    const deviceConfigs = [
+      { deviceId: 'esp32-01', name: 'Node A', location: 'ห้องนั่งเล่น', mac: '1C:DB:D4:C6:77:00' },
+      { deviceId: 'esp32-02', name: 'Node B', location: 'ห้องนอน', mac: '1C:DB:D4:C6:77:01' },
+      { deviceId: 'esp32-03', name: 'Node C', location: 'ห้องครัว', mac: '1C:DB:D4:C6:77:02' },
+      { deviceId: 'esp32-04', name: 'Node D', location: 'สวน', mac: '1C:DB:D4:C6:77:03' },
+      { deviceId: 'esp32-05', name: 'Node E', location: 'บ้านเก็บเครื่องมือ', mac: '1C:DB:D4:C6:77:04' },
+    ];
+
+    const devicesData = deviceConfigs.map((config) => {
+      // Get latest readings for this device
+      const deviceReadings = gatewayReadings.filter(r => 
+        r.deviceId === config.deviceId || r.mac === config.mac
+      );
+
+      if (deviceReadings.length === 0) {
+        return {
+          ...config,
+          temperature: null,
+          humidity: null,
+          light: null,
+          soil: null,
+          battery: null,
+          rssi: null,
+          timestamp: null,
+          status: 'offline'
+        };
+      }
+
+      const latest = deviceReadings[0];
+      return {
+        ...config,
+        temperature: latest.temperature,
+        humidity: latest.humidity,
+        light: latest.light,
+        soil: latest.soil,
+        battery: latest.battery,
+        rssi: latest.rssi,
+        timestamp: latest.timestamp,
+        status: latest.timestamp ? 'online' : 'offline'
+      };
+    });
+
+    res.json({
+      success: true,
+      count: devicesData.length,
+      data: devicesData,
+    });
+  } catch (error: any) {
+    console.error('[API Error] getGatewayDevices:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch devices',
+      message: error.message,
+    });
+  }
+});
+
+// ==================== Trends & Analytics Endpoints ====================
+
+// GET: Temperature & Humidity Trends (past 24 hours, hourly averages)
+app.get('/api/trends/temperature-humidity', (req: Request, res: Response) => {
+  try {
+    const hours = parseInt(req.query.hours as string) || 24;
+    const deviceId = req.query.deviceId as string || undefined;
+    const now = Date.now();
+    const msPerHour = 60 * 60 * 1000;
+    
+    // Create time buckets for each hour
+    const trendData: any[] = [];
+    
+    for (let i = hours - 1; i >= 0; i--) {
+      const bucketStart = now - (i + 1) * msPerHour;
+      const bucketEnd = now - i * msPerHour;
+      
+      // Filter readings in this hour, optionally by deviceId
+      const readings = gatewayReadings.filter(r => {
+        const timestamp = new Date(r.timestamp).getTime();
+        const inTimeRange = timestamp >= bucketStart && timestamp < bucketEnd;
+        const matchesDevice = !deviceId || r.deviceId === deviceId;
+        return inTimeRange && matchesDevice;
+      });
+      
+      if (readings.length > 0) {
+        const tempSum = readings.reduce((sum, r) => sum + (r.temperature || 0), 0);
+        const humSum = readings.reduce((sum, r) => sum + (r.humidity || 0), 0);
+        const avgTemp = tempSum / readings.length;
+        const avgHum = humSum / readings.length;
+        
+        const bucketHour = new Date(bucketEnd);
+        trendData.push({
+          time: `${String(bucketHour.getHours()).padStart(2, '0')}:00`,
+          timestamp: bucketEnd,
+          temperature: Math.round(avgTemp * 10) / 10,
+          humidity: Math.round(avgHum * 10) / 10,
+          pointCount: readings.length,
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      metric: 'temperature_humidity',
+      hours,
+      count: trendData.length,
+      data: trendData,
+    });
+  } catch (error: any) {
+    console.error('[API Error] getTrendTemperatureHumidity:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch trends',
+      message: error.message,
+    });
+  }
+});
+
+// GET: Light Intensity & Soil Moisture Trends (past 24 hours, hourly averages)
+app.get('/api/trends/light-soil', (req: Request, res: Response) => {
+  try {
+    const hours = parseInt(req.query.hours as string) || 24;
+    const deviceId = req.query.deviceId as string || undefined;
+    const now = Date.now();
+    const msPerHour = 60 * 60 * 1000;
+    
+    const trendData: any[] = [];
+    
+    for (let i = hours - 1; i >= 0; i--) {
+      const bucketStart = now - (i + 1) * msPerHour;
+      const bucketEnd = now - i * msPerHour;
+      
+      const readings = gatewayReadings.filter(r => {
+        const timestamp = new Date(r.timestamp).getTime();
+        const inTimeRange = timestamp >= bucketStart && timestamp < bucketEnd;
+        const matchesDevice = !deviceId || r.deviceId === deviceId;
+        return inTimeRange && matchesDevice;
+      });
+      
+      if (readings.length > 0) {
+        const lightSum = readings.reduce((sum, r) => sum + (r.light || 0), 0);
+        const soilSum = readings.reduce((sum, r) => sum + (r.soil || 0), 0);
+        const avgLight = lightSum / readings.length;
+        const avgSoil = soilSum / readings.length;
+        
+        const bucketHour = new Date(bucketEnd);
+        trendData.push({
+          time: `${String(bucketHour.getHours()).padStart(2, '0')}:00`,
+          timestamp: bucketEnd,
+          lightIntensity: Math.round(avgLight),
+          soilMoisture: Math.round(avgSoil * 10) / 10,
+          pointCount: readings.length,
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      metric: 'light_soil',
+      hours,
+      count: trendData.length,
+      data: trendData,
+    });
+  } catch (error: any) {
+    console.error('[API Error] getTrendLightSoil:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch trends',
+      message: error.message,
+    });
+  }
+});
+
+// GET: Battery Level Trends (past 24 hours, hourly averages)
+app.get('/api/trends/battery', (req: Request, res: Response) => {
+  try {
+    const hours = parseInt(req.query.hours as string) || 24;
+    const deviceId = req.query.deviceId as string || undefined;
+    const now = Date.now();
+    const msPerHour = 60 * 60 * 1000;
+    
+    const trendData: any[] = [];
+    
+    for (let i = hours - 1; i >= 0; i--) {
+      const bucketStart = now - (i + 1) * msPerHour;
+      const bucketEnd = now - i * msPerHour;
+      
+      const readings = gatewayReadings.filter(r => {
+        const timestamp = new Date(r.timestamp).getTime();
+        const inTimeRange = timestamp >= bucketStart && timestamp < bucketEnd;
+        const matchesDevice = !deviceId || r.deviceId === deviceId;
+        return inTimeRange && matchesDevice;
+      });
+      
+      if (readings.length > 0) {
+        const batterySum = readings.reduce((sum, r) => sum + (r.battery || 0), 0);
+        const avgBattery = batterySum / readings.length;
+        
+        const bucketHour = new Date(bucketEnd);
+        trendData.push({
+          time: `${String(bucketHour.getHours()).padStart(2, '0')}:00`,
+          timestamp: bucketEnd,
+          batteryLevel: Math.round(avgBattery * 100) / 100,
+          pointCount: readings.length,
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      metric: 'battery',
+      hours,
+      count: trendData.length,
+      data: trendData,
+    });
+  } catch (error: any) {
+    console.error('[API Error] getTrendBattery:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch trends',
+      message: error.message,
+    });
+  }
+});
+
+// GET: System Overview & Stats
+app.get('/api/dashboard/overview', (req: Request, res: Response) => {
+  try {
+    // Get latest readings from each device
+    const deviceMap = new Map<string, any>();
+    
+    gatewayReadings.forEach(reading => {
+      const mac = reading.mac || reading.deviceId;
+      if (!deviceMap.has(mac) || new Date(reading.timestamp) > new Date(deviceMap.get(mac).timestamp)) {
+        deviceMap.set(mac, reading);
+      }
+    });
+    
+    const latestReadings = Array.from(deviceMap.values());
+    const onlineDevices = latestReadings.filter((r) => {
+      const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
+      return new Date(r.timestamp).getTime() > fiveMinutesAgo;
+    });
+    
+    // Calculate averages
+    const stats = {
+      totalDevices: deviceMap.size,
+      onlineDevices: onlineDevices.length,
+      offlineDevices: deviceMap.size - onlineDevices.length,
+      avgTemperature: latestReadings.length > 0
+        ? Math.round((latestReadings.reduce((sum, r) => sum + (r.temperature || 0), 0) / latestReadings.length) * 10) / 10
+        : 0,
+      avgHumidity: latestReadings.length > 0
+        ? Math.round((latestReadings.reduce((sum, r) => sum + (r.humidity || 0), 0) / latestReadings.length) * 10) / 10
+        : 0,
+      avgLight: latestReadings.length > 0
+        ? Math.round(latestReadings.reduce((sum, r) => sum + (r.light || 0), 0) / latestReadings.length)
+        : 0,
+      avgSoil: latestReadings.length > 0
+        ? Math.round((latestReadings.reduce((sum, r) => sum + (r.soil || 0), 0) / latestReadings.length) * 10) / 10
+        : 0,
+      avgBattery: latestReadings.length > 0
+        ? Math.round((latestReadings.reduce((sum, r) => sum + (r.battery || 0), 0) / latestReadings.length) * 100) / 100
+        : 0,
+      systemStatus: onlineDevices.length > 0 ? 'working' : 'offline',
+      statusMessage: onlineDevices.length === deviceMap.size 
+        ? 'ทำงานปกติ' 
+        : onlineDevices.length > 0 
+        ? `${onlineDevices.length}/${deviceMap.size} อุปกรณ์ออนไลน์` 
+        : 'ระบบออฟไลน์',
+    };
+    
+    res.json({
+      success: true,
+      data: stats,
+    });
+  } catch (error: any) {
+    console.error('[API Error] getDashboardOverview:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch dashboard overview',
+      message: error.message,
+    });
+  }
+});
+
+// GET: Sensor Data ตามช่วงเวลา
 app.get('/api/sensor/timerange', async (req: Request, res: Response) => {
   try {
     const { deviceId, startTime, endTime } = req.query;
@@ -3414,6 +3706,72 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   });
 });
 
+// ==================== Seed Sample Sensor Data ====================
+function seedSampleSensorData() {
+  // Generate sample sensor readings for the last 24 hours
+  const now = Date.now();
+  const oneHourMs = 60 * 60 * 1000;
+  const devices = [
+    { mac: '1C:DB:D4:C6:77:00', name: 'Node A', location: 'ห้องนั่งเล่น' },
+    { mac: '1C:DB:D4:C6:77:01', name: 'Node B', location: 'ห้องนอน' },
+    { mac: '1C:DB:D4:C6:77:02', name: 'Node C', location: 'ห้องครัว' },
+    { mac: '1C:DB:D4:C6:77:03', name: 'Node D', location: 'สวน' },
+    { mac: '1C:DB:D4:C6:77:04', name: 'Node E', location: 'บ้านเก็บเครื่องมือ' },
+  ];
+
+  // Generate data points for each device
+  devices.forEach((device, deviceIndex) => {
+    for (let i = 0; i < 48; i++) { // 48 data points = 2 per hour for 24 hours
+      const timestamp = new Date(now - i * 30 * 60 * 1000); // Every 30 minutes
+
+      // Generate realistic sensor values with time-based variation
+      const hour = timestamp.getHours();
+      const tempBase = 22 + (Math.sin((hour - 6) * Math.PI / 12) * 8); // Vary by time of day
+      const temperature = tempBase + (Math.random() - 0.5) * 2;
+      
+      const humidityBase = 50 + (Math.cos((hour - 6) * Math.PI / 12) * 15);
+      const humidity = Math.max(30, Math.min(90, humidityBase + (Math.random() - 0.5) * 5));
+      
+      const lightBase = hour >= 6 && hour < 22 ? 200 + (Math.sin((hour - 6) * Math.PI / 16) * 300) : 50;
+      const light = Math.max(0, lightBase + (Math.random() - 0.5) * 100);
+      
+      const soilBase = 60 - (Math.floor(i / 4) % 8) * 2; // Gradually decrease over time
+      const soil = Math.max(20, Math.min(80, soilBase + (Math.random() - 0.5) * 10));
+      
+      const batteryBase = 4.0 - (Math.floor(i / 4) * 0.02); // Slowly discharge
+      const battery = Math.max(2.5, batteryBase + (Math.random() - 0.5) * 0.1);
+
+      const record = {
+        sensorId: device.mac.replace(/:/g, '').toUpperCase(),
+        deviceId: `esp32-${String(deviceIndex + 1).padStart(2, '0')}`,
+        timestamp: timestamp.toISOString(),
+        mac: device.mac,
+        temperature: Math.round(temperature * 10) / 10,
+        humidity: Math.round(humidity * 10) / 10,
+        light: Math.round(light),
+        soil: Math.round(soil),
+        battery: Math.round(battery * 100) / 100,
+        rssi: -40 - Math.random() * 50,
+        wifiStrength: Math.round((battery / 4.2) * 100),
+        source: 'gateway',
+        createdAt: timestamp.toISOString(),
+      };
+
+      gatewayReadings.push(record);
+    }
+  });
+
+  // Sort by timestamp descending (newest first)
+  gatewayReadings.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+  // Keep only MAX_GATEWAY_READINGS
+  if (gatewayReadings.length > MAX_GATEWAY_READINGS) {
+    gatewayReadings.length = MAX_GATEWAY_READINGS;
+  }
+
+  console.log(`[Seed] ✅ Initialized ${gatewayReadings.length} sample sensor readings`);
+}
+
 // ==================== Start Server ====================
 function startServer(port: number, attemptsLeft = 5) {
   const srv = app.listen(port, '0.0.0.0' as any, () => {
@@ -3421,6 +3779,7 @@ function startServer(port: number, attemptsLeft = 5) {
     console.log(`📊 Health check: /health`);
     console.log(`🔌 CORS enabled for frontend requests`);
     console.log(`📡 DynamoDB API endpoints active`);
+    console.log(`📈 Real-time sensor data: /api/gateway/live`);
   });
 
   srv.on('error', (err: any) => {
@@ -3438,6 +3797,7 @@ function startServer(port: number, attemptsLeft = 5) {
 }
 
 await ensureDefaultAdmin();
+seedSampleSensorData();
 const server = startServer(PORT);
 
 export default app;

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DashboardMap } from "@/components/system/dashboard-map"
 import { NetworkTopology } from "@/components/system/network-topology"
+import { TemperatureHumidityChart, LightSoilChart, BatteryChart } from "@/components/trends-charts"
 import {
   Thermometer,
   Droplets,
@@ -33,6 +34,35 @@ interface AverageStats {
   soil: number
   activeNodes: number
   totalNodes: number
+  avgBattery?: number
+}
+
+interface SystemOverview {
+  totalDevices: number
+  onlineDevices: number
+  offlineDevices: number
+  avgTemperature: number
+  avgHumidity: number
+  avgLight: number
+  avgSoil: number
+  avgBattery: number
+  systemStatus: string
+  statusMessage: string
+}
+
+interface SensorDevice {
+  deviceId: string
+  name: string
+  location: string
+  mac: string
+  temperature?: number | null
+  humidity?: number | null
+  light?: number | null
+  soil?: number | null
+  battery?: number | null
+  rssi?: number | null
+  timestamp?: string | null
+  status: 'online' | 'offline'
 }
 
 const chartLegend = [
@@ -59,8 +89,23 @@ export default function DashboardPage() {
     soil: 0,
     activeNodes: 0,
     totalNodes: 5,
+    avgBattery: 0,
   })
+  const [overview, setOverview] = useState<SystemOverview>({
+    totalDevices: 0,
+    onlineDevices: 0,
+    offlineDevices: 0,
+    avgTemperature: 0,
+    avgHumidity: 0,
+    avgLight: 0,
+    avgSoil: 0,
+    avgBattery: 0,
+    systemStatus: 'offline',
+    statusMessage: 'รอข้อมูล',
+  })
+  const [devices, setDevices] = useState<SensorDevice[]>([])
   const [loading, setLoading] = useState(true)
+  const [lastUpdated, setLastUpdated] = useState<string>("")
 
   // คำนวณค่าเฉลี่ยจากโหนดทั้งหมด
   const calculateAverages = (readings: SensorReading[]): AverageStats => {
@@ -141,12 +186,17 @@ export default function DashboardPage() {
   // ดึงข้อมูลจาก API
   const fetchGatewayData = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/gateway/live?limit=100`)
-      if (!response.ok) {
-        throw new Error(`API Error: ${response.status}`)
+      const [liveResponse, overviewResponse, devicesResponse] = await Promise.all([
+        fetch(`${API_URL}/api/gateway/live?limit=100`),
+        fetch(`${API_URL}/api/dashboard/overview`),
+        fetch(`${API_URL}/api/gateway/devices`),
+      ])
+
+      if (!liveResponse.ok) {
+        throw new Error(`Live API Error: ${liveResponse.status}`)
       }
       
-      const payload = await response.json()
+      const payload = await liveResponse.json()
       const readings: SensorReading[] = Array.isArray(payload?.data)
         ? payload.data.map((item: any) => ({
             deviceId: item.deviceId || item.mac || "Unknown",
@@ -163,6 +213,24 @@ export default function DashboardPage() {
 
       const averages = calculateAverages(readings)
       setStats(averages)
+
+      // Fetch overview data
+      if (overviewResponse.ok) {
+        const overviewData = await overviewResponse.json()
+        if (overviewData.data) {
+          setOverview(overviewData.data)
+        }
+      }
+
+      // Fetch devices data
+      if (devicesResponse.ok) {
+        const devicesData = await devicesResponse.json()
+        if (devicesData.data) {
+          setDevices(devicesData.data)
+        }
+      }
+
+      setLastUpdated(new Date().toLocaleTimeString('th-TH'))
     } catch (error) {
       console.error("[Dashboard] Failed to fetch gateway data:", error)
     } finally {
@@ -288,12 +356,7 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4">
-          <div className="h-40 sm:h-64 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
-            <div className="text-center">
-              <Sun className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" />
-              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
-            </div>
-          </div>
+          <LightSoilChart />
           <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {soilLegend.map((item) => (
               <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
@@ -320,15 +383,7 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4">
-          <div className="h-40 sm:h-56 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
-            <div className="text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <rect x="2" y="7" width="16" height="10" rx="2" ry="2"></rect>
-                <line x1="22" y1="11" x2="22" y2="13"></line>
-              </svg>
-              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
-            </div>
-          </div>
+          <BatteryChart />
           <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {batteryLegend.map((item) => (
               <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
@@ -352,12 +407,7 @@ export default function DashboardPage() {
           </div>
         </CardHeader>
         <CardContent className="p-3 sm:p-4">
-          <div className="h-40 sm:h-64 rounded-lg sm:rounded-2xl border-2 sm:border-4 border-white/20 bg-white/10 backdrop-blur-sm flex items-center justify-center shadow-lg">
-            <div className="text-center">
-              <Thermometer className="h-12 w-12 sm:h-16 sm:w-16 text-white/80 mx-auto mb-2 sm:mb-3 animate-pulse" />
-              <p className="text-sm sm:text-base font-bold text-white/90">ยังไม่มีข้อมูลกราฟ</p>
-            </div>
-          </div>
+          <TemperatureHumidityChart />
           <div className="mt-3 sm:mt-4 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs">
             {chartLegend.map((item) => (
               <div key={item.label} className="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-4 py-1 sm:py-2 bg-white/20 backdrop-blur-sm rounded-lg sm:rounded-xl border border-white/30 shadow-lg">
@@ -383,18 +433,22 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90 text-xs sm:text-sm">การทำงานระบบ</span>
               <span className={`rounded-full backdrop-blur-sm px-2 sm:px-3 py-1 sm:py-1.5 font-black shadow-lg text-xs sm:text-sm ${
-                stats.activeNodes > 0 ? 'bg-green-500/80 text-white' : 'bg-white/30 text-white'
+                overview.systemStatus === 'working' ? 'bg-green-500/80 text-white' : 'bg-yellow-500/80 text-white'
               }`}>
-                {stats.activeNodes > 0 ? 'ทำงานปกติ' : 'รอข้อมูล'}
+                {overview.statusMessage}
               </span>
             </div>
             <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90 text-xs sm:text-sm">อุปกรณ์ที่ทำงานอยู่</span>
-              <span className="font-black text-white text-xs sm:text-sm">{stats.activeNodes} / {stats.totalNodes} รายการ</span>
+              <span className="font-black text-white text-xs sm:text-sm">{overview.onlineDevices} / {overview.totalDevices} รายการ</span>
             </div>
             <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
               <span className="font-bold text-white/90 text-xs sm:text-sm">ความเสถียร</span>
-              <span className="font-black text-white text-xs sm:text-sm">{uptime}% ออนไลน์</span>
+              <span className="font-black text-white text-xs sm:text-sm">{overview.totalDevices > 0 ? Math.round((overview.onlineDevices / overview.totalDevices) * 100) : 0}% ออนไลน์</span>
+            </div>
+            <div className="flex items-center justify-between p-1.5 sm:p-2.5 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/20 text-xs">
+              <span className="font-bold text-white/90">📡 อัปเดต:</span>
+              <span className="font-black text-white">{lastUpdated}</span>
             </div>
           </CardContent>
         </Card>
@@ -411,7 +465,8 @@ export default function DashboardPage() {
           <CardContent className="flex h-24 sm:h-32 items-center justify-center text-xs p-3 sm:p-4">
             <div className="text-center p-2 sm:p-4 rounded-lg sm:rounded-xl bg-white/20 backdrop-blur-sm border border-white/30 shadow-lg">
               <Sparkles className="mx-auto h-8 w-8 sm:h-10 sm:w-10 text-white/90 mb-1 sm:mb-2 animate-pulse" />
-              <p className="font-bold text-white text-xs sm:text-sm">ไม่มีข้อมูล</p>
+              <p className="font-black text-white text-xs sm:text-sm">ระดับแบตเตอรี่เฉลี่ย</p>
+              <p className="font-bold text-white/80 text-xs mt-1">{overview.avgBattery.toFixed(2)} V</p>
             </div>
           </CardContent>
         </Card>
