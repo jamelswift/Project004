@@ -8,15 +8,15 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// ΓÜá∩╕Å CRITICAL: Load environment variables BEFORE importing auth.js
+// CRITICAL: Load environment variables BEFORE importing auth.js
 // auth.js needs JWT_SECRET from .env to be available
 const envPath = path.join(__dirname, '.env');
 console.log('[ENV] Loading .env from:', envPath);
 const envResult = dotenv.config({ path: envPath });
 if (envResult.error) {
-  console.error('[ENV] Failed to load .env:', envResult.error);
+  console.error('[ENV] ❌ Failed to load .env:', envResult.error);
 } else {
-  console.log('[ENV] Γ£à Loaded .env successfully');
+  console.log('[ENV] ✅ [OK] Loaded .env successfully');
   console.log('[ENV] JWT_SECRET length:', process.env.JWT_SECRET?.length || 0);
 }
 
@@ -80,10 +80,16 @@ interface APIResponse<T> {
 const app: Express = express();
 const PORT = parseInt(process.env.PORT || '3001', 10);
 
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,https://project004-frontend.onrender.com')
-  .split(',')
+const defaultFrontendOrigins = 'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,https://project004-frontend.onrender.com';
+const allowedOrigins = Array.from(new Set([
+  process.env.FRONTEND_ORIGIN,
+  process.env.FRONTEND_URL,
+  defaultFrontendOrigins,
+]
+  .filter(Boolean)
+  .flatMap((value) => (value as string).split(','))
   .map((origin) => origin.trim())
-  .filter(Boolean);
+  .filter(Boolean)));
 
 const isProduction = process.env.NODE_ENV === 'production';
 const accessTokenCookie = {
@@ -292,7 +298,7 @@ async function initializeMqttClient() {
     });
 
     mqttClient.on('connect', () => {
-      console.log('[MQTT] Γ£à Connected to AWS IoT Core');
+      console.log('[MQTT] ✅ [OK] Connected to AWS IoT Core');
       
       // Subscribe to ESP32 relay status updates and gateway sensor data
       const statusTopic = 'esp32-relay-01/state';
@@ -303,16 +309,16 @@ async function initializeMqttClient() {
       
       mqttClient!.subscribe([statusTopic, heartbeatTopic, soilMoistureTopic, sensorDataTopic, sensorEventTopic], { qos: 1 }, (err) => {
         if (err) {
-          console.error('[MQTT] Γ¥î Subscribe error:', err);
+          console.error('[MQTT] ❌ [ERR] Subscribe error:', err);
         } else {
-          console.log(`[MQTT] ≡ƒôí Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
+          console.log(`[MQTT] 📡 ✅ [OK] Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
         }
       });
     });
 
     mqttClient.on('message', async (topic, message) => {
       try {
-        console.log(`[MQTT] ≡ƒô⌐ Message from ${topic}:`, message.toString());
+        console.log(`[MQTT] 📨 [MSG] Message from ${topic}:`, message.toString());
         
         const payload = JSON.parse(message.toString());
         
@@ -374,12 +380,12 @@ async function initializeMqttClient() {
 
           try {
             await sensorService.saveSensorData(record);
-            console.log('[MQTT] Γ£à Saved gateway sensor data to DynamoDB');
+            console.log('[MQTT] ✅ [OK] Saved gateway sensor data to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - gateway data not saved');
+              console.warn('[MQTT] ⚠️ [WARN] DynamoDB table not found - gateway data not saved');
             } else {
-              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
+              console.error('[MQTT] ❌ [ERR] DynamoDB save error:', dbError.message);
             }
           }
 
@@ -401,12 +407,12 @@ async function initializeMqttClient() {
                 rssi: payload.rssi ?? null,
               },
             }));
-            console.log('[MQTT] Γ£à Saved gateway sensor data to sensor_log');
+            console.log('[MQTT] ✅ [OK] Saved gateway sensor data to sensor_log');
           } catch (logError: any) {
             if (logError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ΓÜá∩╕Å  sensor_log table not found - log not saved');
+              console.warn('[MQTT] ⚠️ [WARN] sensor_log table not found - log not saved');
             } else {
-              console.error('[MQTT] Γ¥î sensor_log save error:', logError.message);
+              console.error('[MQTT] ❌ [ERR] sensor_log save error:', logError.message);
             }
           }
 
@@ -444,12 +450,12 @@ async function initializeMqttClient() {
               TableName: process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorReadings',
               Item: record,
             }));
-            console.log('[MQTT] Γ£à Saved gateway event to DynamoDB');
+            console.log('[MQTT] ✅ [OK] Saved gateway event to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - gateway event not saved');
+              console.warn('[MQTT] ⚠️ [WARN] DynamoDB table not found - gateway event not saved');
             } else {
-              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
+              console.error('[MQTT] ❌ [ERR] DynamoDB save error:', dbError.message);
             }
           }
 
@@ -458,7 +464,7 @@ async function initializeMqttClient() {
 
         // Handle soil moisture data
         if (topic.includes('/soil-moisture')) {
-          console.log('[MQTT] ≡ƒî▒ Received soil moisture data:', payload);
+          console.log('[MQTT] 🌱 [DATA] Received soil moisture data:', payload);
           
           // Convert timestamp to ISO string if it's a number (milliseconds from ESP32)
           let timestampStr = payload.timestamp;
@@ -480,7 +486,7 @@ async function initializeMqttClient() {
               isActive: true,
               status: "active"
             };
-            console.log('[MQTT] Γ£à Updated soil moisture sensor:', payload.sensorId, 'value:', payload.value);
+            console.log('[MQTT] ✅ [OK] Updated soil moisture sensor:', payload.sensorId, 'value:', payload.value);
           } else {
             // Create new sensor entry
             db.sensors.push({
@@ -496,7 +502,7 @@ async function initializeMqttClient() {
               timestamp: timestampStr,
               lastUpdate: new Date().toISOString()
             });
-            console.log('[MQTT] Γ£à Created new soil moisture sensor:', payload.sensorId, 'value:', payload.value);
+            console.log('[MQTT] ✅ [OK] Created new soil moisture sensor:', payload.sensorId, 'value:', payload.value);
           }
           
           // Save to DynamoDB (if table exists)
@@ -515,12 +521,12 @@ async function initializeMqttClient() {
                 createdAt: new Date().toISOString()
               }
             }));
-            console.log('[MQTT] Γ£à Saved soil moisture data to DynamoDB');
+            console.log('[MQTT] ✅ [OK] Saved soil moisture data to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - soil moisture data not saved');
+              console.warn('[MQTT] ⚠️ [WARN] DynamoDB table not found - soil moisture data not saved');
             } else {
-              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
+              console.error('[MQTT] ❌ [ERR] DynamoDB save error:', dbError.message);
             }
           }
         }
@@ -553,12 +559,12 @@ async function initializeMqttClient() {
               TableName: process.env.DYNAMODB_SENSORS_TABLE || 'Sensors',
               Item: sensorData
             }));
-            console.log('[MQTT] Γ£à Saved relay data to DynamoDB:', sensorData.sensorId);
+            console.log('[MQTT] ✅ [OK] Saved relay data to DynamoDB:', sensorData.sensorId);
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - data not saved (create table first)');
+              console.warn('[MQTT] ⚠️ [WARN] DynamoDB table not found - data not saved (create table first)');
             } else {
-              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
+              console.error('[MQTT] ❌ [ERR] DynamoDB save error:', dbError.message);
             }
           }
           
@@ -566,7 +572,7 @@ async function initializeMqttClient() {
           relayState.relay1 = sensorData.channel1 === 1 ? 'on' : 'off';
           relayState.relay2 = sensorData.channel2 === 1 ? 'on' : 'off';
           relayState.lastUpdate = new Date().toISOString();
-          console.log('[MQTT] ≡ƒôè Updated relay state from ESP32:', relayState);
+          console.log('[MQTT] 🔄 [STATE] Updated relay state from ESP32:', relayState);
           broadcastRelayState();
         }
       } catch (error) {
@@ -673,14 +679,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const path = req.path;
   const query = Object.keys(req.query).length > 0 ? JSON.stringify(req.query) : '';
   
-  console.log(`[API] ≡ƒôÑ ${method} ${path} ${query ? '| Query: ' + query : ''}`);
+  console.log(`[API] 📥 [REQ] ${method} ${path} ${query ? '| Query: ' + query : ''}`);
   
   // Capture response end
   res.on('finish', () => {
     const duration = Date.now() - start;
     const status = res.statusCode;
-    const statusEmoji = status >= 200 && status < 300 ? 'Γ£à' : status >= 400 ? 'Γ¥î' : 'ΓÜá∩╕Å';
-    console.log(`[API] ≡ƒôñ ${statusEmoji} ${method} ${path} | Status: ${status} | Time: ${duration}ms`);
+    const statusTag = status >= 200 && status < 300 ? '[OK]' : status >= 400 ? '[ERR]' : '[INFO]';
+    const statusEmoji = status >= 200 && status < 300 ? '✅' : status >= 400 ? '❌' : 'ℹ️';
+    console.log(`[API] 📤 [RES] ${statusEmoji} ${statusTag} ${method} ${path} | Status: ${status} | Time: ${duration}ms`);
   });
   
   next();
@@ -3803,7 +3810,7 @@ app.get('*', (req: Request, res: Response) => {
 
 // ==================== 404 Not Found Handler ====================
 app.use((req: Request, res: Response) => {
-  console.warn(`[404] Γ¥î Route not found: ${req.method} ${req.path}`);
+  console.warn(`[404] ❌ [ERR] Route not found: ${req.method} ${req.path}`);
   res.status(404).json({
     success: false,
     error: 'Route not found',
@@ -3819,7 +3826,7 @@ app.use((req: Request, res: Response) => {
 
 // ==================== Global Error Handler ====================
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error(`[ERROR] ≡ƒöÑ ${req.method} ${req.path}`);
+  console.error(`[ERROR] ❌ [REQ] ${req.method} ${req.path}`);
   console.error(`[ERROR] Message:`, err.message);
   console.error(`[ERROR] Stack:`, err.stack);
   
@@ -3894,17 +3901,17 @@ function seedSampleSensorData() {
     gatewayReadings.length = MAX_GATEWAY_READINGS;
   }
 
-  console.log(`[Seed] Γ£à Initialized ${gatewayReadings.length} sample sensor readings`);
+  console.log(`[Seed] ✅ [OK] Initialized ${gatewayReadings.length} sample sensor readings`);
 }
 
 // ==================== Start Server ====================
 function startServer(port: number, attemptsLeft = 5) {
   const srv = app.listen(port, '0.0.0.0' as any, () => {
-    console.log(`≡ƒÜÇ Backend API running on port ${port}`);
-    console.log(`≡ƒôè Health check: /health`);
-    console.log(`≡ƒöî CORS enabled for frontend requests`);
-    console.log(`≡ƒôí DynamoDB API endpoints active`);
-    console.log(`≡ƒôê Real-time sensor data: /api/gateway/live`);
+    console.log(`[Server] 🚀 Backend API running on port ${port}`);
+    console.log(`[Server] 💓 Health check: /health`);
+    console.log(`[Server] 🔐 CORS enabled for frontend requests`);
+    console.log(`[Server] 🗄️ DynamoDB API endpoints active`);
+    console.log(`[Server] 📡 Real-time sensor data: /api/gateway/live`);
   });
 
   srv.on('error', (err: any) => {
