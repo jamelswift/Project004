@@ -1,9 +1,26 @@
-import express, { Express, Request, Response, NextFunction } from 'express';
+﻿import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import cookieParser from 'cookie-parser';
 import path from 'path';
 import { fileURLToPath } from 'url';
+
+// ES module dirname equivalent
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// ΓÜá∩╕Å CRITICAL: Load environment variables BEFORE importing auth.js
+// auth.js needs JWT_SECRET from .env to be available
+const envPath = path.join(__dirname, '.env');
+console.log('[ENV] Loading .env from:', envPath);
+const envResult = dotenv.config({ path: envPath });
+if (envResult.error) {
+  console.error('[ENV] Failed to load .env:', envResult.error);
+} else {
+  console.log('[ENV] Γ£à Loaded .env successfully');
+  console.log('[ENV] JWT_SECRET length:', process.env.JWT_SECRET?.length || 0);
+}
+
+import cookieParser from 'cookie-parser';
 import sensorService from './services/sensor.service.js';
 import deviceService from './services/device.service.js';
 import { PutCommand, QueryCommand, ScanCommand, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
@@ -15,12 +32,6 @@ import { IoTDataPlaneClient, PublishCommand } from '@aws-sdk/client-iot-data-pla
 import { publishToTopic, updateThingShadow } from './services/iot.service.js';
 import { DeviceAccessService, DeviceRole } from './services/device-access.service.js';
 import mqtt from 'mqtt';
-
-dotenv.config();
-
-// ES module dirname equivalent
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 // Type Definitions
 interface Device {
@@ -97,12 +108,55 @@ const DEFAULT_ADMIN_EMAIL = process.env.DEFAULT_ADMIN_EMAIL || 'admin@wsn.com';
 const DEFAULT_ADMIN_PASSWORD = process.env.DEFAULT_ADMIN_PASSWORD || 'password123';
 const DEFAULT_ADMIN_NAME = process.env.DEFAULT_ADMIN_NAME || 'Admin';
 
+// In-memory mock users store (fallback when no AWS credentials)
+const mockUsers = new Map<string, any>();
+
 async function ensureDefaultAdmin() {
   if (isProduction && process.env.DEFAULT_ADMIN_SEED !== 'true') {
     return;
   }
 
   const normalizedEmail = DEFAULT_ADMIN_EMAIL.toLowerCase().trim();
+
+  // If AWS credentials not configured, create mock admin user
+  if (!process.env.AWS_ACCESS_KEY_ID || !process.env.AWS_SECRET_ACCESS_KEY) {
+    const userId = randomUUID();
+    const passwordHash = await hashPassword(DEFAULT_ADMIN_PASSWORD);
+    const createdAt = new Date().toISOString();
+    
+    mockUsers.set(normalizedEmail, {
+      userId,
+      email: normalizedEmail,
+      name: DEFAULT_ADMIN_NAME,
+      role: 'admin',
+      passwordHash,
+      createdAt,
+      updatedAt: createdAt,
+    });
+    
+    // Also add the demo account from UI
+    const demoEmail = '66030281@kmitl.ac.th';
+    const demoPassword = '123456';
+    const demoUserId = randomUUID();
+    const demoPasswordHash = await hashPassword(demoPassword);
+    
+    mockUsers.set(demoEmail, {
+      userId: demoUserId,
+      email: demoEmail,
+      name: 'Demo User',
+      role: 'user',
+      passwordHash: demoPasswordHash,
+      createdAt,
+      updatedAt: createdAt,
+    });
+    
+    console.log('[Default Admin] Created mock users (no AWS credentials):');
+    console.log(`  - Admin: ${normalizedEmail} / ${DEFAULT_ADMIN_PASSWORD}`);
+    console.log(`  - Demo: ${demoEmail} / ${demoPassword}`);
+    return;
+  }
+
+  // Continue with DynamoDB user creation if credentials available
   let existingUser: any = null;
 
   try {
@@ -200,19 +254,31 @@ async function publishCommandToDevices(topic: string, message: Record<string, an
 async function initializeMqttClient() {
   try {
     const endpoint = process.env.AWS_IOT_ENDPOINT;
-    const certPath = process.env.AWS_IOT_CERT_PATH;
-    const keyPath = process.env.AWS_IOT_KEY_PATH;
-    const caPath = process.env.AWS_IOT_CA_PATH;
-
-    if (!endpoint || !certPath || !keyPath || !caPath) {
-      console.warn('[MQTT] Missing AWS IoT certificate paths - MQTT publishing disabled');
+    
+    if (!endpoint) {
+      console.warn('[MQTT] Missing AWS_IOT_ENDPOINT - MQTT disabled');
       return;
     }
 
-    // Read certificates
-    const cert = fs.readFileSync(certPath, 'utf8');
-    const key = fs.readFileSync(keyPath, 'utf8');
-    const ca = fs.readFileSync(caPath, 'utf8');
+    let cert: string, key: string, ca: string;
+
+    // Try to load from environment variables first (for cloud deployment)
+    if (process.env.AWS_IOT_CERT && process.env.AWS_IOT_KEY && process.env.AWS_IOT_CA) {
+      console.log('[MQTT] Using certificates from environment variables');
+      cert = process.env.AWS_IOT_CERT.replace(/\\n/g, '\n');
+      key = process.env.AWS_IOT_KEY.replace(/\\n/g, '\n');
+      ca = process.env.AWS_IOT_CA.replace(/\\n/g, '\n');
+    } 
+    // Fallback to file paths (for local development)
+    else if (process.env.AWS_IOT_CERT_PATH && process.env.AWS_IOT_KEY_PATH && process.env.AWS_IOT_CA_PATH) {
+      console.log('[MQTT] Using certificates from file paths');
+      cert = fs.readFileSync(process.env.AWS_IOT_CERT_PATH, 'utf8');
+      key = fs.readFileSync(process.env.AWS_IOT_KEY_PATH, 'utf8');
+      ca = fs.readFileSync(process.env.AWS_IOT_CA_PATH, 'utf8');
+    } else {
+      console.warn('[MQTT] No certificates available - MQTT disabled');
+      return;
+    }
 
     // Connect to AWS IoT Core via MQTT
     mqttClient = mqtt.connect(`mqtts://${endpoint}:8883`, {
@@ -226,7 +292,7 @@ async function initializeMqttClient() {
     });
 
     mqttClient.on('connect', () => {
-      console.log('[MQTT] ✅ Connected to AWS IoT Core');
+      console.log('[MQTT] Γ£à Connected to AWS IoT Core');
       
       // Subscribe to ESP32 relay status updates and gateway sensor data
       const statusTopic = 'esp32-relay-01/state';
@@ -237,16 +303,16 @@ async function initializeMqttClient() {
       
       mqttClient!.subscribe([statusTopic, heartbeatTopic, soilMoistureTopic, sensorDataTopic, sensorEventTopic], { qos: 1 }, (err) => {
         if (err) {
-          console.error('[MQTT] ❌ Subscribe error:', err);
+          console.error('[MQTT] Γ¥î Subscribe error:', err);
         } else {
-          console.log(`[MQTT] 📡 Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
+          console.log(`[MQTT] ≡ƒôí Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
         }
       });
     });
 
     mqttClient.on('message', async (topic, message) => {
       try {
-        console.log(`[MQTT] 📩 Message from ${topic}:`, message.toString());
+        console.log(`[MQTT] ≡ƒô⌐ Message from ${topic}:`, message.toString());
         
         const payload = JSON.parse(message.toString());
         
@@ -288,7 +354,7 @@ async function initializeMqttClient() {
           const record = {
             sensorId,  // Add sensorId for DynamoDB SensorData table
             deviceId,
-            timestamp: new Date().toISOString(),  // ใช้ server timestamp แทน (Gateway timestamp ไม่ถูกต้อง)
+            timestamp: new Date().toISOString(),  // α╣âα╕èα╣ë server timestamp α╣üα╕ùα╕Ö (Gateway timestamp α╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç)
             mac: payload.mac_address || payload.mac || null,
             temperature: payload.temperature ?? payload.temp ?? null,
             humidity: payload.humidity ?? payload.hum ?? null,
@@ -308,12 +374,12 @@ async function initializeMqttClient() {
 
           try {
             await sensorService.saveSensorData(record);
-            console.log('[MQTT] ✅ Saved gateway sensor data to DynamoDB');
+            console.log('[MQTT] Γ£à Saved gateway sensor data to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️  DynamoDB table not found - gateway data not saved');
+              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - gateway data not saved');
             } else {
-              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
             }
           }
 
@@ -335,12 +401,12 @@ async function initializeMqttClient() {
                 rssi: payload.rssi ?? null,
               },
             }));
-            console.log('[MQTT] ✅ Saved gateway sensor data to sensor_log');
+            console.log('[MQTT] Γ£à Saved gateway sensor data to sensor_log');
           } catch (logError: any) {
             if (logError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️  sensor_log table not found - log not saved');
+              console.warn('[MQTT] ΓÜá∩╕Å  sensor_log table not found - log not saved');
             } else {
-              console.error('[MQTT] ❌ sensor_log save error:', logError.message);
+              console.error('[MQTT] Γ¥î sensor_log save error:', logError.message);
             }
           }
 
@@ -378,12 +444,12 @@ async function initializeMqttClient() {
               TableName: process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorReadings',
               Item: record,
             }));
-            console.log('[MQTT] ✅ Saved gateway event to DynamoDB');
+            console.log('[MQTT] Γ£à Saved gateway event to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️  DynamoDB table not found - gateway event not saved');
+              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - gateway event not saved');
             } else {
-              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
             }
           }
 
@@ -392,7 +458,7 @@ async function initializeMqttClient() {
 
         // Handle soil moisture data
         if (topic.includes('/soil-moisture')) {
-          console.log('[MQTT] 🌱 Received soil moisture data:', payload);
+          console.log('[MQTT] ≡ƒî▒ Received soil moisture data:', payload);
           
           // Convert timestamp to ISO string if it's a number (milliseconds from ESP32)
           let timestampStr = payload.timestamp;
@@ -414,12 +480,12 @@ async function initializeMqttClient() {
               isActive: true,
               status: "active"
             };
-            console.log('[MQTT] ✅ Updated soil moisture sensor:', payload.sensorId, 'value:', payload.value);
+            console.log('[MQTT] Γ£à Updated soil moisture sensor:', payload.sensorId, 'value:', payload.value);
           } else {
             // Create new sensor entry
             db.sensors.push({
               sensorId: payload.sensorId,
-              name: "เซ็นเซอร์ความชื้นในดิน",
+              name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Öα╣âα╕Öα╕öα╕┤α╕Ö",
               type: payload.type || "soil_moisture",
               value: payload.value,
               rawValue: payload.rawValue,
@@ -430,7 +496,7 @@ async function initializeMqttClient() {
               timestamp: timestampStr,
               lastUpdate: new Date().toISOString()
             });
-            console.log('[MQTT] ✅ Created new soil moisture sensor:', payload.sensorId, 'value:', payload.value);
+            console.log('[MQTT] Γ£à Created new soil moisture sensor:', payload.sensorId, 'value:', payload.value);
           }
           
           // Save to DynamoDB (if table exists)
@@ -449,12 +515,12 @@ async function initializeMqttClient() {
                 createdAt: new Date().toISOString()
               }
             }));
-            console.log('[MQTT] ✅ Saved soil moisture data to DynamoDB');
+            console.log('[MQTT] Γ£à Saved soil moisture data to DynamoDB');
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️  DynamoDB table not found - soil moisture data not saved');
+              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - soil moisture data not saved');
             } else {
-              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
             }
           }
         }
@@ -487,12 +553,12 @@ async function initializeMqttClient() {
               TableName: process.env.DYNAMODB_SENSORS_TABLE || 'Sensors',
               Item: sensorData
             }));
-            console.log('[MQTT] ✅ Saved relay data to DynamoDB:', sensorData.sensorId);
+            console.log('[MQTT] Γ£à Saved relay data to DynamoDB:', sensorData.sensorId);
           } catch (dbError: any) {
             if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️  DynamoDB table not found - data not saved (create table first)');
+              console.warn('[MQTT] ΓÜá∩╕Å  DynamoDB table not found - data not saved (create table first)');
             } else {
-              console.error('[MQTT] ❌ DynamoDB save error:', dbError.message);
+              console.error('[MQTT] Γ¥î DynamoDB save error:', dbError.message);
             }
           }
           
@@ -500,7 +566,7 @@ async function initializeMqttClient() {
           relayState.relay1 = sensorData.channel1 === 1 ? 'on' : 'off';
           relayState.relay2 = sensorData.channel2 === 1 ? 'on' : 'off';
           relayState.lastUpdate = new Date().toISOString();
-          console.log('[MQTT] 📊 Updated relay state from ESP32:', relayState);
+          console.log('[MQTT] ≡ƒôè Updated relay state from ESP32:', relayState);
           broadcastRelayState();
         }
       } catch (error) {
@@ -607,14 +673,14 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const path = req.path;
   const query = Object.keys(req.query).length > 0 ? JSON.stringify(req.query) : '';
   
-  console.log(`[API] 📥 ${method} ${path} ${query ? '| Query: ' + query : ''}`);
+  console.log(`[API] ≡ƒôÑ ${method} ${path} ${query ? '| Query: ' + query : ''}`);
   
   // Capture response end
   res.on('finish', () => {
     const duration = Date.now() - start;
     const status = res.statusCode;
-    const statusEmoji = status >= 200 && status < 300 ? '✅' : status >= 400 ? '❌' : '⚠️';
-    console.log(`[API] 📤 ${statusEmoji} ${method} ${path} | Status: ${status} | Time: ${duration}ms`);
+    const statusEmoji = status >= 200 && status < 300 ? 'Γ£à' : status >= 400 ? 'Γ¥î' : 'ΓÜá∩╕Å';
+    console.log(`[API] ≡ƒôñ ${statusEmoji} ${method} ${path} | Status: ${status} | Time: ${duration}ms`);
   });
   
   next();
@@ -625,7 +691,7 @@ const db: Database = {
   devices: [
     {
       deviceId: "LIGHT_001",
-      name: "หลอดไฟห้องนั่งเล่น",
+      name: "α╕½α╕Ñα╕¡α╕öα╣äα╕ƒα╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö",
       type: "light",
       status: "off",
       lastUpdate: new Date().toISOString(),
@@ -634,7 +700,7 @@ const db: Database = {
     },
     {
       deviceId: "LIGHT_002",
-      name: "หลอดไฟห้องนอน",
+      name: "α╕½α╕Ñα╕¡α╕öα╣äα╕ƒα╕½α╣ëα╕¡α╕çα╕Öα╕¡α╕Ö",
       type: "light",
       status: "off",
       lastUpdate: new Date().toISOString(),
@@ -643,17 +709,17 @@ const db: Database = {
     },
     {
       deviceId: "ESP32_001",
-      name: "เซ็นเซอร์อุณหภูมิ",
+      name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕¡α╕╕α╕ôα╕½α╕áα╕╣α╕íα╕┤",
       type: "sensor",
       status: "on",
       lastUpdate: new Date().toISOString(),
       location: "Living Room",
       value: 25.5,
-      unit: "°C",
+      unit: "┬░C",
     },
     {
       deviceId: "ESP32_002",
-      name: "เซ็นเซอร์ความชื้น",
+      name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Ö",
       type: "sensor",
       status: "on",
       lastUpdate: new Date().toISOString(),
@@ -665,35 +731,35 @@ const db: Database = {
   sensors: [
     {
       sensorId: "SENSOR_001",
-      name: "เซ็นเซอร์อุณหภูมิและความชื้นอากาศ",
+      name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕¡α╕╕α╕ôα╕½α╕áα╕╣α╕íα╕┤α╣üα╕Ñα╕░α╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Öα╕¡α╕▓α╕üα╕▓α╕¿",
       type: "temperature_humidity",
       temperature: 28.5,
       humidity: 65,
-      unit: "°C, %",
+      unit: "┬░C, %",
       timestamp: new Date().toISOString(),
       isActive: true,
-      location: "ห้องนั่งเล่น",
+      location: "α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö",
     },
     {
       sensorId: "SENSOR_002",
-      name: "เซ็นเซอร์วัดความเข้มแสง",
+      name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕ºα╕▒α╕öα╕äα╕ºα╕▓α╕íα╣Çα╕éα╣ëα╕íα╣üα╕¬α╕ç",
       type: "light",
       illuminance: 450,
       unit: "lux",
       timestamp: new Date().toISOString(),
       isActive: true,
-      location: "ห้องนั่งเล่น",
+      location: "α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö",
     },
     {
       sensorId: "SOIL_MOISTURE_001",
-      name: "เซ็นเซอร์วัดความชื้นในดิน",
+      name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕ºα╕▒α╕öα╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Öα╣âα╕Öα╕öα╕┤α╕Ö",
       type: "soil_moisture",
       value: 55,
       moisture: 55,
       unit: "%",
       timestamp: new Date().toISOString(),
       isActive: true,
-      location: "สวน",
+      location: "α╕¬α╕ºα╕Ö",
       status: "active"
     },
   ],
@@ -783,7 +849,7 @@ app.post('/api/devices/auto-register', async (req: Request, res: Response) => {
           Item: device
         })
       );
-      console.log(`[Auto-Register] ✅ Device registered: ${deviceId}`);
+      console.log(`[Auto-Register] Γ£à Device registered: ${deviceId}`);
     } catch (dbError: any) {
       console.warn(`[Auto-Register] DynamoDB save warning: ${dbError.message}`);
     }
@@ -972,7 +1038,7 @@ app.get('/api/relay/history', async (req: Request, res: Response) => {
       ExpressionAttributeValues: {
         ':deviceId': 'relay-module-01',
       },
-      ScanIndexForward: false, // เรียงจากใหม่ไปเก่า
+      ScanIndexForward: false, // α╣Çα╕úα╕╡α╕óα╕çα╕êα╕▓α╕üα╣âα╕½α╕íα╣êα╣äα╕¢α╣Çα╕üα╣êα╕▓
       Limit: limit,
     }));
     res.json({ success: true, data: result.Items || [] });
@@ -998,7 +1064,7 @@ app.post('/api/test/mqtt-publish', async (req: Request, res: Response) => {
       return res.status(500).json({ error: 'No MQTT or IoT client available to publish' });
     }
 
-    console.log(`[Test] ✅ Published via ${mqttClient?.connected ? 'mqtt (and IoT fallback)' : 'IoT Data Plane'}`);
+    console.log(`[Test] Γ£à Published via ${mqttClient?.connected ? 'mqtt (and IoT fallback)' : 'IoT Data Plane'}`);
     return res.json({ success: true, message: 'Published to device(s)' });
   } catch (error: any) {
     console.error('[Test] Publish error:', error);
@@ -1122,7 +1188,7 @@ app.put('/api/relay/state', async (req: Request, res: Response) => {
       console.error('[Publish Error]', publishError);
     }
     
-    // บันทึกลง DynamoDB
+    // α╕Üα╕▒α╕Öα╕ùα╕╢α╕üα╕Ñα╕ç DynamoDB
     try {
       await dynamoDb.send(new PutCommand({
         TableName: process.env.DYNAMODB_DEVICE_STATUS_TABLE || 'DeviceStatus',
@@ -1140,7 +1206,7 @@ app.put('/api/relay/state', async (req: Request, res: Response) => {
       console.log('[DynamoDB] Relay state saved');
     } catch (dbError: any) {
       console.error('[DynamoDB Error]', dbError.message);
-      // ไม่ throw error เพื่อให้ระบบทำงานต่อได้แม้ DynamoDB fail
+      // α╣äα╕íα╣ê throw error α╣Çα╕₧α╕╖α╣êα╕¡α╣âα╕½α╣ëα╕úα╕░α╕Üα╕Üα╕ùα╕│α╕çα╕▓α╕Öα╕òα╣êα╕¡α╣äα╕öα╣ëα╣üα╕íα╣ë DynamoDB fail
     }
     
     // Notify SSE subscribers about the new state
@@ -1227,31 +1293,31 @@ let sensorFetchWarningShown = false;
 async function fetchLatestSensorFromAws(sensorId: string) {
   const tableName = process.env.DYNAMODB_SENSOR_DATA_TABLE || 'SensorData';
 
-  // หากยังไม่ได้ตั้งค่าการเชื่อมต่อ AWS ให้คืน null เพื่อใช้ข้อมูลในหน่วยความจำ
+  // α╕½α╕▓α╕üα╕óα╕▒α╕çα╣äα╕íα╣êα╣äα╕öα╣ëα╕òα╕▒α╣ëα╕çα╕äα╣êα╕▓α╕üα╕▓α╕úα╣Çα╕èα╕╖α╣êα╕¡α╕íα╕òα╣êα╕¡ AWS α╣âα╕½α╣ëα╕äα╕╖α╕Ö null α╣Çα╕₧α╕╖α╣êα╕¡α╣âα╕èα╣ëα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣âα╕Öα╕½α╕Öα╣êα╕ºα╕óα╕äα╕ºα╕▓α╕íα╕êα╕│
   if (!process.env.AWS_REGION && !process.env.AWS_IOT_REGION) {
     return null;
   }
 
   try {
-    // รองรับชื่อคีย์ที่สะกดคลาดเคลื่อน (sensorld) และ sensorId
+    // α╕úα╕¡α╕çα╕úα╕▒α╕Üα╕èα╕╖α╣êα╕¡α╕äα╕╡α╕óα╣îα╕ùα╕╡α╣êα╕¬α╕░α╕üα╕öα╕äα╕Ñα╕▓α╕öα╣Çα╕äα╕Ñα╕╖α╣êα╕¡α╕Ö (sensorld) α╣üα╕Ñα╕░ sensorId
     const keyName = 'sensorId';
     const altKey = 'sensorld';
 
     const result = await dynamoDb.send(new QueryCommand({
       TableName: tableName,
-      // ถ้า key หลักไม่ตรง ให้ลอง query ด้วย altKey ผ่าน expression attribute name
+      // α╕ûα╣ëα╕▓ key α╕½α╕Ñα╕▒α╕üα╣äα╕íα╣êα╕òα╕úα╕ç α╣âα╕½α╣ëα╕Ñα╕¡α╕ç query α╕öα╣ëα╕ºα╕ó altKey α╕£α╣êα╕▓α╕Ö expression attribute name
       KeyConditionExpression: `#pk = :sensorId`,
       ExpressionAttributeNames: {
         '#pk': keyName,
       },
       ExpressionAttributeValues: { ':sensorId': sensorId },
-      ScanIndexForward: false, // ดึงตัวล่าสุด
+      ScanIndexForward: false, // α╕öα╕╢α╕çα╕òα╕▒α╕ºα╕Ñα╣êα╕▓α╕¬α╕╕α╕ö
       Limit: 1,
     }));
 
     let item = result.Items?.[0];
 
-    // ถ้าไม่ได้ผลลัพธ์ ให้ลอง query ด้วยชื่อคีย์สำรอง (sensorld)
+    // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╣äα╕öα╣ëα╕£α╕Ñα╕Ñα╕▒α╕₧α╕ÿα╣î α╣âα╕½α╣ëα╕Ñα╕¡α╕ç query α╕öα╣ëα╕ºα╕óα╕èα╕╖α╣êα╕¡α╕äα╕╡α╕óα╣îα╕¬α╕│α╕úα╕¡α╕ç (sensorld)
     if (!item) {
       const altResult = await dynamoDb.send(new QueryCommand({
         TableName: tableName,
@@ -1311,17 +1377,17 @@ async function fetchLatestSensorFromAws(sensorId: string) {
   }
 }
 
-// ดึงข้อมูลเซ็นเซอร์ทั้งหมด: ใช้ข้อมูลจริงจาก AWS ถ้ามี ไม่เช่นนั้น fallback เป็น in-memory
+// α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕ùα╕▒α╣ëα╕çα╕½α╕íα╕ö: α╣âα╕èα╣ëα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╕êα╕úα╕┤α╕çα╕êα╕▓α╕ü AWS α╕ûα╣ëα╕▓α╕íα╕╡ α╣äα╕íα╣êα╣Çα╕èα╣êα╕Öα╕Öα╕▒α╣ëα╕Ö fallback α╣Çα╕¢α╣çα╕Ö in-memory
 app.get('/api/sensors', async (req: Request, res: Response) => {
   try {
     const sensors = await Promise.all(
       db.sensors.map(async (sensor) => {
         const real = await fetchLatestSensorFromAws(sensor.sensorId);
         if (real) {
-          // ผสมรวมข้อมูล config กับข้อมูล real-time จาก AWS
+          // α╕£α╕¬α╕íα╕úα╕ºα╕íα╕éα╣ëα╕¡α╕íα╕╣α╕Ñ config α╕üα╕▒α╕Üα╕éα╣ëα╕¡α╕íα╕╣α╕Ñ real-time α╕êα╕▓α╕ü AWS
           const merged = { ...sensor, ...real };
           
-          // ตรวจสอบว่าเป็นเซ็นเซอร์ประเภทไหน และใส่ข้อมูลที่เหมาะสม
+          // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕ºα╣êα╕▓α╣Çα╕¢α╣çα╕Öα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕¢α╕úα╕░α╣Çα╕áα╕ùα╣äα╕½α╕Ö α╣üα╕Ñα╕░α╣âα╕¬α╣êα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╕ùα╕╡α╣êα╣Çα╕½α╕íα╕▓α╕░α╕¬α╕í
           if (sensor.type === 'temperature_humidity') {
             return {
               ...merged,
@@ -1367,7 +1433,7 @@ app.get('/api/graph/temperature', (req: Request, res: Response) => {
   });
 });
 
-// ดึงข้อมูลเซ็นเซอร์รายตัว: พยายามดึงจาก AWS ก่อน แล้วค่อย fallback
+// α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕úα╕▓α╕óα╕òα╕▒α╕º: α╕₧α╕óα╕▓α╕óα╕▓α╕íα╕öα╕╢α╕çα╕êα╕▓α╕ü AWS α╕üα╣êα╕¡α╕Ö α╣üα╕Ñα╣ëα╕ºα╕äα╣êα╕¡α╕ó fallback
 app.get('/api/sensors/:sensorId', async (req: Request, res: Response) => {
   try {
     // Handle trailing slash by removing it
@@ -1377,26 +1443,26 @@ app.get('/api/sensors/:sensorId', async (req: Request, res: Response) => {
     console.log(`[DEBUG] GET /api/sensors/${sensorId} - Looking for sensor`);
     console.log(`[DEBUG] Database sensors:`, db.sensors.map(s => s.sensorId));
     
-    // ค้นหาในฐานข้อมูลก่อน
+    // α╕äα╣ëα╕Öα╕½α╕▓α╣âα╕Öα╕Éα╕▓α╕Öα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╕üα╣êα╕¡α╕Ö
     const sensor = db.sensors.find((s) => s.sensorId === sensorId);
     console.log(`[DEBUG] Found sensor:`, sensor ? 'YES' : 'NO');
     
-    // ถ้าพบ ให้ส่งกลับ
+    // α╕ûα╣ëα╕▓α╕₧α╕Ü α╣âα╕½α╣ëα╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Ü
     if (sensor) {
       return res.json(sensor);
     }
 
-    // ถ้าไม่พบ ให้ลองดึงจาก AWS
+    // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╕₧α╕Ü α╣âα╕½α╣ëα╕Ñα╕¡α╕çα╕öα╕╢α╕çα╕êα╕▓α╕ü AWS
     const fromAws = await fetchLatestSensorFromAws(sensorId);
     if (fromAws) return res.json(fromAws);
 
-    // ไม่พบที่ไหน
-    return res.status(404).json({ error: 'ไม่พบเซ็นเซอร์' });
+    // α╣äα╕íα╣êα╕₧α╕Üα╕ùα╕╡α╣êα╣äα╕½α╕Ö
+    return res.status(404).json({ error: 'α╣äα╕íα╣êα╕₧α╕Üα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣î' });
   } catch (error) {
     console.error('[Sensors API] get error:', error);
     const fallback = db.sensors.find((s) => s.sensorId === (Array.isArray(req.params.sensorId) ? req.params.sensorId[0] : req.params.sensorId));
     if (fallback) return res.json(fallback);
-    return res.status(500).json({ error: 'ไม่สามารถดึงข้อมูลเซ็นเซอร์ได้' });
+    return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╣äα╕öα╣ë' });
   }
 });
 
@@ -1420,7 +1486,7 @@ app.post('/api/sensors/soil-moisture', async (req: Request, res: Response) => {
       // Create new sensor entry
       sensor = {
         sensorId,
-        name: 'เซ็นเซอร์ความชื้นในดิน',
+        name: 'α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Öα╣âα╕Öα╕öα╕┤α╕Ö',
         type: 'soil_moisture',
         value,
         unit: unit || '%',
@@ -1488,9 +1554,9 @@ app.post('/api/sensors/soil-moisture', async (req: Request, res: Response) => {
 // ==================== HEALTH CHECK API ====================
 app.get('/api/health', async (req: Request, res: Response) => {
   try {
-    console.log('[HEALTH] 🏥 Health check request');
+    console.log('[HEALTH] ≡ƒÅÑ Health check request');
     
-    // ตรวจสอบ DynamoDB connection
+    // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Ü DynamoDB connection
     let dynamodbStatus = 'unknown';
     try {
       const result = await dynamoDb.send(new ScanCommand({
@@ -1498,19 +1564,19 @@ app.get('/api/health', async (req: Request, res: Response) => {
         Limit: 1,
       }));
       dynamodbStatus = 'connected';
-      console.log('[HEALTH] ✅ DynamoDB connected');
+      console.log('[HEALTH] Γ£à DynamoDB connected');
     } catch (error: any) {
       dynamodbStatus = 'error: ' + error.name;
-      console.warn('[HEALTH] ⚠️  DynamoDB error:', error.message);
+      console.warn('[HEALTH] ΓÜá∩╕Å  DynamoDB error:', error.message);
     }
     
-    // ตรวจสอบ MQTT connection
+    // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Ü MQTT connection
     let mqttStatus = 'disconnected';
     if (mqttClient && mqttClient.connected) {
       mqttStatus = 'connected';
-      console.log('[HEALTH] ✅ MQTT connected');
+      console.log('[HEALTH] Γ£à MQTT connected');
     } else {
-      console.warn('[HEALTH] ⚠️  MQTT not connected');
+      console.warn('[HEALTH] ΓÜá∩╕Å  MQTT not connected');
     }
     
     const response: APIResponse<any> = {
@@ -1534,7 +1600,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
     
     res.status(200).json(response);
   } catch (error: any) {
-    console.error('[HEALTH] ❌ Health check error:', error);
+    console.error('[HEALTH] Γ¥î Health check error:', error);
     res.status(500).json({
       success: false,
       error: 'Health check failed',
@@ -1544,9 +1610,9 @@ app.get('/api/health', async (req: Request, res: Response) => {
 });
 
 // ==================== SENSOR LOGS API (DynamoDB sensor_log table) ====================
-// API สำหรับดึงข้อมูล sensor logs จากตาราง sensor_log ที่ AWS IoT Rule เขียนเข้าไป
+// API α╕¬α╕│α╕½α╕úα╕▒α╕Üα╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñ sensor logs α╕êα╕▓α╕üα╕òα╕▓α╕úα╕▓α╕ç sensor_log α╕ùα╕╡α╣ê AWS IoT Rule α╣Çα╕éα╕╡α╕óα╕Öα╣Çα╕éα╣ëα╕▓α╣äα╕¢
 
-// GET /api/sensor-logs - ดึงข้อมูล sensor logs (รองรับการ filter ตาม mac_address)
+// GET /api/sensor-logs - α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñ sensor logs (α╕úα╕¡α╕çα╕úα╕▒α╕Üα╕üα╕▓α╕ú filter α╕òα╕▓α╕í mac_address)
 app.get('/api/sensor-logs', async (req: Request, res: Response) => {
   // Disable caching for real-time sensor data
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -1558,11 +1624,11 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
     const tableName = 'sensor_log';
     const maxLimit = Math.min(parseInt(limit as string) || 50, 100);
     
-    console.log(`[SENSOR-LOGS] 🔍 Querying table: ${tableName}, limit: ${maxLimit}`);
-    if (mac_address) console.log(`[SENSOR-LOGS] 🔎 Filter by MAC: ${mac_address}`);
-    if (startDate || endDate) console.log(`[SENSOR-LOGS] 📅 Date range: ${startDate} to ${endDate}`);
+    console.log(`[SENSOR-LOGS] ≡ƒöì Querying table: ${tableName}, limit: ${maxLimit}`);
+    if (mac_address) console.log(`[SENSOR-LOGS] ≡ƒöÄ Filter by MAC: ${mac_address}`);
+    if (startDate || endDate) console.log(`[SENSOR-LOGS] ≡ƒôà Date range: ${startDate} to ${endDate}`);
 
-    // ถ้ามี mac_address ให้ Query ด้วย partition key
+    // α╕ûα╣ëα╕▓α╕íα╕╡ mac_address α╣âα╕½α╣ë Query α╕öα╣ëα╕ºα╕ó partition key
     if (mac_address) {
       const params: any = {
         TableName: tableName,
@@ -1570,11 +1636,11 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
         ExpressionAttributeValues: {
           ':mac': mac_address,
         },
-        ScanIndexForward: false, // เรียงจากใหม่สุดไปเก่าสุด
+        ScanIndexForward: false, // α╣Çα╕úα╕╡α╕óα╕çα╕êα╕▓α╕üα╣âα╕½α╕íα╣êα╕¬α╕╕α╕öα╣äα╕¢α╣Çα╕üα╣êα╕▓α╕¬α╕╕α╕ö
         Limit: maxLimit,
       };
 
-      // ถ้ามีการกรองตาม date range
+      // α╕ûα╣ëα╕▓α╕íα╕╡α╕üα╕▓α╕úα╕üα╕úα╕¡α╕çα╕òα╕▓α╕í date range
       if (startDate || endDate) {
         if (startDate && endDate) {
           params.KeyConditionExpression += ' AND created_at BETWEEN :start AND :end';
@@ -1589,9 +1655,9 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
         }
       }
 
-      console.log(`[SENSOR-LOGS] 🚀 Executing Query with params:`, JSON.stringify(params, null, 2));
+      console.log(`[SENSOR-LOGS] ≡ƒÜÇ Executing Query with params:`, JSON.stringify(params, null, 2));
       const result = await dynamoDb.send(new QueryCommand(params));
-      console.log(`[SENSOR-LOGS] ✅ Query success! Found ${result.Items?.length || 0} items`);
+      console.log(`[SENSOR-LOGS] Γ£à Query success! Found ${result.Items?.length || 0} items`);
       
       return res.json({
         success: true,
@@ -1600,16 +1666,16 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
       });
     }
 
-    // ถ้าไม่มี mac_address ให้ Scan ทั้งตาราง (ใช้สำหรับดูภาพรวม)
-    console.log(`[SENSOR-LOGS] 🔄 No MAC filter, scanning full table`);
+    // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╕íα╕╡ mac_address α╣âα╕½α╣ë Scan α╕ùα╕▒α╣ëα╕çα╕òα╕▓α╕úα╕▓α╕ç (α╣âα╕èα╣ëα╕¬α╕│α╕½α╕úα╕▒α╕Üα╕öα╕╣α╕áα╕▓α╕₧α╕úα╕ºα╕í)
+    console.log(`[SENSOR-LOGS] ≡ƒöä No MAC filter, scanning full table`);
     const scanParams = {
       TableName: tableName,
       Limit: maxLimit,
     };
 
-    console.log(`[SENSOR-LOGS] 🚀 Executing Scan`);
+    console.log(`[SENSOR-LOGS] ≡ƒÜÇ Executing Scan`);
     const result = await dynamoDb.send(new ScanCommand(scanParams));
-    console.log(`[SENSOR-LOGS] ✅ Scan success! Found ${result.Items?.length || 0} items`);
+    console.log(`[SENSOR-LOGS] Γ£à Scan success! Found ${result.Items?.length || 0} items`);
 
     const items = result.Items || [];
     const sortedItems = [...items].sort((a: any, b: any) => {
@@ -1624,7 +1690,7 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
       data: sortedItems.slice(0, maxLimit),
     });
   } catch (error: any) {
-    console.error('[SENSOR-LOGS] ❌ Error:', error.message);
+    console.error('[SENSOR-LOGS] Γ¥î Error:', error.message);
     console.error('[SENSOR-LOGS] Error name:', error.name);
     console.error('[SENSOR-LOGS] Error code:', error.code);
     return res.status(500).json({
@@ -1639,7 +1705,7 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/sensor-logs/:mac_address/latest - ดึงข้อมูลล่าสุดของ sensor
+// GET /api/sensor-logs/:mac_address/latest - α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╕Ñα╣êα╕▓α╕¬α╕╕α╕öα╕éα╕¡α╕ç sensor
 app.get('/api/sensor-logs/:mac_address/latest', async (req: Request, res: Response) => {
   // Disable caching for real-time sensor data
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -1650,7 +1716,7 @@ app.get('/api/sensor-logs/:mac_address/latest', async (req: Request, res: Respon
     const { mac_address } = req.params;
     const tableName = 'sensor_log';
     
-    console.log(`[SENSOR-LATEST] 🔍 Fetching latest for MAC: ${mac_address}`);
+    console.log(`[SENSOR-LATEST] ≡ƒöì Fetching latest for MAC: ${mac_address}`);
 
     const params = {
       TableName: tableName,
@@ -1662,24 +1728,24 @@ app.get('/api/sensor-logs/:mac_address/latest', async (req: Request, res: Respon
       Limit: 1,
     };
 
-    console.log(`[SENSOR-LATEST] 🚀 Executing Query`);
+    console.log(`[SENSOR-LATEST] ≡ƒÜÇ Executing Query`);
     const result = await dynamoDb.send(new QueryCommand(params));
 
     if (result.Items && result.Items.length > 0) {
-      console.log(`[SENSOR-LATEST] ✅ Found latest reading:`, result.Items[0]);
+      console.log(`[SENSOR-LATEST] Γ£à Found latest reading:`, result.Items[0]);
       return res.json({
         success: true,
         data: result.Items[0],
       });
     }
 
-    console.log(`[SENSOR-LATEST] ⚠️  No data found for MAC: ${mac_address}`);
+    console.log(`[SENSOR-LATEST] ΓÜá∩╕Å  No data found for MAC: ${mac_address}`);
     return res.status(404).json({
       success: false,
       error: 'No data found for this sensor',
     });
   } catch (error: any) {
-    console.error('[SENSOR-LATEST] ❌ Error:', error.message);
+    console.error('[SENSOR-LATEST] Γ¥î Error:', error.message);
     console.error('[SENSOR-LATEST] Error name:', error.name);
     return res.status(500).json({
       success: false,
@@ -1741,10 +1807,10 @@ app.post('/api/iot/ingest', async (req: Request, res: Response) => {
   }
 });
 
-// ฟังก์ชันดึงอีเมลของเจ้าของ device
+// α╕ƒα╕▒α╕çα╕üα╣îα╕èα╕▒α╕Öα╕öα╕╢α╕çα╕¡α╕╡α╣Çα╕íα╕Ñα╕éα╕¡α╕çα╣Çα╕êα╣ëα╕▓α╕éα╕¡α╕ç device
 async function getDeviceOwnerEmail(deviceId: string): Promise<string | null> {
   try {
-    // ค้นหา owner จาก DeviceAccess table
+    // α╕äα╣ëα╕Öα╕½α╕▓ owner α╕êα╕▓α╕ü DeviceAccess table
     const params = {
       TableName: process.env.DYNAMODB_DEVICE_ACCESS_TABLE || 'DeviceAccess',
       IndexName: 'DeviceIdIndex',
@@ -1764,7 +1830,7 @@ async function getDeviceOwnerEmail(deviceId: string): Promise<string | null> {
     if (result.Items && result.Items.length > 0) {
       const ownerId = result.Items[0].userId;
       
-      // ดึงข้อมูลผู้ใช้จาก Users table
+      // α╕öα╕╢α╕çα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╕£α╕╣α╣ëα╣âα╕èα╣ëα╕êα╕▓α╕ü Users table
       const userParams = {
         TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
         Key: {
@@ -1786,7 +1852,7 @@ async function getDeviceOwnerEmail(deviceId: string): Promise<string | null> {
   }
 }
 
-// ฟังก์ชันตรวจสอบค่าต่อ threshold
+// α╕ƒα╕▒α╕çα╕üα╣îα╕èα╕▒α╕Öα╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕äα╣êα╕▓α╕òα╣êα╕¡ threshold
 async function checkThresholdAndCreateAlert(
   deviceId: string,
   sensorType: string,
@@ -1794,15 +1860,15 @@ async function checkThresholdAndCreateAlert(
   userEmail?: string
 ) {
   try {
-    // ดึง thresholds สำหรับ device นี้
+    // α╕öα╕╢α╕ç thresholds α╕¬α╕│α╕½α╕úα╕▒α╕Ü device α╕Öα╕╡α╣ë
     let thresholds = await thresholdService.getThresholdsByDevice(deviceId);
-    // หากยังไม่มี threshold สำหรับอุปกรณ์นี้ ให้สร้างค่าเริ่มต้นอัตโนมัติ
+    // α╕½α╕▓α╕üα╕óα╕▒α╕çα╣äα╕íα╣êα╕íα╕╡ threshold α╕¬α╕│α╕½α╕úα╕▒α╕Üα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕Öα╕╡α╣ë α╣âα╕½α╣ëα╕¬α╕úα╣ëα╕▓α╕çα╕äα╣êα╕▓α╣Çα╕úα╕┤α╣êα╕íα╕òα╣ëα╕Öα╕¡α╕▒α╕òα╣éα╕Öα╕íα╕▒α╕òα╕┤
     if (!thresholds || thresholds.length === 0) {
       await thresholdService.ensureDefaultThresholds(deviceId);
       thresholds = await thresholdService.getThresholdsByDevice(deviceId);
     }
     
-    // หา threshold สำหรับ sensor type นี้
+    // α╕½α╕▓ threshold α╕¬α╕│α╕½α╕úα╕▒α╕Ü sensor type α╕Öα╕╡α╣ë
     const relevantThreshold = thresholds.find(t => t.sensorType === sensorType);
     
     if (!relevantThreshold || !relevantThreshold.enabled) {
@@ -1813,22 +1879,22 @@ async function checkThresholdAndCreateAlert(
     let alertMessage = '';
     let alertLevel: 'critical' | 'warning' | 'info' = 'info';
 
-    // ตรวจสอบค่าต่ำสุด
+    // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕äα╣êα╕▓α╕òα╣êα╕│α╕¬α╕╕α╕ö
     if (relevantThreshold.minValue !== undefined && value < relevantThreshold.minValue) {
       alertCreated = true;
-      alertMessage = `⚠️ ${sensorType} ต่ำสุด: ค่า ${value} ต่ำกว่า ${relevantThreshold.minValue}`;
+      alertMessage = `ΓÜá∩╕Å ${sensorType} α╕òα╣êα╕│α╕¬α╕╕α╕ö: α╕äα╣êα╕▓ ${value} α╕òα╣êα╕│α╕üα╕ºα╣êα╕▓ ${relevantThreshold.minValue}`;
       alertLevel = 'warning';
     }
 
-    // ตรวจสอบค่าสูงสุด
+    // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕äα╣êα╕▓α╕¬α╕╣α╕çα╕¬α╕╕α╕ö
     if (relevantThreshold.maxValue !== undefined && value > relevantThreshold.maxValue) {
       alertCreated = true;
-      alertMessage = `🚨 ${sensorType} เกินขีดจำกัด: ค่า ${value} เกินกว่า ${relevantThreshold.maxValue}`;
+      alertMessage = `≡ƒÜ¿ ${sensorType} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö: α╕äα╣êα╕▓ ${value} α╣Çα╕üα╕┤α╕Öα╕üα╕ºα╣êα╕▓ ${relevantThreshold.maxValue}`;
       alertLevel = 'critical';
     }
 
     if (alertCreated) {
-      // สร้าง notification
+      // α╕¬α╕úα╣ëα╕▓α╕ç notification
       const notification = {
         id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         deviceId,
@@ -1844,7 +1910,7 @@ async function checkThresholdAndCreateAlert(
       db.notifications.push(notification);
       console.log(`[Alert Created] ${alertMessage}`);
 
-      // บันทึก notification ลงใน database (ถ้ามี)
+      // α╕Üα╕▒α╕Öα╕ùα╕╢α╕ü notification α╕Ñα╕çα╣âα╕Ö database (α╕ûα╣ëα╕▓α╕íα╕╡)
       try {
         logNotification(
           dynamoDb,
@@ -1858,16 +1924,16 @@ async function checkThresholdAndCreateAlert(
         console.warn('[Notification Log] Failed to log:', logError);
       }
 
-      // ส่งอีเมลแจ้งเตือนถ้าเปิดใช้งาน
+      // α╕¬α╣êα╕çα╕¡α╕╡α╣Çα╕íα╕Ñα╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Öα╕ûα╣ëα╕▓α╣Çα╕¢α╕┤α╕öα╣âα╕èα╣ëα╕çα╕▓α╕Ö
       if (relevantThreshold.notifyEmail) {
-        // ถ้าไม่มี userEmail ให้ดึงจาก device owner
+        // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╕íα╕╡ userEmail α╣âα╕½α╣ëα╕öα╕╢α╕çα╕êα╕▓α╕ü device owner
         let recipientEmail: string | undefined = userEmail || undefined;
         
         if (!recipientEmail) {
           recipientEmail = (await getDeviceOwnerEmail(deviceId)) || undefined;
         }
         
-        // ถ้ายังไม่มี ใช้ ADMIN_EMAIL เป็น fallback
+        // α╕ûα╣ëα╕▓α╕óα╕▒α╕çα╣äα╕íα╣êα╕íα╕╡ α╣âα╕èα╣ë ADMIN_EMAIL α╣Çα╕¢α╣çα╕Ö fallback
         if (!recipientEmail) {
           recipientEmail = process.env.ADMIN_EMAIL || undefined;
         }
@@ -1876,17 +1942,17 @@ async function checkThresholdAndCreateAlert(
           try {
             await sendAlertEmail(
               recipientEmail,
-              `🚨 แจ้งเตือน: ${sensorType} เกินขีดจำกัด`,
+              `≡ƒÜ¿ α╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Ö: ${sensorType} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö`,
               `
                 <div style="font-family: Arial, sans-serif;">
-                  <h2 style="color: #d32f2f;">⚠️ แจ้งเตือนค่าเซ็นเซอร์เกินขีดจำกัด</h2>
+                  <h2 style="color: #d32f2f;">ΓÜá∩╕Å α╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Öα╕äα╣êα╕▓α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö</h2>
                   <div style="background: #fff3cd; padding: 15px; border-left: 4px solid #ff9800; margin: 20px 0;">
-                    <p><strong>อุปกรณ์:</strong> ${deviceId}</p>
-                    <p><strong>ประเภทเซ็นเซอร์:</strong> ${sensorType}</p>
-                    <p><strong>ค่าปัจจุบัน:</strong> ${value}</p>
-                    <p><strong>ขีดจำกัดต่ำสุด:</strong> ${relevantThreshold.minValue || '-'}</p>
-                    <p><strong>ขีดจำกัดสูงสุด:</strong> ${relevantThreshold.maxValue || '-'}</p>
-                    <p><strong>ระดับ:</strong> <span style="color: ${alertLevel === 'critical' ? '#d32f2f' : '#ff9800'};">${alertLevel.toUpperCase()}</span></p>
+                    <p><strong>α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î:</strong> ${deviceId}</p>
+                    <p><strong>α╕¢α╕úα╕░α╣Çα╕áα╕ùα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣î:</strong> ${sensorType}</p>
+                    <p><strong>α╕äα╣êα╕▓α╕¢α╕▒α╕êα╕êα╕╕α╕Üα╕▒α╕Ö:</strong> ${value}</p>
+                    <p><strong>α╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕öα╕òα╣êα╕│α╕¬α╕╕α╕ö:</strong> ${relevantThreshold.minValue || '-'}</p>
+                    <p><strong>α╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕öα╕¬α╕╣α╕çα╕¬α╕╕α╕ö:</strong> ${relevantThreshold.maxValue || '-'}</p>
+                    <p><strong>α╕úα╕░α╕öα╕▒α╕Ü:</strong> <span style="color: ${alertLevel === 'critical' ? '#d32f2f' : '#ff9800'};">${alertLevel.toUpperCase()}</span></p>
                   </div>
                   <p style="color: #666; font-size: 14px;">
                     ${alertMessage}
@@ -1894,13 +1960,13 @@ async function checkThresholdAndCreateAlert(
                   <p style="margin-top: 20px;">
                     <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/alerts" 
                        style="background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                      ดูรายละเอียด
+                      α╕öα╕╣α╕úα╕▓α╕óα╕Ñα╕░α╣Çα╕¡α╕╡α╕óα╕ö
                     </a>
                   </p>
                 </div>
               `
             );
-            console.log(`📧 Alert email sent to ${recipientEmail} (device owner)`);
+            console.log(`≡ƒôº Alert email sent to ${recipientEmail} (device owner)`);
           } catch (emailError) {
             console.error('[Email Alert Error]:', emailError);
           }
@@ -1930,10 +1996,10 @@ app.post('/api/sensors', async (req: Request, res: Response) => {
 
       console.log(`[Sensor Update] ${sensorId}: ${value}`);
 
-      // ตรวจสอบ threshold ถ้ามี deviceId และ sensorType
+      // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Ü threshold α╕ûα╣ëα╕▓α╕íα╕╡ deviceId α╣üα╕Ñα╕░ sensorType
       let thresholdCheckResult = { alertCreated: false };
       if (deviceId && sensorType && typeof value === 'number') {
-        // ส่ง userEmail ไปด้วย (ถ้ามี)
+        // α╕¬α╣êα╕ç userEmail α╣äα╕¢α╕öα╣ëα╕ºα╕ó (α╕ûα╣ëα╕▓α╕íα╕╡)
         thresholdCheckResult = await checkThresholdAndCreateAlert(deviceId, sensorType, value, userEmail);
       }
 
@@ -1943,11 +2009,11 @@ app.post('/api/sensors', async (req: Request, res: Response) => {
         thresholdCheck: thresholdCheckResult
       });
     } else {
-      res.status(404).json({ error: "ไม่พบเซ็นเซอร์" });
+      res.status(404).json({ error: "α╣äα╕íα╣êα╕₧α╕Üα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣î" });
     }
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: "อัปเดตเซ็นเซอร์ไม่สำเร็จ" });
+    res.status(500).json({ error: "α╕¡α╕▒α╕¢α╣Çα╕öα╕òα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╣äα╕íα╣êα╕¬α╕│α╣Çα╕úα╣çα╕ê" });
   }
 });
 
@@ -2027,7 +2093,7 @@ app.post('/api/devices/:deviceId/control', authenticate, async (req: AuthRequest
     // Check if user has control permission
     const hasPermission = await DeviceAccessService.hasPermission(userId, deviceId, 'control');
     if (!hasPermission) {
-      return res.status(403).json({ error: 'คุณไม่มีสิทธิ์ควบคุมอุปกรณ์นี้' });
+      return res.status(403).json({ error: 'α╕äα╕╕α╕ôα╣äα╕íα╣êα╕íα╕╡α╕¬α╕┤α╕ùα╕ÿα╕┤α╣îα╕äα╕ºα╕Üα╕äα╕╕α╕íα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕Öα╕╡α╣ë' });
     }
 
     // Publish command to IoT Core
@@ -2204,7 +2270,7 @@ app.post('/api/simulator/generate', async (req: Request, res: Response) => {
       }
       sensor.timestamp = new Date().toISOString();
       
-      // ตรวจสอบ threshold สำหรับแต่ละ sensor
+      // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Ü threshold α╕¬α╕│α╕½α╕úα╕▒α╕Üα╣üα╕òα╣êα╕Ñα╕░ sensor
       const deviceId = sensor.sensorId.split('_')[0] || 'unknown';
       if (sensor.value !== undefined) {
         await checkThresholdAndCreateAlert(deviceId, sensor.type, sensor.value, userEmail);
@@ -2261,7 +2327,7 @@ import { thresholdService } from './services/threshold.service.js';
 import { sendAlertEmail } from './services/email.service.js';
 import { deviceRegistrationService } from './services/device-registration.service.js';
 
-// สร้าง Threshold ใหม่
+// α╕¬α╕úα╣ëα╕▓α╕ç Threshold α╣âα╕½α╕íα╣ê
 app.post('/api/thresholds', async (req: Request, res: Response) => {
   try {
     const threshold = await thresholdService.createThreshold(req.body);
@@ -2272,7 +2338,7 @@ app.post('/api/thresholds', async (req: Request, res: Response) => {
   }
 });
 
-// ดึง Thresholds ของ Device
+// α╕öα╕╢α╕ç Thresholds α╕éα╕¡α╕ç Device
 app.get('/api/thresholds/device/:deviceId', async (req: Request, res: Response) => {
   try {
     const deviceId = Array.isArray(req.params.deviceId) ? req.params.deviceId[0] : req.params.deviceId;
@@ -2284,7 +2350,7 @@ app.get('/api/thresholds/device/:deviceId', async (req: Request, res: Response) 
   }
 });
 
-// ดึง Threshold ตาม ID
+// α╕öα╕╢α╕ç Threshold α╕òα╕▓α╕í ID
 app.get('/api/thresholds/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2299,7 +2365,7 @@ app.get('/api/thresholds/:id', async (req: Request, res: Response) => {
   }
 });
 
-// อัปเดต Threshold
+// α╕¡α╕▒α╕¢α╣Çα╕öα╕ò Threshold
 app.put('/api/thresholds/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2311,7 +2377,7 @@ app.put('/api/thresholds/:id', async (req: Request, res: Response) => {
   }
 });
 
-// ลบ Threshold
+// α╕Ñα╕Ü Threshold
 app.delete('/api/thresholds/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2323,7 +2389,7 @@ app.delete('/api/thresholds/:id', async (req: Request, res: Response) => {
   }
 });
 
-// ดึง Notifications ของ Device
+// α╕öα╕╢α╕ç Notifications α╕éα╕¡α╕ç Device
 app.get('/api/alerts/device/:deviceId', async (req: Request, res: Response) => {
   try {
     const deviceId = Array.isArray(req.params.deviceId) ? req.params.deviceId[0] : req.params.deviceId;
@@ -2345,7 +2411,7 @@ app.get('/api/alerts/device/:deviceId', async (req: Request, res: Response) => {
   }
 });
 
-// ดึง Notifications ที่ยังไม่ได้อ่าน
+// α╕öα╕╢α╕ç Notifications α╕ùα╕╡α╣êα╕óα╕▒α╕çα╣äα╕íα╣êα╣äα╕öα╣ëα╕¡α╣êα╕▓α╕Ö
 app.get('/api/alerts/unread', async (req: Request, res: Response) => {
   try {
     const notifications = await thresholdService.getUnreadNotifications();
@@ -2356,7 +2422,7 @@ app.get('/api/alerts/unread', async (req: Request, res: Response) => {
   }
 });
 
-// ทำเครื่องหมายว่าอ่านแล้ว
+// α╕ùα╕│α╣Çα╕äα╕úα╕╖α╣êα╕¡α╕çα╕½α╕íα╕▓α╕óα╕ºα╣êα╕▓α╕¡α╣êα╕▓α╕Öα╣üα╕Ñα╣ëα╕º
 app.put('/api/alerts/:id/read', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2368,7 +2434,7 @@ app.put('/api/alerts/:id/read', async (req: Request, res: Response) => {
   }
 });
 
-// ลบ Notification
+// α╕Ñα╕Ü Notification
 app.delete('/api/alerts/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2380,7 +2446,7 @@ app.delete('/api/alerts/:id', async (req: Request, res: Response) => {
   }
 });
 
-// ทดสอบการสร้าง alert ด้วยตนเอง (test endpoint)
+// α╕ùα╕öα╕¬α╕¡α╕Üα╕üα╕▓α╕úα╕¬α╕úα╣ëα╕▓α╕ç alert α╕öα╣ëα╕ºα╕óα╕òα╕Öα╣Çα╕¡α╕ç (test endpoint)
 app.post('/api/alerts/test', async (req: Request, res: Response) => {
   try {
     const { deviceId, sensorType, value, message, level } = req.body;
@@ -2389,7 +2455,7 @@ app.post('/api/alerts/test', async (req: Request, res: Response) => {
       id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       deviceId: deviceId || 'TEST_DEVICE',
       sensorType: sensorType || 'temperature',
-      message: message || `🚨 Test Alert - ค่า ${value || 0} เกินขีดจำกัด`,
+      message: message || `≡ƒÜ¿ Test Alert - α╕äα╣êα╕▓ ${value || 0} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö`,
       level: level || 'critical',
       value: value || 0,
       time: new Date().toISOString(),
@@ -2408,7 +2474,7 @@ app.post('/api/alerts/test', async (req: Request, res: Response) => {
 
 // ==================== DEVICE REGISTRATION API ====================
 
-// ลงทะเบียนอุปกรณ์ใหม่
+// α╕Ñα╕çα╕ùα╕░α╣Çα╕Üα╕╡α╕óα╕Öα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╣âα╕½α╕íα╣ê
 app.post('/api/devices/register', async (req: Request, res: Response) => {
   try {
     const { macAddress, ipAddress, typeHint, firmwareVersion } = req.body;
@@ -2443,7 +2509,7 @@ app.post('/api/devices/register', async (req: Request, res: Response) => {
   }
 });
 
-// ดึงรายการอุปกรณ์ทั้งหมด
+// α╕öα╕╢α╕çα╕úα╕▓α╕óα╕üα╕▓α╕úα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕ùα╕▒α╣ëα╕çα╕½α╕íα╕ö
 app.get('/api/devices', async (req: Request, res: Response) => {
   try {
     const devices = await deviceRegistrationService.getAllDevices();
@@ -2460,7 +2526,7 @@ app.get('/api/devices', async (req: Request, res: Response) => {
   }
 });
 
-// ดึงอุปกรณ์จาก ID
+// α╕öα╕╢α╕çα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕êα╕▓α╕ü ID
 app.get('/api/devices/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2486,7 +2552,7 @@ app.get('/api/devices/:id', async (req: Request, res: Response) => {
   }
 });
 
-// อัปเดตชื่ออุปกรณ์
+// α╕¡α╕▒α╕¢α╣Çα╕öα╕òα╕èα╕╖α╣êα╕¡α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î
 app.put('/api/devices/:id/name', async (req: Request, res: Response) => {
   try {
     const { name } = req.body;
@@ -2517,7 +2583,7 @@ app.put('/api/devices/:id/name', async (req: Request, res: Response) => {
   }
 });
 
-// อัปเดตประเภทอุปกรณ์
+// α╕¡α╕▒α╕¢α╣Çα╕öα╕òα╕¢α╕úα╕░α╣Çα╕áα╕ùα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î
 app.put('/api/devices/:id/type', async (req: Request, res: Response) => {
   try {
     const { deviceType } = req.body;
@@ -2548,7 +2614,7 @@ app.put('/api/devices/:id/type', async (req: Request, res: Response) => {
   }
 });
 
-// อัปเดตสถานะอุปกรณ์
+// α╕¡α╕▒α╕¢α╣Çα╕öα╕òα╕¬α╕ûα╕▓α╕Öα╕░α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î
 app.put('/api/devices/:id/status', async (req: Request, res: Response) => {
   try {
     const { status } = req.body;
@@ -2579,7 +2645,7 @@ app.put('/api/devices/:id/status', async (req: Request, res: Response) => {
   }
 });
 
-// ลบอุปกรณ์
+// α╕Ñα╕Üα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î
 app.delete('/api/devices/:id', async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -2601,7 +2667,7 @@ app.delete('/api/devices/:id', async (req: Request, res: Response) => {
 
 // ==================== DynamoDB API ====================
 
-// GET: ข้อมูล Sensor ตาม deviceId
+// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ Sensor α╕òα╕▓α╕í deviceId
 app.get('/api/sensor/data', async (req: Request, res: Response) => {
   // Disable caching for real-time sensor data
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -2639,7 +2705,7 @@ app.get('/api/sensor/data', async (req: Request, res: Response) => {
   }
 });
 
-// GET: ข้อมูล Sensor ทั้งหมด
+// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ Sensor α╕ùα╕▒α╣ëα╕çα╕½α╕íα╕ö
 app.get('/api/sensor/all', async (req: Request, res: Response) => {
   try {
     const { limit } = req.query;
@@ -2667,7 +2733,7 @@ app.get('/api/sensor/all', async (req: Request, res: Response) => {
   }
 });
 
-// GET: ข้อมูล Gateway แบบสดจาก MQTT (memory)
+// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ Gateway α╣üα╕Üα╕Üα╕¬α╕öα╕êα╕▓α╕ü MQTT (memory)
 app.get('/api/gateway/live', (req: Request, res: Response) => {
   // Disable caching for real-time data
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -2693,7 +2759,7 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   });
 });
 
-// GET: ข้อมูล 5 Devices แยกกัน (สำหรับแดชบอร์ด)
+// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ 5 Devices α╣üα╕óα╕üα╕üα╕▒α╕Ö (α╕¬α╕│α╕½α╕úα╕▒α╕Üα╣üα╕öα╕èα╕Üα╕¡α╕úα╣îα╕ö)
 app.get('/api/gateway/devices', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -2702,11 +2768,11 @@ app.get('/api/gateway/devices', (req: Request, res: Response) => {
   try {
     // Define 5 devices (from seedSampleSensorData)
     const deviceConfigs = [
-      { deviceId: 'esp32-01', name: 'Node A', location: 'ห้องนั่งเล่น', mac: '1C:DB:D4:C6:77:00' },
-      { deviceId: 'esp32-02', name: 'Node B', location: 'ห้องนอน', mac: '1C:DB:D4:C6:77:01' },
-      { deviceId: 'esp32-03', name: 'Node C', location: 'ห้องครัว', mac: '1C:DB:D4:C6:77:02' },
-      { deviceId: 'esp32-04', name: 'Node D', location: 'สวน', mac: '1C:DB:D4:C6:77:03' },
-      { deviceId: 'esp32-05', name: 'Node E', location: 'บ้านเก็บเครื่องมือ', mac: '1C:DB:D4:C6:77:04' },
+      { deviceId: 'esp32-01', name: 'Node A', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö', mac: '1C:DB:D4:C6:77:00' },
+      { deviceId: 'esp32-02', name: 'Node B', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕¡α╕Ö', mac: '1C:DB:D4:C6:77:01' },
+      { deviceId: 'esp32-03', name: 'Node C', location: 'α╕½α╣ëα╕¡α╕çα╕äα╕úα╕▒α╕º', mac: '1C:DB:D4:C6:77:02' },
+      { deviceId: 'esp32-04', name: 'Node D', location: 'α╕¬α╕ºα╕Ö', mac: '1C:DB:D4:C6:77:03' },
+      { deviceId: 'esp32-05', name: 'Node E', location: 'α╕Üα╣ëα╕▓α╕Öα╣Çα╕üα╣çα╕Üα╣Çα╕äα╕úα╕╖α╣êα╕¡α╕çα╕íα╕╖α╕¡', mac: '1C:DB:D4:C6:77:04' },
     ];
 
     const devicesData = deviceConfigs.map((config) => {
@@ -2965,10 +3031,10 @@ app.get('/api/dashboard/overview', (req: Request, res: Response) => {
         : 0,
       systemStatus: onlineDevices.length > 0 ? 'working' : 'offline',
       statusMessage: onlineDevices.length === deviceMap.size 
-        ? 'ทำงานปกติ' 
+        ? 'α╕ùα╕│α╕çα╕▓α╕Öα╕¢α╕üα╕òα╕┤' 
         : onlineDevices.length > 0 
-        ? `${onlineDevices.length}/${deviceMap.size} อุปกรณ์ออนไลน์` 
-        : 'ระบบออฟไลน์',
+        ? `${onlineDevices.length}/${deviceMap.size} α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕¡α╕¡α╕Öα╣äα╕Ñα╕Öα╣î` 
+        : 'α╕úα╕░α╕Üα╕Üα╕¡α╕¡α╕ƒα╣äα╕Ñα╕Öα╣î',
     };
     
     res.json({
@@ -2985,7 +3051,7 @@ app.get('/api/dashboard/overview', (req: Request, res: Response) => {
   }
 });
 
-// GET: Sensor Data ตามช่วงเวลา
+// GET: Sensor Data α╕òα╕▓α╕íα╕èα╣êα╕ºα╕çα╣Çα╕ºα╕Ñα╕▓
 app.get('/api/sensor/timerange', async (req: Request, res: Response) => {
   try {
     const { deviceId, startTime, endTime } = req.query;
@@ -3019,7 +3085,7 @@ app.get('/api/sensor/timerange', async (req: Request, res: Response) => {
   }
 });
 
-// GET: สถานะอุปกรณ์ตาม deviceId
+// GET: α╕¬α╕ûα╕▓α╕Öα╕░α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕òα╕▓α╕í deviceId
 app.get('/api/device/status/:deviceId', async (req: Request, res: Response) => {
   try {
     const deviceId = Array.isArray(req.params.deviceId) ? req.params.deviceId[0] : req.params.deviceId;
@@ -3046,7 +3112,7 @@ app.get('/api/device/status/:deviceId', async (req: Request, res: Response) => {
   }
 });
 
-// GET: สถานะอุปกรณ์ทั้งหมด
+// GET: α╕¬α╕ûα╕▓α╕Öα╕░α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕ùα╕▒α╣ëα╕çα╕½α╕íα╕ö
 app.get('/api/device/all', async (req: Request, res: Response) => {
   try {
     const devices = await deviceService.getAllDevices();
@@ -3066,7 +3132,7 @@ app.get('/api/device/all', async (req: Request, res: Response) => {
   }
 });
 
-// POST: อัปเดตสถานะอุปกรณ์
+// POST: α╕¡α╕▒α╕¢α╣Çα╕öα╕òα╕¬α╕ûα╕▓α╕Öα╕░α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î
 app.post('/api/device/update', async (req: Request, res: Response) => {
   try {
     const { deviceId, status, data } = req.body;
@@ -3099,7 +3165,7 @@ app.post('/api/device/update', async (req: Request, res: Response) => {
   }
 });
 
-// POST: สร้างอุปกรณ์ใหม่
+// POST: α╕¬α╕úα╣ëα╕▓α╕çα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╣âα╕½α╕íα╣ê
 app.post('/api/device/create', async (req: Request, res: Response) => {
   try {
     const { deviceId, name, type, location } = req.body;
@@ -3141,11 +3207,11 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     const { email, password, name } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'กรุณาระบุอีเมลและรหัสผ่าน' });
+      return res.status(400).json({ error: 'α╕üα╕úα╕╕α╕ôα╕▓α╕úα╕░α╕Üα╕╕α╕¡α╕╡α╣Çα╕íα╕Ñα╣üα╕Ñα╕░α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Ö' });
     }
 
     if (String(password).length < 6) {
-      return res.status(400).json({ error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' });
+      return res.status(400).json({ error: 'α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╕òα╣ëα╕¡α╕çα╕íα╕╡α╕¡α╕óα╣êα╕▓α╕çα╕Öα╣ëα╕¡α╕ó 6 α╕òα╕▒α╕ºα╕¡α╕▒α╕üα╕⌐α╕ú' });
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
@@ -3188,7 +3254,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
     }
 
     if (existingUser) {
-      return res.status(400).json({ error: 'อีเมลนี้ถูกใช้ลงทะเบียนแล้ว' });
+      return res.status(400).json({ error: 'α╕¡α╕╡α╣Çα╕íα╕Ñα╕Öα╕╡α╣ëα╕ûα╕╣α╕üα╣âα╕èα╣ëα╕Ñα╕çα╕ùα╕░α╣Çα╕Üα╕╡α╕óα╕Öα╣üα╕Ñα╣ëα╕º' });
     }
 
     // Hash password
@@ -3223,14 +3289,14 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
       await dynamoDb.send(new PutCommand(params));
     } catch (putError) {
       console.error('[Register] Failed to create user:', putError);
-      return res.status(500).json({ error: 'ไม่สามารถสร้างบัญชีผู้ใช้ได้ กรุณาลองใหม่อีกครั้ง' });
+      return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕¬α╕úα╣ëα╕▓α╕çα╕Üα╕▒α╕ìα╕èα╕╡α╕£α╕╣α╣ëα╣âα╕èα╣ëα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
     }
 
     // Send welcome email notification (non-blocking)
     try {
       sendWelcomeEmail({
         email: email.toLowerCase().trim(),
-        name: name || 'ผู้ใช้งานใหม่',
+        name: name || 'α╕£α╕╣α╣ëα╣âα╕èα╣ëα╕çα╕▓α╕Öα╣âα╕½α╕íα╣ê',
         userId
       }).then((emailSent) => {
         // Log notification to DynamoDB
@@ -3240,7 +3306,7 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
           email.toLowerCase().trim(),
           'welcome',
           emailSent ? 'sent' : 'failed',
-          emailSent ? 'ส่งอีเมลต้อนรับสำเร็จ' : 'ไม่สามารถส่งอีเมลได้'
+          emailSent ? 'α╕¬α╣êα╕çα╕¡α╕╡α╣Çα╕íα╕Ñα╕òα╣ëα╕¡α╕Öα╕úα╕▒α╕Üα╕¬α╕│α╣Çα╕úα╣çα╕ê' : 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕¬α╣êα╕çα╕¡α╕╡α╣Çα╕íα╕Ñα╣äα╕öα╣ë'
         );
       });
     } catch (emailError) {
@@ -3259,11 +3325,11 @@ app.post('/api/auth/register', async (req: Request, res: Response) => {
         role,
         createdAt: params.Item.createdAt
       },
-      message: 'ลงทะเบียนสำเร็จ! กรุณาตรวจสอบอีเมลของคุณ'
+      message: 'α╕Ñα╕çα╕ùα╕░α╣Çα╕Üα╕╡α╕óα╕Öα╕¬α╕│α╣Çα╕úα╣çα╕ê! α╕üα╕úα╕╕α╕ôα╕▓α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕¡α╕╡α╣Çα╕íα╕Ñα╕éα╕¡α╕çα╕äα╕╕α╕ô'
     });
   } catch (error) {
     console.error('Register error:', error);
-    res.status(500).json({ error: 'ลงทะเบียนไม่สำเร็จ' });
+    res.status(500).json({ error: 'α╕Ñα╕çα╕ùα╕░α╣Çα╕Üα╕╡α╕óα╕Öα╣äα╕íα╣êα╕¬α╕│α╣Çα╕úα╣çα╕ê' });
   }
 });
 
@@ -3272,7 +3338,7 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {
-      return res.status(400).json({ error: 'กรุณาระบุอีเมล' });
+      return res.status(400).json({ error: 'α╕üα╕úα╕╕α╕ôα╕▓α╕úα╕░α╕Üα╕╕α╕¡α╕╡α╣Çα╕íα╕Ñ' });
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
@@ -3294,12 +3360,12 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       }
     } catch (queryError) {
       console.error('[Forgot Password] Query via EmailIndex failed. Ensure GSI "EmailIndex" exists on email.', queryError);
-      return res.status(500).json({ error: 'ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง' });
+      return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕öα╕│α╣Çα╕Öα╕┤α╕Öα╕üα╕▓α╕úα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
     }
 
     // Respond success even if not found to avoid user enumeration
     if (!user) {
-      return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
+      return res.json({ success: true, message: 'α╕½α╕▓α╕üα╕¡α╕╡α╣Çα╕íα╕Ñα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç α╕úα╕░α╕Üα╕Üα╣äα╕öα╣ëα╕¬α╣êα╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣âα╕½α╣ëα╣üα╕Ñα╣ëα╕º' });
     }
 
     const resetToken = randomUUID();
@@ -3319,28 +3385,28 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       }));
     } catch (updateError) {
       console.error('[Forgot Password] Failed to store reset token:', updateError);
-      return res.status(500).json({ error: 'ไม่สามารถสร้างลิงก์รีเซ็ตรหัสผ่านได้' });
+      return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕¬α╕úα╣ëα╕▓α╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣äα╕öα╣ë' });
     }
 
     // Send reset email (non-blocking)
     console.log('[Forgot Password] Sending reset email to:', normalizedEmail);
     sendPasswordResetEmail({
       email: normalizedEmail,
-      name: user.name || 'ผู้ใช้งาน',
+      name: user.name || 'α╕£α╕╣α╣ëα╣âα╕èα╣ëα╕çα╕▓α╕Ö',
       userId: user.userId,
       token: resetToken,
     }).then((sent) => {
       if (sent) {
-        console.log('[Forgot Password] ✅ Reset email sent successfully');
+        console.log('[Forgot Password] Γ£à Reset email sent successfully');
       } else {
-        console.warn('[Forgot Password] ⚠️ Reset email send failed');
+        console.warn('[Forgot Password] ΓÜá∩╕Å Reset email send failed');
       }
-    }).catch((err) => console.error('[Forgot Password] ❌ Exception sending reset email:', err));
+    }).catch((err) => console.error('[Forgot Password] Γ¥î Exception sending reset email:', err));
 
-    return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
+    return res.json({ success: true, message: 'α╕½α╕▓α╕üα╕¡α╕╡α╣Çα╕íα╕Ñα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç α╕úα╕░α╕Üα╕Üα╣äα╕öα╣ëα╕¬α╣êα╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣âα╕½α╣ëα╣üα╕Ñα╣ëα╕º' });
   } catch (error) {
     console.error('Forgot password error:', error);
-    res.status(500).json({ error: 'ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง' });
+    res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕öα╕│α╣Çα╕Öα╕┤α╕Öα╕üα╕▓α╕úα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
   }
 });
 
@@ -3350,11 +3416,11 @@ app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
     const { token, userId, newPassword } = req.body;
 
     if (!token || !userId || !newPassword) {
-      return res.status(400).json({ error: 'ข้อมูลไม่ครบถ้วน' });
+      return res.status(400).json({ error: 'α╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣äα╕íα╣êα╕äα╕úα╕Üα╕ûα╣ëα╕ºα╕Ö' });
     }
 
     if (String(newPassword).length < 6) {
-      return res.status(400).json({ error: 'รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร' });
+      return res.status(400).json({ error: 'α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╕òα╣ëα╕¡α╕çα╕íα╕╡α╕¡α╕óα╣êα╕▓α╕çα╕Öα╣ëα╕¡α╕ó 6 α╕òα╕▒α╕ºα╕¡α╕▒α╕üα╕⌐α╕ú' });
     }
 
     const userResult = await dynamoDb.send(new GetCommand({
@@ -3363,22 +3429,22 @@ app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
     }));
 
     if (!userResult.Item) {
-      return res.status(400).json({ error: 'ลิงก์รีเซ็ตไม่ถูกต้องหรือหมดอายุ' });
+      return res.status(400).json({ error: 'α╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕çα╕½α╕úα╕╖α╕¡α╕½α╕íα╕öα╕¡α╕▓α╕óα╕╕' });
     }
 
     const user = userResult.Item as any;
 
     if (!user.resetTokenHash || !user.resetTokenExpiresAt) {
-      return res.status(400).json({ error: 'ลิงก์รีเซ็ตไม่ถูกต้องหรือหมดอายุ' });
+      return res.status(400).json({ error: 'α╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕çα╕½α╕úα╕╖α╕¡α╕½α╕íα╕öα╕¡α╕▓α╕óα╕╕' });
     }
 
     if (new Date(user.resetTokenExpiresAt).getTime() < Date.now()) {
-      return res.status(400).json({ error: 'ลิงก์รีเซ็ตหมดอายุแล้ว' });
+      return res.status(400).json({ error: 'α╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕½α╕íα╕öα╕¡α╕▓α╕óα╕╕α╣üα╕Ñα╣ëα╕º' });
     }
 
     const tokenValid = await verifyPassword(token, user.resetTokenHash);
     if (!tokenValid) {
-      return res.status(400).json({ error: 'ลิงก์รีเซ็ตไม่ถูกต้องหรือหมดอายุ' });
+      return res.status(400).json({ error: 'α╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕çα╕½α╕úα╕╖α╕¡α╕½α╕íα╕öα╕¡α╕▓α╕óα╕╕' });
     }
 
     const newPasswordHash = await hashPassword(newPassword);
@@ -3393,10 +3459,10 @@ app.post('/api/auth/reset-password', async (req: Request, res: Response) => {
       },
     }));
 
-    return res.json({ success: true, message: 'รีเซ็ตรหัสผ่านสำเร็จแล้ว กรุณาเข้าสู่ระบบใหม่' });
+    return res.json({ success: true, message: 'α╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╕¬α╕│α╣Çα╕úα╣çα╕êα╣üα╕Ñα╣ëα╕º α╕üα╕úα╕╕α╕ôα╕▓α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Üα╣âα╕½α╕íα╣ê' });
   } catch (error) {
     console.error('Reset password error:', error);
-    res.status(500).json({ error: 'ไม่สามารถรีเซ็ตรหัสผ่านได้ กรุณาลองใหม่อีกครั้ง' });
+    res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
   }
 });
 
@@ -3406,14 +3472,14 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({ error: 'กรุณาระบุอีเมลและรหัสผ่าน' });
+      return res.status(400).json({ error: 'α╕üα╕úα╕╕α╕ôα╕▓α╕úα╕░α╕Üα╕╕α╕¡α╕╡α╣Çα╕íα╕Ñα╣üα╕Ñα╕░α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Ö' });
     }
 
     const normalizedEmail = email.toLowerCase().trim();
     const rateKey = `${req.ip || 'unknown'}:${normalizedEmail}`;
     const attempt = incrementLoginAttempt(rateKey);
     if (attempt.blocked) {
-      return res.status(429).json({ error: 'พยายามเข้าสู่ระบบหลายครั้งเกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง' });
+      return res.status(429).json({ error: 'α╕₧α╕óα╕▓α╕óα╕▓α╕íα╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Üα╕½α╕Ñα╕▓α╕óα╕äα╕úα╕▒α╣ëα╕çα╣Çα╕üα╕┤α╕Öα╣äα╕¢ α╕üα╕úα╕╕α╕ôα╕▓α╕úα╕¡α╕¬α╕▒α╕üα╕äα╕úα╕╣α╣êα╣üα╕Ñα╣ëα╕ºα╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
     }
 
     // Find user by email - try QueryCommand first, fallback to ScanCommand
@@ -3432,9 +3498,9 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
       if (result.Items && result.Items.length > 0) {
         user = result.Items[0];
       }
-    } catch (queryError) {
+    } catch (queryError: any) {
       // EmailIndex might not exist, fallback to Scan
-      console.warn('[Login] QueryCommand failed, trying ScanCommand:', queryError);
+      console.warn('[Login] QueryCommand failed, trying ScanCommand');
       
       try {
         const scanParams = {
@@ -3449,19 +3515,25 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
         if (scanResult.Items && scanResult.Items.length > 0) {
           user = scanResult.Items[0];
         }
-      } catch (scanError) {
-        console.error('[Login] Both Query and Scan failed:', scanError);
+      } catch (scanError: any) {
+        // Both DynamoDB methods failed - check mock users
+        if (queryError.name === 'UnrecognizedClientException' || scanError.name === 'UnrecognizedClientException') {
+          console.log('[Login] DynamoDB unavailable, checking mock users');
+          user = mockUsers.get(normalizedEmail) || null;
+        } else {
+          console.error('[Login] Both Query and Scan failed:', scanError);
+        }
       }
     }
 
     if (!user) {
-      return res.status(401).json({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' });
+      return res.status(401).json({ error: 'α╕¡α╕╡α╣Çα╕íα╕Ñα╕½α╕úα╕╖α╕¡α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç' });
     }
 
     // Verify password
     const isValid = await verifyPassword(password, user.passwordHash);
     if (!isValid) {
-      return res.status(401).json({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' });
+      return res.status(401).json({ error: 'α╕¡α╕╡α╣Çα╕íα╕Ñα╕½α╕úα╕╖α╕¡α╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç' });
     }
 
     const role = user.role || 'user';
@@ -3472,34 +3544,52 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
     const refreshTokenHash = await hashPassword(refreshToken);
     const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS).toISOString();
 
-    try {
-      await dynamoDb.send(new UpdateCommand({
-        TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-        Key: { userId: user.userId },
-        UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
-        ExpressionAttributeValues: {
-          ':hash': refreshTokenHash,
-          ':exp': refreshTokenExpiresAt,
-          ':updatedAt': new Date().toISOString(),
-        },
-      }));
-    } catch (updateError) {
-      console.warn('[Login] Failed to update refresh token:', updateError);
-      // Don't fail the entire login, just warn
+    // Update refresh token in DynamoDB (skip for mock users)
+    const isMockUser = mockUsers.has(normalizedEmail);
+    if (!isMockUser) {
+      try {
+        await dynamoDb.send(new UpdateCommand({
+          TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+          Key: { userId: user.userId },
+          UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
+          ExpressionAttributeValues: {
+            ':hash': refreshTokenHash,
+            ':exp': refreshTokenExpiresAt,
+            ':updatedAt': new Date().toISOString(),
+          },
+        }));
+      } catch (updateError: any) {
+        if (updateError.name !== 'UnrecognizedClientException') {
+          console.warn('[Login] Failed to update refresh token:', updateError);
+        }
+        // Don't fail the entire login, just warn
+      }
+    } else {
+      // Update mock user in memory
+      const mockUser = mockUsers.get(normalizedEmail);
+      if (mockUser) {
+        mockUser.refreshTokenHash = refreshTokenHash;
+        mockUser.refreshTokenExpiresAt = refreshTokenExpiresAt;
+        mockUser.updatedAt = new Date().toISOString();
+      }
     }
 
-    // Log login notification
-    try {
-      logNotification(
-        dynamoDb,
-        user.userId,
-        normalizedEmail,
-        'login',
-        'sent',
-        `User logged in successfully at ${new Date().toLocaleString('th-TH')}`
-      );
-    } catch (logError) {
-      console.warn('[Login] Failed to log notification:', logError);
+    // Log login notification (skip for mock users)
+    if (!isMockUser) {
+      try {
+        logNotification(
+          dynamoDb,
+          user.userId,
+          normalizedEmail,
+          'login',
+          'sent',
+          `User logged in successfully at ${new Date().toLocaleString('th-TH')}`
+        );
+      } catch (logError: any) {
+        if (logError.name !== 'UnrecognizedClientException') {
+          console.warn('[Login] Failed to log notification:', logError);
+        }
+      }
     }
 
     setAuthCookies(res, accessToken, refreshToken);
@@ -3515,11 +3605,11 @@ app.post('/api/auth/login', async (req: Request, res: Response) => {
         role,
         createdAt: user.createdAt
       },
-      message: 'เข้าสู่ระบบสำเร็จ'
+      message: 'α╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Üα╕¬α╕│α╣Çα╕úα╣çα╕ê'
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ error: 'ไม่สามารถเข้าสู่ระบบได้ กรุณาลองใหม่อีกครั้ง' });
+    res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╣Çα╕éα╣ëα╕▓α╕¬α╕╣α╣êα╕úα╕░α╕Üα╕Üα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
   }
 });
 
@@ -3537,16 +3627,37 @@ app.post('/api/auth/refresh', async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Invalid refresh token' });
     }
 
-    const userResult = await dynamoDb.send(new GetCommand({
-      TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-      Key: { userId: decoded.userId },
-    }));
+    // Try to get user from DynamoDB first, fallback to mock users
+    let user: any = null;
+    let isMockUser = false;
+    
+    try {
+      const userResult = await dynamoDb.send(new GetCommand({
+        TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+        Key: { userId: decoded.userId },
+      }));
 
-    if (!userResult.Item) {
-      return res.status(404).json({ error: 'User not found' });
+      if (userResult.Item) {
+        user = userResult.Item;
+      }
+    } catch (dbError: any) {
+      if (dbError.name === 'UnrecognizedClientException') {
+        // Check mock users
+        for (const [email, mockUser] of mockUsers.entries()) {
+          if (mockUser.userId === decoded.userId) {
+            user = mockUser;
+            isMockUser = true;
+            break;
+          }
+        }
+      } else {
+        console.error('[Refresh] Failed to get user:', dbError);
+      }
     }
 
-    const user = userResult.Item as any;
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
     if (!user.refreshTokenHash || !user.refreshTokenExpiresAt) {
       return res.status(401).json({ error: 'Refresh token revoked' });
     }
@@ -3566,16 +3677,30 @@ app.post('/api/auth/refresh', async (req: Request, res: Response) => {
     const refreshTokenHash = await hashPassword(refreshToken);
     const refreshTokenExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS).toISOString();
 
-    await dynamoDb.send(new UpdateCommand({
-      TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
-      Key: { userId: user.userId },
-      UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
-      ExpressionAttributeValues: {
-        ':hash': refreshTokenHash,
-        ':exp': refreshTokenExpiresAt,
-        ':updatedAt': new Date().toISOString(),
-      },
-    }));
+    // Update refresh token (DynamoDB or mock users)
+    if (!isMockUser) {
+      try {
+        await dynamoDb.send(new UpdateCommand({
+          TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+          Key: { userId: user.userId },
+          UpdateExpression: 'SET refreshTokenHash = :hash, refreshTokenExpiresAt = :exp, updatedAt = :updatedAt',
+          ExpressionAttributeValues: {
+            ':hash': refreshTokenHash,
+            ':exp': refreshTokenExpiresAt,
+            ':updatedAt': new Date().toISOString(),
+          },
+        }));
+      } catch (updateError: any) {
+        if (updateError.name !== 'UnrecognizedClientException') {
+          console.error('[Refresh] Failed to update token:', updateError);
+        }
+      }
+    } else {
+      // Update mock user
+      user.refreshTokenHash = refreshTokenHash;
+      user.refreshTokenExpiresAt = refreshTokenExpiresAt;
+      user.updatedAt = new Date().toISOString();
+    }
 
     setAuthCookies(res, accessToken, refreshToken);
 
@@ -3654,23 +3779,23 @@ app.get('/api/auth/me', authenticate, async (req: AuthRequest, res: Response) =>
 });
 
 // ==================== Serve Frontend Static Files ====================
-// หมายเหตุ: Frontend รันบน Next.js dev server (port 3001)
-// Backend เสิร์ฟเฉพาะ API endpoints เท่านั้น
-// ไม่จำเป็นต้องเสิร์ฟ static files จาก backend
+// α╕½α╕íα╕▓α╕óα╣Çα╕½α╕òα╕╕: Frontend α╕úα╕▒α╕Öα╕Üα╕Ö Next.js dev server (port 3001)
+// Backend α╣Çα╕¬α╕┤α╕úα╣îα╕ƒα╣Çα╕ëα╕₧α╕▓α╕░ API endpoints α╣Çα╕ùα╣êα╕▓α╕Öα╕▒α╣ëα╕Ö
+// α╣äα╕íα╣êα╕êα╕│α╣Çα╕¢α╣çα╕Öα╕òα╣ëα╕¡α╕çα╣Çα╕¬α╕┤α╕úα╣îα╕ƒ static files α╕êα╕▓α╕ü backend
 
-// Catch-all route: ส่งกลับข้อมูลเซิร์ฟเวอร์สำหรับ non-API routes
+// Catch-all route: α╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Üα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╕┤α╕úα╣îα╕ƒα╣Çα╕ºα╕¡α╕úα╣îα╕¬α╕│α╕½α╕úα╕▒α╕Ü non-API routes
 app.get('*', (req: Request, res: Response) => {
   if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'ไม่พบ API endpoint นี้' });
+    return res.status(404).json({ error: 'α╣äα╕íα╣êα╕₧α╕Ü API endpoint α╕Öα╕╡α╣ë' });
   }
 
   const currentPort = req.socket.localPort || PORT;
   
-  // ส่งกลับ 200 พร้อมข้อมูลเซิร์ฟเวอร์สำหรับ non-API routes
+  // α╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Ü 200 α╕₧α╕úα╣ëα╕¡α╕íα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╕┤α╕úα╣îα╕ƒα╣Çα╕ºα╕¡α╕úα╣îα╕¬α╕│α╕½α╕úα╕▒α╕Ü non-API routes
   res.status(200).json({ 
     status: 'Backend API Server',
-    info: 'Frontend รันบน client dev server',
-    message: `Backend (port ${currentPort}) เสิร์ฟเฉพาะ API endpoints เท่านั้น`,
+    info: 'Frontend α╕úα╕▒α╕Öα╕Üα╕Ö client dev server',
+    message: `Backend (port ${currentPort}) α╣Çα╕¬α╕┤α╕úα╣îα╕ƒα╣Çα╕ëα╕₧α╕▓α╕░ API endpoints α╣Çα╕ùα╣êα╕▓α╕Öα╕▒α╣ëα╕Ö`,
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });
@@ -3678,7 +3803,7 @@ app.get('*', (req: Request, res: Response) => {
 
 // ==================== 404 Not Found Handler ====================
 app.use((req: Request, res: Response) => {
-  console.warn(`[404] ❌ Route not found: ${req.method} ${req.path}`);
+  console.warn(`[404] Γ¥î Route not found: ${req.method} ${req.path}`);
   res.status(404).json({
     success: false,
     error: 'Route not found',
@@ -3694,7 +3819,7 @@ app.use((req: Request, res: Response) => {
 
 // ==================== Global Error Handler ====================
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
-  console.error(`[ERROR] 🔥 ${req.method} ${req.path}`);
+  console.error(`[ERROR] ≡ƒöÑ ${req.method} ${req.path}`);
   console.error(`[ERROR] Message:`, err.message);
   console.error(`[ERROR] Stack:`, err.stack);
   
@@ -3712,11 +3837,11 @@ function seedSampleSensorData() {
   const now = Date.now();
   const oneHourMs = 60 * 60 * 1000;
   const devices = [
-    { mac: '1C:DB:D4:C6:77:00', name: 'Node A', location: 'ห้องนั่งเล่น' },
-    { mac: '1C:DB:D4:C6:77:01', name: 'Node B', location: 'ห้องนอน' },
-    { mac: '1C:DB:D4:C6:77:02', name: 'Node C', location: 'ห้องครัว' },
-    { mac: '1C:DB:D4:C6:77:03', name: 'Node D', location: 'สวน' },
-    { mac: '1C:DB:D4:C6:77:04', name: 'Node E', location: 'บ้านเก็บเครื่องมือ' },
+    { mac: '1C:DB:D4:C6:77:00', name: 'Node A', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö' },
+    { mac: '1C:DB:D4:C6:77:01', name: 'Node B', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕¡α╕Ö' },
+    { mac: '1C:DB:D4:C6:77:02', name: 'Node C', location: 'α╕½α╣ëα╕¡α╕çα╕äα╕úα╕▒α╕º' },
+    { mac: '1C:DB:D4:C6:77:03', name: 'Node D', location: 'α╕¬α╕ºα╕Ö' },
+    { mac: '1C:DB:D4:C6:77:04', name: 'Node E', location: 'α╕Üα╣ëα╕▓α╕Öα╣Çα╕üα╣çα╕Üα╣Çα╕äα╕úα╕╖α╣êα╕¡α╕çα╕íα╕╖α╕¡' },
   ];
 
   // Generate data points for each device
@@ -3769,17 +3894,17 @@ function seedSampleSensorData() {
     gatewayReadings.length = MAX_GATEWAY_READINGS;
   }
 
-  console.log(`[Seed] ✅ Initialized ${gatewayReadings.length} sample sensor readings`);
+  console.log(`[Seed] Γ£à Initialized ${gatewayReadings.length} sample sensor readings`);
 }
 
 // ==================== Start Server ====================
 function startServer(port: number, attemptsLeft = 5) {
   const srv = app.listen(port, '0.0.0.0' as any, () => {
-    console.log(`🚀 Backend API running on port ${port}`);
-    console.log(`📊 Health check: /health`);
-    console.log(`🔌 CORS enabled for frontend requests`);
-    console.log(`📡 DynamoDB API endpoints active`);
-    console.log(`📈 Real-time sensor data: /api/gateway/live`);
+    console.log(`≡ƒÜÇ Backend API running on port ${port}`);
+    console.log(`≡ƒôè Health check: /health`);
+    console.log(`≡ƒöî CORS enabled for frontend requests`);
+    console.log(`≡ƒôí DynamoDB API endpoints active`);
+    console.log(`≡ƒôê Real-time sensor data: /api/gateway/live`);
   });
 
   srv.on('error', (err: any) => {
