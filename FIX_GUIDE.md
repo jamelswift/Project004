@@ -63,13 +63,13 @@ DYNAMODB_NOTIFICATION_LOGS_TABLE=NotificationLogs
 DYNAMODB_USERS_TABLE=Users
 
 # Server
-PORT=5000
+PORT=3001
 NODE_ENV=development
 ```
 
 **Frontend (.env.local)**
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
 ### 3. Dependencies Check
@@ -154,7 +154,7 @@ sudo chmod -R 777 node_modules
                │
 ┌──────────────▼──────────────────────┐
 │       Backend (Express.js)          │
-│      http://localhost:5000          │
+│      http://localhost:3001          │
 │                                     │
 │  ├─ API Routes (/api/...)           │
 │  ├─ AWS Services                    │
@@ -231,10 +231,10 @@ npm run lint             # Check code quality
 ### Backend API
 ```bash
 # Test if backend is running
-curl http://localhost:5000/api/health
+curl http://localhost:3001/api/health
 
 # Get gateway live data
-curl http://localhost:5000/api/gateway/live
+curl http://localhost:3001/api/gateway/live
 ```
 
 ### Frontend

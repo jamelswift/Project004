@@ -51,7 +51,7 @@ GET /api/dynamodb/sensor/:deviceId?limit=20
 
 **ตัวอย่าง:**
 ```bash
-curl http://localhost:5000/api/dynamodb/sensor/ESP32_001?limit=20
+curl http://localhost:3001/api/dynamodb/sensor/ESP32_001?limit=20
 ```
 
 **Response:**
@@ -80,7 +80,7 @@ GET /api/dynamodb/device/:deviceId
 
 **ตัวอย่าง:**
 ```bash
-curl http://localhost:5000/api/dynamodb/device/ESP32_001
+curl http://localhost:3001/api/dynamodb/device/ESP32_001
 ```
 
 **Response:**
@@ -114,7 +114,7 @@ Content-Type: application/json
 
 **ตัวอย่าง:**
 ```bash
-curl -X POST http://localhost:5000/api/dynamodb/sensor \
+curl -X POST http://localhost:3001/api/dynamodb/sensor \
   -H "Content-Type: application/json" \
   -d '{"deviceId":"ESP32_001","temperature":26.3,"humidity":68.5}'
 ```
@@ -144,7 +144,7 @@ Content-Type: application/json
 
 **ตัวอย่าง:**
 ```bash
-curl -X PUT http://localhost:5000/api/dynamodb/device/ESP32_001 \
+curl -X PUT http://localhost:3001/api/dynamodb/device/ESP32_001 \
   -H "Content-Type: application/json" \
   -d '{"status":"online"}'
 ```
@@ -167,7 +167,7 @@ GET /api/dynamodb/devices
 
 **ตัวอย่าง:**
 ```bash
-curl http://localhost:5000/api/dynamodb/devices
+curl http://localhost:3001/api/dynamodb/devices
 ```
 
 **Response:**
@@ -204,7 +204,7 @@ function SensorDashboard() {
 
   useEffect(() => {
     // ดึงข้อมูล Sensor จาก Backend
-    fetch('http://localhost:5000/api/dynamodb/sensor/ESP32_001?limit=20')
+    fetch('http://localhost:3001/api/dynamodb/sensor/ESP32_001?limit=20')
       .then(res => res.json())
       .then(data => {
         if (data.success) {
@@ -274,11 +274,11 @@ cd backend
 npm start
 
 # ในอีก terminal ทดสอบ API
-curl http://localhost:5000/api/dynamodb/sensor/ESP32_001
+curl http://localhost:3001/api/dynamodb/sensor/ESP32_001
 ```
 
 ### 2. ดูผลใน Browser
-เปิด: `http://localhost:5000/api/dynamodb/devices`
+เปิด: `http://localhost:3001/api/dynamodb/devices`
 
 ### 3. ทดสอบ Frontend
 ```bash

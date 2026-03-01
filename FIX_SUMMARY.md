@@ -64,7 +64,7 @@ useEffect(() => {
 .\fix-all.ps1
 
 # 3. Check console output for URLs
-# Backend: http://localhost:5000
+# Backend: http://localhost:3001
 # Frontend: http://localhost:3000
 ```
 
@@ -96,7 +96,7 @@ node --version  # Should be v20+
 npm --version   # Should be v10+
 
 # 2. Test Backend
-curl http://localhost:5000/api/health  # Should return 200
+curl http://localhost:3001/api/health  # Should return 200
 
 # 3. Test Frontend
 # Visit http://localhost:3000
@@ -153,7 +153,7 @@ User Browser (React)
     ↓
 Next.js Frontend (Port 3000)
     ↓
-Express.js Backend (Port 5000)
+Express.js Backend (Port 3001)
     ↓
 AWS Services (DynamoDB, IoT Core, etc.)
     ↓

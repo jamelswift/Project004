@@ -120,13 +120,13 @@ npm start          # Run compiled code
 ### Testing
 ```bash
 # Test Sensor API
-curl http://localhost:5000/api/sensor/data?deviceId=ESP32_001
+curl http://localhost:3001/api/sensor/data?deviceId=ESP32_001
 
 # Test Device API
-curl http://localhost:5000/api/device/all
+curl http://localhost:3001/api/device/all
 
 # Health Check
-curl http://localhost:5000/health
+curl http://localhost:3001/health
 ```
 
 ## 🔐 AWS IAM Permissions

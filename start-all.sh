@@ -30,7 +30,7 @@ echo ""
 cd backend 2>/dev/null || { echo "❌ backend/ not found"; exit 1; }
 echo "📦 Backend: Installing/updating..."
 npm install --silent
-echo "🚀 Backend: Starting on http://localhost:5000"
+echo "🚀 Backend: Starting on http://localhost:3001"
 npm run dev &
 BACKEND_PID=$!
 cd .. || exit
@@ -50,7 +50,7 @@ echo ""
 echo "================================"
 echo "✅ Services Started!"
 echo "================================"
-echo "Backend:  http://localhost:5000"
+echo "Backend:  http://localhost:3001"
 echo "Frontend: http://localhost:3000"
 echo ""
 echo "Press Ctrl+C to stop all services"

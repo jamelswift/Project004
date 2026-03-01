@@ -6,7 +6,7 @@ Next.js frontend application for IoT Sensor Management system.
 
 - Node.js 18+
 - npm or pnpm
-- Backend API running (default: http://localhost:5000)
+- Backend API running (default: http://localhost:3001)
 
 ## 🚀 Quick Start
 
@@ -26,7 +26,7 @@ npm start
 
 Environment variables (`.env.local`):
 ```
-NEXT_PUBLIC_API_URL=http://localhost:5000
+NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
 For production (`.env.production`):
@@ -79,7 +79,7 @@ frontend/
 ## 🔌 API Integration
 
 All API calls point to backend:
-- Base URL: `http://localhost:5000` (dev) or `https://api.yourdomain.com` (prod)
+- Base URL: `http://localhost:3001` (dev) or `https://api.yourdomain.com` (prod)
 - Environment variable: `NEXT_PUBLIC_API_URL`
 
 ### Updated Components
@@ -100,7 +100,7 @@ npm run build
 ### Docker
 ```bash
 docker build -t iot-frontend .
-docker run -p 3000:3000 -e NEXT_PUBLIC_API_URL=http://backend:5000 iot-frontend
+docker run -p 3000:3000 -e NEXT_PUBLIC_API_URL=http://backend:3001 iot-frontend
 ```
 
 ### Static Export
@@ -121,7 +121,7 @@ npm run lint     # Run ESLint
 
 ## 🔐 Environment
 
-- **Development**: `.env.local` (API_URL = http://localhost:5000)
+- **Development**: `.env.local` (API_URL = http://localhost:3001)
 - **Production**: `.env.production` (API_URL = https://your-api.com)
 
 ## 📝 Notes

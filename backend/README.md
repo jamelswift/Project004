@@ -21,7 +21,7 @@ npm run dev
 npm start
 ```
 
-Server จะ run ที่ `http://localhost:5000`
+Server จะ run ที่ `http://localhost:3001`
 
 ## 📡 API Endpoints
 
@@ -70,7 +70,7 @@ Backend ได้เปิด CORS สำหรับ Frontend ในพื้�
 
 ดูไฟล์ `.env.example` สำหรับตัวแปรสิ่งแวดล้อมที่มี
 
-- `PORT` - พอร์ตของ Backend (default: 5000)
+- `PORT` - พอร์ตของ Backend (default: 3001)
 - `NODE_ENV` - Environment (development/production)
 - `WEATHER_API_KEY` - API Key สำหรับ OpenWeatherMap
 

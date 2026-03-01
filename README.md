@@ -15,7 +15,7 @@ This is a full-stack IoT sensor management system with:
 
 ```
 iot-sensor-management/
-├── 📂 backend/                 # Express.js API (port 5000)
+├── 📂 backend/                 # Express.js API (port 3001)
 │   ├── server.js
 │   ├── package.json
 │   └── README.md
@@ -69,24 +69,24 @@ cd frontend && npm run dev
 | Service | Port | URL | Start Command |
 |---------|------|-----|---------------|
 | Frontend | 3000 | http://localhost:3000 | `cd frontend && npm run dev` |
-| Backend | 5000 | http://localhost:5000 | `cd backend && npm start` |
+| Backend | 3001 | http://localhost:3001 | `cd backend && npm start` |
 
 ## 📡 API Base URL
 
-- **Development**: `http://localhost:5000`
+- **Development**: `http://localhost:3001`
 - **Production**: Update in `.env.production`
 
 ## 🧪 Quick API Test
 
 ```bash
 # Health Check
-curl http://localhost:5000/health
+curl http://localhost:3001/health
 
 # Get Devices
-curl http://localhost:5000/api/devices
+curl http://localhost:3001/api/devices
 
 # Get Sensors
-curl http://localhost:5000/api/sensors
+curl http://localhost:3001/api/sensors
 ```
 
 ## 📚 Documentation
@@ -150,15 +150,15 @@ docker-compose up --build
 ## 🐛 Troubleshooting
 
 **API not connecting?**
-- Check backend is running: `curl http://localhost:5000/health`
+- Check backend is running: `curl http://localhost:3001/health`
 - Check `.env.local` in frontend folder
 - Check DevTools Console for errors
 
 **Port already in use?**
 ```bash
 # Kill process on port
-# Windows: Get-NetTCPConnection -LocalPort 5000 | Stop-Process
-# macOS/Linux: lsof -i :5000 | awk '{print $2}' | xargs kill
+# Windows: Get-NetTCPConnection -LocalPort 3001 | Stop-Process
+# macOS/Linux: lsof -i :3001 | awk '{print $2}' | xargs kill
 ```
 
 See `SETUP.md` for more troubleshooting.
