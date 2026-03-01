@@ -360,7 +360,7 @@ async function initializeMqttClient() {
           const record = {
             sensorId,  // Add sensorId for DynamoDB SensorData table
             deviceId,
-            timestamp: new Date().toISOString(),  // α╣âα╕èα╣ë server timestamp α╣üα╕ùα╕Ö (Gateway timestamp α╣äα╕íα╣êα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç)
+            timestamp: new Date().toISOString(),  // Use server timestamp (Gateway timestamp format varies)
             mac: payload.mac_address || payload.mac || null,
             temperature: payload.temperature ?? payload.temp ?? null,
             humidity: payload.humidity ?? payload.hum ?? null,
@@ -491,7 +491,7 @@ async function initializeMqttClient() {
             // Create new sensor entry
             db.sensors.push({
               sensorId: payload.sensorId,
-              name: "α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╕äα╕ºα╕▓α╕íα╕èα╕╖α╣ëα╕Öα╣âα╕Öα╕öα╕┤α╕Ö",
+              name: "Soil Moisture Sensor",
               type: payload.type || "soil_moisture",
               value: payload.value,
               rawValue: payload.rawValue,
@@ -3793,16 +3793,16 @@ app.get('/api/auth/me', authenticate, async (req: AuthRequest, res: Response) =>
 // Catch-all route: α╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Üα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╕┤α╕úα╣îα╕ƒα╣Çα╕ºα╕¡α╕úα╣îα╕¬α╕│α╕½α╕úα╕▒α╕Ü non-API routes
 app.get('*', (req: Request, res: Response) => {
   if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'α╣äα╕íα╣êα╕₧α╕Ü API endpoint α╕Öα╕╡α╣ë' });
+    return res.status(404).json({ error: 'API endpoint not found' });
   }
 
   const currentPort = req.socket.localPort || PORT;
   
-  // α╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Ü 200 α╕₧α╕úα╣ëα╕¡α╕íα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╕┤α╕úα╣îα╕ƒα╣Çα╕ºα╕¡α╕úα╣îα╕¬α╕│α╕½α╕úα╕▒α╕Ü non-API routes
+  // Return 200 for all non-API routes to support frontend client-side routing
   res.status(200).json({ 
     status: 'Backend API Server',
-    info: 'Frontend α╕úα╕▒α╕Öα╕Üα╕Ö client dev server',
-    message: `Backend (port ${currentPort}) α╣Çα╕¬α╕┤α╕úα╣îα╕ƒα╣Çα╕ëα╕₧α╕▓α╕░ API endpoints α╣Çα╕ùα╣êα╕▓α╕Öα╕▒α╣ëα╕Ö`,
+    info: 'Serving API endpoints for IoT Sensor Management',
+    message: `Backend running on port ${currentPort}. Use /api/* endpoints for API access.`,
     version: '1.0.0',
     timestamp: new Date().toISOString()
   });
