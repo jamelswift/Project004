@@ -1,0 +1,58 @@
+# ============================================
+# Render Backend Environment Variables
+# Project004-backend2
+# Copy ทีละบรรทัดและเพิ่มใน Render Dashboard
+# ============================================
+
+# 1. Node Environment
+NODE_ENV=production
+
+# 2. CORS - Frontend URLs (มีแล้ว ✅)
+FRONTEND_ORIGIN=https://project004-frontend.onrender.com
+FRONTEND_URL=https://project004-frontend.onrender.com
+
+# 3. ⚠️ AWS Credentials (สำคัญมาก! ยังไม่มี!)
+AWS_ACCESS_KEY_ID=AKIA6LFZ2DZ3HNBZANQ4
+AWS_SECRET_ACCESS_KEY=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
+AWS_REGION=ap-southeast-1
+
+# 4. DynamoDB Table Names (ยังไม่มี!)
+DYNAMODB_SENSOR_DATA_TABLE=SensorData
+DYNAMODB_DEVICE_STATUS_TABLE=DeviceStatus
+DYNAMODB_NOTIFICATION_LOGS_TABLE=NotificationLogs
+DYNAMODB_USERS_TABLE=Users
+DYNAMODB_THRESHOLDS_TABLE=SensorThresholds
+DYNAMODB_NOTIFICATIONS_TABLE=SensorNotifications
+DYNAMODB_DEVICE_ACCESS_TABLE=DeviceAccess
+
+# 5. JWT Authentication (มีแล้ว ✅)
+# JWT_SECRET=... (ใช้ค่าที่มีอยู่แล้ว)
+# JWT_REFRESH_SECRET=... (ใช้ค่าที่มีอยู่แล้ว)
+
+# 6. Database URL (Prisma - dummy value)
+DATABASE_URL=file:./dev.db
+
+# 7. AWS IoT Core (Optional - ถ้าต้องการส่งคำสั่งควบคุม)
+AWS_IOT_ENDPOINT=a2zdea8txl0m71-ats.iot.ap-southeast-1.amazonaws.com
+AWS_IOT_REGION=ap-southeast-1
+AWS_IOT_THING_NAME=esp32-relay-01
+
+# 8. Email (Optional - สำหรับ reset password)
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=wipatsasicha0702@gmail.com
+EMAIL_PASS=yewaxmjzgxukqmny
+EMAIL_FROM=WSN IoT Platform <wipatsasicha0702@gmail.com>
+ADMIN_EMAIL=wipatsasicha0702@gmail.com
+
+# ============================================
+# ขั้นตอนการเพิ่มใน Render:
+# ============================================
+# 1. ไป Render Dashboard
+# 2. เลือก Project004-backend2
+# 3. คลิก Environment ทางซ้าย
+# 4. คลิก "+ Add Environment Variable"
+# 5. Copy ชื่อและค่าจากด้านบน (ทีละบรรทัด)
+# 6. คลิก "Save Changes"
+# 7. คลิก "Manual Deploy" → "Deploy latest commit"
+# ============================================
