@@ -378,6 +378,26 @@ async function initializeMqttClient() {
             gatewayReadings.length = MAX_GATEWAY_READINGS;
           }
 
+          // Forward sensor data to Render backend
+          try {
+            const renderBackendUrl = 'https://project004-backend2.onrender.com/api/gateway/live';
+            const response = await fetch(renderBackendUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(record),
+            });
+
+            if (response.ok) {
+              console.log('[MQTT] 🌐 [OK] Forwarded sensor data to Render backend');
+            } else {
+              console.warn(`[MQTT] ⚠️ [WARN] Render forward failed: ${response.status}`);
+            }
+          } catch (forwardError: any) {
+            console.warn('[MQTT] ⚠️ [WARN] Could not forward to Render:', forwardError.message);
+          }
+
           try {
             await sensorService.saveSensorData(record);
             console.log('[MQTT] ✅ [OK] Saved gateway sensor data to DynamoDB');
@@ -2740,7 +2760,45 @@ app.get('/api/sensor/all', async (req: Request, res: Response) => {
   }
 });
 
-// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ Gateway α╣üα╕Üα╕Üα╕¬α╕öα╕êα╕▓α╕ü MQTT (memory)
+// POST: Receive gateway sensor data (from local backend forward)
+app.post('/api/gateway/live', (req: Request, res: Response) => {
+  try {
+    const record = req.body;
+
+    if (!record || typeof record !== 'object') {
+      return res.status(400).json({ error: 'Invalid request body' });
+    }
+
+    // Add to gateway readings
+    gatewayReadings.unshift(record);
+    if (gatewayReadings.length > MAX_GATEWAY_READINGS) {
+      gatewayReadings.length = MAX_GATEWAY_READINGS;
+    }
+
+    console.log('[API] 📥 [REQ] POST /api/gateway/live | Received sensor data from local backend');
+
+    // Also save to DynamoDB in background (but don't wait for it)
+    if (record.sensorId) {
+      sensorService.saveSensorData(record).catch((error: any) => {
+        console.warn('[API] ⚠️ [WARN] DynamoDB save failed in POST handler:', error.message);
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Sensor data received',
+      deviceId: record.deviceId,
+    });
+  } catch (error: any) {
+    console.error('[API] ❌ [ERR] POST /api/gateway/live error:', error.message);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// GET: Retrieve Gateway sensor data from MQTT (memory)
 app.get('/api/gateway/live', (req: Request, res: Response) => {
   // Disable caching for real-time data
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -2766,7 +2824,7 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   });
 });
 
-// GET: α╕éα╣ëα╕¡α╕íα╕╣α╕Ñ 5 Devices α╣üα╕óα╕üα╕üα╕▒α╕Ö (α╕¬α╕│α╕½α╕úα╕▒α╕Üα╣üα╕öα╕èα╕Üα╕¡α╕úα╣îα╕ö)
+// GET: Retrieve 5 Devices with latest readings (includes seed data if cache is empty)
 app.get('/api/gateway/devices', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -2775,11 +2833,11 @@ app.get('/api/gateway/devices', (req: Request, res: Response) => {
   try {
     // Define 5 devices (from seedSampleSensorData)
     const deviceConfigs = [
-      { deviceId: 'esp32-01', name: 'Node A', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö', mac: '1C:DB:D4:C6:77:00' },
-      { deviceId: 'esp32-02', name: 'Node B', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕¡α╕Ö', mac: '1C:DB:D4:C6:77:01' },
-      { deviceId: 'esp32-03', name: 'Node C', location: 'α╕½α╣ëα╕¡α╕çα╕äα╕úα╕▒α╕º', mac: '1C:DB:D4:C6:77:02' },
-      { deviceId: 'esp32-04', name: 'Node D', location: 'α╕¬α╕ºα╕Ö', mac: '1C:DB:D4:C6:77:03' },
-      { deviceId: 'esp32-05', name: 'Node E', location: 'α╕Üα╣ëα╕▓α╕Öα╣Çα╕üα╣çα╕Üα╣Çα╕äα╕úα╕╖α╣êα╕¡α╕çα╕íα╕╖α╕¡', mac: '1C:DB:D4:C6:77:04' },
+      { deviceId: 'esp32-01', name: 'Node A', location: 'Living Room', mac: '1C:DB:D4:C6:77:00' },
+      { deviceId: 'esp32-02', name: 'Node B', location: 'Bedroom', mac: '1C:DB:D4:C6:77:01' },
+      { deviceId: 'esp32-03', name: 'Node C', location: 'Garden', mac: '1C:DB:D4:C6:77:02' },
+      { deviceId: 'esp32-04', name: 'Node D', location: 'Office', mac: '1C:DB:D4:C6:77:03' },
+      { deviceId: 'esp32-05', name: 'Node E', location: 'Balcony', mac: '1C:DB:D4:C6:77:04' },
     ];
 
     const devicesData = deviceConfigs.map((config) => {
@@ -3844,11 +3902,11 @@ function seedSampleSensorData() {
   const now = Date.now();
   const oneHourMs = 60 * 60 * 1000;
   const devices = [
-    { mac: '1C:DB:D4:C6:77:00', name: 'Node A', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕▒α╣êα╕çα╣Çα╕Ñα╣êα╕Ö' },
-    { mac: '1C:DB:D4:C6:77:01', name: 'Node B', location: 'α╕½α╣ëα╕¡α╕çα╕Öα╕¡α╕Ö' },
-    { mac: '1C:DB:D4:C6:77:02', name: 'Node C', location: 'α╕½α╣ëα╕¡α╕çα╕äα╕úα╕▒α╕º' },
-    { mac: '1C:DB:D4:C6:77:03', name: 'Node D', location: 'α╕¬α╕ºα╕Ö' },
-    { mac: '1C:DB:D4:C6:77:04', name: 'Node E', location: 'α╕Üα╣ëα╕▓α╕Öα╣Çα╕üα╣çα╕Üα╣Çα╕äα╕úα╕╖α╣êα╕¡α╕çα╕íα╕╖α╕¡' },
+    { mac: '1C:DB:D4:C6:77:00', name: 'Node A', location: 'Living Room' },
+    { mac: '1C:DB:D4:C6:77:01', name: 'Node B', location: 'Bedroom' },
+    { mac: '1C:DB:D4:C6:77:02', name: 'Node C', location: 'Garden' },
+    { mac: '1C:DB:D4:C6:77:03', name: 'Node D', location: 'Office' },
+    { mac: '1C:DB:D4:C6:77:04', name: 'Node E', location: 'Balcony' },
   ];
 
   // Generate data points for each device
