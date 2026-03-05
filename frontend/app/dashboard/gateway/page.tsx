@@ -390,7 +390,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
       : "bg-red-500"
 
   const relayLabel =
-    node.relayState === 0 ? "เปิด" : node.relayState === 1 ? "ปิด" : "ไม่ทราบ"
+    node.relayState === 0 ? "ปิด" : node.relayState === 1 ? "เปิด" : "ไม่ทราบ"
 
   return (
     <Card className="rounded-2xl border shadow-sm transition-all">
