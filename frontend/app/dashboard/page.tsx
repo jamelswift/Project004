@@ -45,6 +45,16 @@ interface GatewayNode {
   battery: number
 }
 
+interface GatewayStatus {
+  wifiStatus: string
+  wifiQuality: string
+  rssi: number
+  activeNodes: number
+  totalNodes: number
+  uptime: string
+  lastUpdate: string
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
 export default function DashboardPage() {
@@ -55,6 +65,16 @@ export default function DashboardPage() {
     soil: 52,
     activeNodes: 4,
     totalNodes: 5,
+  })
+
+  const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus>({
+    wifiStatus: "Disconnected",
+    wifiQuality: "Unknown",
+    rssi: -99,
+    activeNodes: 0,
+    totalNodes: 5,
+    uptime: "0h 0m 0s",
+    lastUpdate: new Date().toISOString(),
   })
 
   const [gatewayData, setGatewayData] = useState<GatewayNode[]>([
@@ -141,37 +161,78 @@ export default function DashboardPage() {
     }
   }, [])
 
-  // ดึงข้อมูลจาก API
-  const fetchGatewayData = useCallback(async () => {
+  // ดึงข้อมูลจาก API gateway/devices (5 โหนด)
+  const fetchGatewayStatus = useCallback(async () => {
     try {
-      const response = await fetch(`${API_URL}/api/gateway/live?limit=20`)
+      const response = await fetch(`${API_URL}/api/gateway/status`, {
+        cache: "no-store",
+      })
       if (!response.ok) throw new Error(`API Error: ${response.status}`)
       
       const payload = await response.json()
+      console.log("[Dashboard] Gateway Status:", payload)
+      
+      if (payload?.gateway) {
+        setGatewayStatus({
+          wifiStatus: payload.gateway.wifiStatus || "Disconnected",
+          wifiQuality: payload.gateway.wifiQuality || "Unknown",
+          rssi: payload.gateway.rssi ?? -99,
+          activeNodes: payload.gateway.activeNodes ?? 0,
+          totalNodes: payload.gateway.totalNodes ?? 5,
+          uptime: payload.gateway.uptime || "0h 0m 0s",
+          lastUpdate: payload.gateway.lastUpdate || new Date().toISOString(),
+        })
+      }
+    } catch (error) {
+      console.error("[Dashboard] Failed to fetch gateway status:", error)
+    }
+  }, [])
+
+  const fetchGatewayData = useCallback(async () => {
+    try {
+      const response = await fetch(`${API_URL}/api/gateway/devices`, {
+        cache: "no-store",
+      })
+      if (!response.ok) throw new Error(`API Error: ${response.status}`)
+      
+      const payload = await response.json()
+      console.log("[Dashboard] API Response:", payload)
+      
       const readings: SensorReading[] = Array.isArray(payload?.data)
-        ? payload.data.map((item: any) => ({
-            deviceId: item.deviceId || item.mac || "Unknown",
-            mac: item.mac || null,
-            temperature: item.temperature ?? null,
-            humidity: item.humidity ?? null,
-            light: item.light ?? null,
-            soil: item.soil ?? null,
-            battery: item.battery ?? null,
-            rssi: item.rssi ?? null,
-            timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
-          }))
+        ? payload.data
+            .filter((item: any) => item.status === "online") // เฉพาะโหนดที่ online
+            .map((item: any) => ({
+              deviceId: item.deviceId || item.mac || "Unknown",
+              mac: item.mac || null,
+              temperature: item.temperature ?? null,
+              humidity: item.humidity ?? null,
+              light: item.light ?? null,
+              soil: item.soil ?? null,
+              battery: item.battery ?? null,
+              rssi: item.rssi ?? null,
+              timestamp: item.timestamp || new Date().toISOString(),
+            }))
         : []
 
+      console.log("[Dashboard] Filtered readings:", readings)
+      
       const averages = calculateAverages(readings)
       setStats(averages)
 
-      // สร้างข้อมูล gateway nodes จากข้อมูลจริง
-      const nodes: GatewayNode[] = readings.map((reading, index) => ({
-        id: index + 1,
-        name: `Node ${String.fromCharCode(65 + index)}`,
-        battery: reading.battery ? Math.round(reading.battery * 20) : Math.floor(Math.random() * 100),
-      }))
+      // สร้างข้อมูล gateway nodes จากข้อมูลจริง (ทั้ง 5 nodes)
+      const nodes: GatewayNode[] = (payload?.data || []).map((reading: any, index: number) => {
+        const batteryPercent = reading.battery
+          ? Math.min(100, Math.max(0, Math.round(((reading.battery - 3.6) / 0.6) * 100)))
+          : 0
+        
+        return {
+          id: index + 1,
+          name: reading.name || `Node ${String.fromCharCode(65 + index)}`,
+          battery: batteryPercent,
+        }
+      })
       
+      console.log("[Dashboard] Gateway nodes:", nodes)
       if (nodes.length > 0) {
         setGatewayData(nodes)
       }
@@ -182,12 +243,16 @@ export default function DashboardPage() {
 
   useEffect(() => {
     fetchGatewayData()
+    fetchGatewayStatus()
     
     // อัปเดตทุก 5 วินาที
-    const interval = setInterval(fetchGatewayData, 5000)
+    const interval = setInterval(() => {
+      fetchGatewayData()
+      fetchGatewayStatus()
+    }, 5000)
     
     return () => clearInterval(interval)
-  }, [fetchGatewayData])
+  }, [fetchGatewayData, fetchGatewayStatus])
 
   const uptime =
     stats.totalNodes > 0
@@ -312,17 +377,20 @@ export default function DashboardPage() {
                   สัญญาณ WiFi
                 </div>
                 <p className="text-lg font-semibold text-slate-900">
-                  N/A
+                  {gatewayStatus.wifiQuality}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  RSSI: {gatewayStatus.rssi} dBm
                 </p>
               </div>
 
               <div>
                 <div className="flex items-center gap-2 text-slate-500">
                   <CloudOff className="h-4 w-4" />
-                  คลาวด์
+                  เชื่อมต่อ
                 </div>
                 <p className="text-lg font-semibold text-slate-900">
-                  ไม่ได้เชื่อมต่อ
+                  {gatewayStatus.wifiStatus}
                 </p>
               </div>
 
@@ -332,7 +400,7 @@ export default function DashboardPage() {
                   เวลาทำงาน
                 </div>
                 <p className="text-lg font-semibold text-slate-900">
-                  {new Date().toLocaleTimeString('th-TH')}
+                  {gatewayStatus.uptime}
                 </p>
               </div>
 
@@ -343,13 +411,13 @@ export default function DashboardPage() {
           <div className="rounded-2xl bg-slate-50 p-6 space-y-4 border border-slate-200/70">
             <div className="flex justify-between items-end">
               <p className="text-4xl font-semibold text-slate-900">
-                {stats.activeNodes}
+                {gatewayStatus.activeNodes}
                 <span className="text-lg text-slate-400">
-                  {" "} / {stats.totalNodes} โหนด
+                  {" "} / {gatewayStatus.totalNodes} โหนด
                 </span>
               </p>
               <span className="text-sm text-slate-500">
-                {uptime}% ออนไลน์
+                {gatewayStatus.totalNodes > 0 ? Math.round((gatewayStatus.activeNodes / gatewayStatus.totalNodes) * 100) : 0}% ออนไลน์
               </span>
             </div>
 

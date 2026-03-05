@@ -180,6 +180,9 @@ int read_soil_moisture_sensor(void) // ฟังก์ชันอ่านค�
         voltage_mv = adc_raw * 3300 / 4095; // แปลงค่า ADC ดิบเป็นแรงดัน
     }
 
+    // DEBUG: พิมพ์ค่า ADC และ voltage สำหรับ troubleshooting
+    ESP_LOGI("SENSOR", "Soil Moisture - RAW: %d, Voltage: %d mV", adc_raw, voltage_mv);
+
     if (voltage_mv >= SOIL_MOISTURE_DRY_MV) // ถ้าแรงดันมากกว่าหรือเท่ากับค่าแห้ง
     {
         return 0; // แห้งมาก (0%)

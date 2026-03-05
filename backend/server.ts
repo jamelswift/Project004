@@ -81,6 +81,7 @@ interface APIResponse<T> {
 
 const app: Express = express();
 const PORT = parseInt(process.env.PORT || '3001', 10);
+const serverStartTime = Date.now(); // Track server startup time for uptime calculation
 
 const defaultFrontendOrigins = 'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,https://project004-frontend.onrender.com';
 const allowedOrigins = Array.from(new Set([
@@ -3023,6 +3024,93 @@ app.get('/api/gateway/devices', (req: Request, res: Response) => {
     res.status(500).json({
       success: false,
       error: 'Failed to fetch devices',
+      message: error.message,
+    });
+  }
+});
+
+// ==================== Gateway Status (WiFi, RSSI, Node Count) ====================
+app.get('/api/gateway/status', (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  
+  try {
+    const now = Date.now();
+    const onlineWindowMs = 15 * 1000;
+
+    // Get real readings (exclude seed data)
+    const realReadings = gatewayReadings
+      .filter((reading) => reading?.mac && reading?.source !== 'seed')
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+    // Count unique online nodes
+    const uniqueMacs = new Map<string, any>();
+    realReadings.forEach(reading => {
+      const mac = reading.mac;
+      if (mac && !uniqueMacs.has(mac)) {
+        uniqueMacs.set(mac, reading);
+      }
+    });
+
+    // Get latest reading for RSSI and WiFi info
+    const latestReading = realReadings[0];
+    const lastRssi = latestReading?.rssi ?? -50;
+    
+    // Count online nodes
+    let onlineCount = 0;
+    uniqueMacs.forEach((reading) => {
+      if (reading.timestamp && (now - new Date(reading.timestamp).getTime()) < onlineWindowMs) {
+        onlineCount++;
+      }
+    });
+
+    // Calculate WiFi quality based on RSSI
+    let wifiQuality = 'Unknown';
+    let wifiStatus = 'Disconnected';
+    
+    if (lastRssi > -50) {
+      wifiQuality = 'Excellent';
+      wifiStatus = 'Connected';
+    } else if (lastRssi > -60) {
+      wifiQuality = 'Good';
+      wifiStatus = 'Connected';
+    } else if (lastRssi > -70) {
+      wifiQuality = 'Fair';
+      wifiStatus = 'Connected';
+    } else if (lastRssi > -80) {
+      wifiQuality = 'Weak';
+      wifiStatus = 'Connected';
+    } else {
+      wifiQuality = 'Very Weak';
+      wifiStatus = 'Poor Connection';
+    }
+
+    // Uptime (from server start time)
+    const uptime = Math.floor((Date.now() - serverStartTime) / 1000); // seconds
+    const uptimeHours = Math.floor(uptime / 3600);
+    const uptimeMinutes = Math.floor((uptime % 3600) / 60);
+    const uptimeSeconds = uptime % 60;
+    const uptimeString = `${uptimeHours}h ${uptimeMinutes}m ${uptimeSeconds}s`;
+
+    console.log('[API] Gateway Status - Online: ' + onlineCount + '/' + uniqueMacs.size + ', RSSI: ' + lastRssi + ' dBm');
+
+    res.json({
+      success: true,
+      gateway: {
+        wifiStatus: wifiStatus,
+        wifiQuality: wifiQuality,
+        rssi: lastRssi,
+        activeNodes: onlineCount,
+        totalNodes: Math.max(5, uniqueMacs.size), // At least 5 slots
+        uptime: uptimeString,
+        uptimeSeconds: uptime,
+        lastUpdate: latestReading?.timestamp || new Date().toISOString(),
+      },
+    });
+  } catch (error: any) {
+    console.error('[API Error] getGatewayStatus:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch gateway status',
       message: error.message,
     });
   }
