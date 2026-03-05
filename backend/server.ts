@@ -32,6 +32,8 @@ import { IoTDataPlaneClient, PublishCommand } from '@aws-sdk/client-iot-data-pla
 import { publishToTopic, updateThingShadow } from './services/iot.service.js';
 import { DeviceAccessService, DeviceRole } from './services/device-access.service.js';
 import mqtt from 'mqtt';
+import { createServer, Server as HttpServer } from 'http';
+import { Server as SocketIOServer } from 'socket.io';
 
 // Type Definitions
 interface Device {
@@ -228,8 +230,38 @@ let iotClient: IoTDataPlaneClient | null = null;
 
 // ==================== MQTT Client Setup for Direct Device Publishing ====================
 let mqttClient: mqtt.MqttClient | null = null;
+let ioServer: SocketIOServer | null = null;
+const mqttFeedbackTopicFilters = (process.env.AWS_IOT_TOPIC_NODE_FEEDBACK || 'feedback,wsn/+/feedback')
+  .split(',')
+  .map((value) => value.trim())
+  .filter(Boolean);
 const fs = await import('fs');
 const path_module = await import('path');
+
+function mqttTopicMatches(filter: string, topic: string) {
+  const escaped = filter
+    .split('/')
+    .map((segment) => {
+      if (segment === '+') return '[^/]+';
+      if (segment === '#') return '.*';
+      return segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('/');
+
+  return new RegExp(`^${escaped}$`).test(topic);
+}
+
+function isNodeFeedbackTopic(topic: string) {
+  return mqttFeedbackTopicFilters.some((filter) => mqttTopicMatches(filter, topic));
+}
+
+function broadcastNodeFeedback(topic: string, payload: Record<string, any>) {
+  ioServer?.emit('node-feedback', {
+    topic,
+    payload,
+    receivedAt: new Date().toISOString(),
+  });
+}
 
 async function publishCommandToDevices(topic: string, message: Record<string, any>) {
   const payload = JSON.stringify(message);
@@ -306,12 +338,13 @@ async function initializeMqttClient() {
       const soilMoistureTopic = 'esp32-relay-01/soil-moisture';
       const sensorDataTopic = process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data';
       const sensorEventTopic = process.env.AWS_IOT_TOPIC_SENSOR_EVENT || 'esp32-relay-01/sensor/event';
+      const topicsToSubscribe = [statusTopic, heartbeatTopic, soilMoistureTopic, sensorDataTopic, sensorEventTopic, ...mqttFeedbackTopicFilters];
       
-      mqttClient!.subscribe([statusTopic, heartbeatTopic, soilMoistureTopic, sensorDataTopic, sensorEventTopic], { qos: 1 }, (err) => {
+      mqttClient!.subscribe(topicsToSubscribe, { qos: 1 }, (err) => {
         if (err) {
           console.error('[MQTT] ❌ [ERR] Subscribe error:', err);
         } else {
-          console.log(`[MQTT] 📡 ✅ [OK] Subscribed to: ${statusTopic}, ${heartbeatTopic}, ${soilMoistureTopic}, ${sensorDataTopic}, ${sensorEventTopic}`);
+          console.log(`[MQTT] 📡 ✅ [OK] Subscribed to: ${topicsToSubscribe.join(', ')}`);
         }
       });
     });
@@ -320,7 +353,18 @@ async function initializeMqttClient() {
       try {
         console.log(`[MQTT] 📨 [MSG] Message from ${topic}:`, message.toString());
         
-        const payload = JSON.parse(message.toString());
+        const rawMessage = message.toString();
+        let payload: Record<string, any>;
+
+        try {
+          payload = JSON.parse(rawMessage);
+        } catch {
+          payload = { raw: rawMessage };
+        }
+
+        if (isNodeFeedbackTopic(topic)) {
+          broadcastNodeFeedback(topic, payload);
+        }
         
         // Handle gateway sensor data
         const sensorDataTopics = (process.env.AWS_IOT_TOPIC_SENSOR_DATA || 'esp32-relay-01/sensor/data')
@@ -673,7 +717,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'device-id', 'Accept'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'device-id', 'Accept', 'Cache-Control'],
   exposedHeaders: ['Set-Cookie'],
   preflightContinue: false,
   optionsSuccessStatus: 204
@@ -922,6 +966,7 @@ const deviceSubscribers = new Set<Response>();
 
 function broadcastRelayState() {
   const payload = `data: ${JSON.stringify(relayState)}\n\n`;
+  ioServer?.emit('relay-state', relayState);
   for (const res of relaySubscribers) {
     try {
       if ((res as any).writableEnded) {
@@ -950,6 +995,11 @@ async function broadcastDeviceSnapshot(reason: string) {
     devices,
   });
   const payload = `event: devices\n` + `data: ${message}\n\n`;
+  ioServer?.emit('devices-snapshot', {
+    reason,
+    timestamp: new Date().toISOString(),
+    devices,
+  });
 
   for (const res of deviceSubscribers) {
     try {
@@ -1096,6 +1146,65 @@ app.post('/api/test/mqtt-publish', async (req: Request, res: Response) => {
   } catch (error: any) {
     console.error('[Test] Publish error:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Generic control endpoint for Sensor Nodes
+app.post('/api/control', async (req: Request, res: Response) => {
+  try {
+    const { mac, cmd, pin } = req.body || {};
+
+    if (!mac || typeof mac !== 'string') {
+      return res.status(400).json({ success: false, error: 'mac is required' });
+    }
+
+    if (![0, 1, 99].includes(Number(cmd))) {
+      return res.status(400).json({ success: false, error: 'cmd must be 0, 1, or 99' });
+    }
+
+    if (typeof pin !== 'number') {
+      return res.status(400).json({ success: false, error: 'pin must be a number' });
+    }
+
+    const controlTopics = (process.env.AWS_IOT_TOPIC_CONTROL || 'esp32-relay-01/sensor/control,control')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+
+    const commandPayload = {
+      mac,
+      cmd: Number(cmd),
+      pin,
+      val: Number(cmd) === 1 ? 1 : 0,
+      ts: Date.now(),
+    };
+
+    let delivered = false;
+    for (const topic of controlTopics) {
+      const published = await publishCommandToDevices(topic, commandPayload);
+      delivered = delivered || published;
+    }
+
+    if (!delivered || controlTopics.length === 0) {
+      return res.status(503).json({ success: false, error: 'MQTT publisher is not connected' });
+    }
+
+    ioServer?.emit('control-ack', {
+      topics: controlTopics,
+      payload: commandPayload,
+      status: 'published',
+      timestamp: new Date().toISOString(),
+    });
+
+    return res.json({
+      success: true,
+      message: 'Command published',
+      topics: controlTopics,
+      payload: commandPayload,
+    });
+  } catch (error: any) {
+    console.error('[Control API Error]:', error);
+    return res.status(500).json({ success: false, error: error.message || 'Failed to control node' });
   }
 });
 
@@ -2824,60 +2933,90 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   });
 });
 
-// GET: Retrieve 5 Devices with latest readings (includes seed data if cache is empty)
+// GET: Retrieve 5 Devices with latest real readings (exclude seed data)
 app.get('/api/gateway/devices', (req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   
   try {
-    // Define 5 devices (from seedSampleSensorData)
-    const deviceConfigs = [
-      { deviceId: 'esp32-01', name: 'Node A', location: 'Living Room', mac: '1C:DB:D4:C6:77:00' },
-      { deviceId: 'esp32-02', name: 'Node B', location: 'Bedroom', mac: '1C:DB:D4:C6:77:01' },
-      { deviceId: 'esp32-03', name: 'Node C', location: 'Garden', mac: '1C:DB:D4:C6:77:02' },
-      { deviceId: 'esp32-04', name: 'Node D', location: 'Office', mac: '1C:DB:D4:C6:77:03' },
-      { deviceId: 'esp32-05', name: 'Node E', location: 'Balcony', mac: '1C:DB:D4:C6:77:04' },
-    ];
+    const now = Date.now();
+    const onlineWindowMs = 15 * 1000; // sensor sends ~every 5s, keep window tight for true online state
 
-    const devicesData = deviceConfigs.map((config) => {
-      // Get latest readings for this device
-      const deviceReadings = gatewayReadings.filter(r => 
-        r.deviceId === config.deviceId || r.mac === config.mac
-      );
+    // Use only real MQTT readings (exclude seeded demo data)
+    const realReadings = gatewayReadings
+      .filter((reading) => reading?.mac && reading?.source !== 'seed')
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-      if (deviceReadings.length === 0) {
-        return {
-          ...config,
-          temperature: null,
-          humidity: null,
-          light: null,
-          soil: null,
-          battery: null,
-          rssi: null,
-          timestamp: null,
-          status: 'offline'
-        };
+    // Get unique MAC addresses from latest real readings
+    const uniqueMacs = new Map<string, any>();
+    
+    realReadings.forEach(reading => {
+      const mac = reading.mac;
+      if (mac && !uniqueMacs.has(mac)) {
+        uniqueMacs.set(mac, reading);
       }
-
-      const latest = deviceReadings[0];
-      return {
-        ...config,
-        temperature: latest.temperature,
-        humidity: latest.humidity,
-        light: latest.light,
-        soil: latest.soil,
-        battery: latest.battery,
-        rssi: latest.rssi,
-        timestamp: latest.timestamp,
-        status: latest.timestamp ? 'online' : 'offline'
-      };
     });
+
+    // Create device list from unique MACs found
+    const devicesData: any[] = [];
+    let nodeIndex = 1;
+
+    // Add devices from actual readings
+    uniqueMacs.forEach((latestReading, mac) => {
+      const deviceId = latestReading.deviceId || `esp32-${nodeIndex.toString().padStart(2, '0')}`;
+      const name = `โหนด ${nodeIndex}`;
+      
+      // Check if device is online (recent data only)
+      const isOnline = latestReading.timestamp && 
+        (now - new Date(latestReading.timestamp).getTime()) < onlineWindowMs;
+
+      devicesData.push({
+        deviceId,
+        name,
+        location: `Location ${nodeIndex}`,
+        mac,
+        temperature: isOnline ? (latestReading.temperature ?? null) : null,
+        humidity: isOnline ? (latestReading.humidity ?? null) : null,
+        light: isOnline ? (latestReading.light ?? null) : null,
+        soil: isOnline ? (latestReading.soil ?? null) : null,
+        battery: isOnline ? (latestReading.battery ?? null) : null,
+        rssi: isOnline ? (latestReading.rssi ?? null) : null,
+        timestamp: isOnline ? latestReading.timestamp : null,
+        status: isOnline ? 'online' : 'offline'
+      });
+      
+      nodeIndex++;
+    });
+
+    // Fill up to 5 nodes with offline placeholders if needed
+    while (devicesData.length < 5) {
+      devicesData.push({
+        deviceId: `esp32-${nodeIndex.toString().padStart(2, '0')}`,
+        name: `โหนด ${nodeIndex}`,
+        location: `Location ${nodeIndex}`,
+        mac: null,
+        temperature: null,
+        humidity: null,
+        light: null,
+        soil: null,
+        battery: null,
+        rssi: null,
+        timestamp: null,
+        status: 'offline'
+      });
+      nodeIndex++;
+    }
+
+    // Limit to 5 nodes only
+    const finalDevices = devicesData.slice(0, 5);
+
+    console.log(`[API] /api/gateway/devices - Returning ${finalDevices.length} devices (${devicesData.filter((d) => d.status === 'online').length} online)`);
 
     res.json({
       success: true,
-      count: devicesData.length,
-      data: devicesData,
+      count: finalDevices.length,
+      data: finalDevices,
     });
   } catch (error: any) {
     console.error('[API Error] getGatewayDevices:', error);
@@ -3943,7 +4082,7 @@ function seedSampleSensorData() {
         battery: Math.round(battery * 100) / 100,
         rssi: -40 - Math.random() * 50,
         wifiStrength: Math.round((battery / 4.2) * 100),
-        source: 'gateway',
+        source: 'seed',
         createdAt: timestamp.toISOString(),
       };
 
@@ -3964,12 +4103,36 @@ function seedSampleSensorData() {
 
 // ==================== Start Server ====================
 function startServer(port: number, attemptsLeft = 5) {
-  const srv = app.listen(port, '0.0.0.0' as any, () => {
+  const httpServer: HttpServer = createServer(app);
+
+  ioServer = new SocketIOServer(httpServer, {
+    cors: {
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        if (!isProduction) return callback(null, true);
+        if (allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(new Error('Not allowed by CORS'));
+      },
+      methods: ['GET', 'POST'],
+      credentials: true,
+    },
+  });
+
+  ioServer.on('connection', (socket) => {
+    console.log(`[Socket.io] Client connected: ${socket.id}`);
+    socket.emit('relay-state', relayState);
+    socket.on('disconnect', () => {
+      console.log(`[Socket.io] Client disconnected: ${socket.id}`);
+    });
+  });
+
+  const srv = httpServer.listen(port, '0.0.0.0' as any, () => {
     console.log(`[Server] 🚀 Backend API running on port ${port}`);
     console.log(`[Server] 💓 Health check: /health`);
     console.log(`[Server] 🔐 CORS enabled for frontend requests`);
     console.log(`[Server] 🗄️ DynamoDB API endpoints active`);
     console.log(`[Server] 📡 Real-time sensor data: /api/gateway/live`);
+    console.log(`[Server] 🔌 Socket.io realtime enabled`);
   });
 
   srv.on('error', (err: any) => {

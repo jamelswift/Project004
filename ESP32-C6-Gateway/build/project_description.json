@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "ESP32-C6-Gateway",
-    "project_version":    "90f6031-dirty",
+    "project_version":    "checkpoint-before-cloudflare-20260221-122827-12-g7cfadb1-dirty",
     "project_path":       "C:/io-t-sensor-management.test/ESP32-C6-Gateway",
     "idf_path":           "C:/Espressif/frameworks/esp-idf-v5.5.2-3",
     "build_dir":          "C:/io-t-sensor-management.test/ESP32-C6-Gateway/build",

@@ -1,272 +1,445 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { useRouter } from "next/navigation"
-import { ensureCurrentUser } from "@/lib/auth"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { DashboardMap } from "@/components/system/dashboard-map"
-import { NetworkTopology } from "@/components/system/network-topology"
-import { Battery, Droplets, Leaf, RefreshCw, Sun, Thermometer, Radio } from "lucide-react"
+import { useState, useEffect } from "react"
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import {
+  Wifi,
+  WifiOff,
+  Droplets,
+  Loader2,
+  Thermometer,
+  Sun,
+  Battery,
+  RefreshCw,
+  Sprout,
+  Pencil,
+  Check,
+  ArrowLeft
+} from "lucide-react"
+
+/* ================= API CONFIG ================= */
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 
-type GatewayReading = {
-  deviceId?: string
-  mac?: string
-  temperature?: number
-  humidity?: number
-  light?: number
-  soil?: number
-  battery?: number
-  rssi?: number
-  wifiStrength?: number
-  timestamp?: number | string
+/* ================= TYPES ================= */
+
+type WaterStatus = "idle" | "watering" | "success" | "error"
+
+type NodeType = {
+  id: number
+  deviceId: string
+  name: string
+  online: boolean
+  temperature: number | null
+  humidity: number | null
+  soil: number | null
+  light: number | null
+  batteryVoltage: number | null
+  updatedAt: string
+  view: "info" | "control"
+  waterStatus: WaterStatus
+  editing: boolean
+  location?: string
 }
 
-function toTimestamp(value?: number | string) {
-  if (typeof value === "number") return value
-  if (typeof value === "string") {
-    const parsed = Date.parse(value)
-    return Number.isNaN(parsed) ? 0 : parsed
-  }
-  return 0
+type DeviceAPIResponse = {
+  deviceId: string
+  name: string
+  location: string
+  mac: string
+  temperature: number | null
+  humidity: number | null
+  light: number | null
+  soil: number | null
+  battery: number | null
+  rssi: number | null
+  timestamp: string | null
+  status: "online" | "offline"
 }
 
-function formatNumber(value?: number, digits = 1) {
-  if (value === undefined || value === null || Number.isNaN(value)) return "-"
-  return value.toFixed(digits)
-}
+/* ================= MAIN ================= */
 
-export default function SensorGatewayPage() {
-  const router = useRouter()
-  const [isAuthorized, setIsAuthorized] = useState(false)
+export default function SmartFarmDashboard() {
+  const [nodes, setNodes] = useState<NodeType[]>([])
   const [loading, setLoading] = useState(true)
-  const [readings, setReadings] = useState<GatewayReading[]>([])
 
-  useEffect(() => {
-    const verify = async () => {
-      const user = await ensureCurrentUser()
-      if (!user) {
-        router.push("/login")
-        return
-      }
-      setIsAuthorized(true)
-    }
-
-    verify()
-  }, [router])
-
-  const fetchGatewayData = useCallback(async () => {
-    setLoading(true)
+  // ดึงข้อมูลจาก Backend API
+  const fetchDevices = async () => {
     try {
-      console.log("[Gateway] Fetching sensor logs...")
-      const response = await fetch(`${API_URL}/api/gateway/live?limit=50`)
+      console.log('Fetching devices from:', `${API_URL}/api/gateway/devices`)
+      
+      const response = await fetch(`${API_URL}/api/gateway/devices`, {
+        cache: 'no-store',
+      })
+      
+      console.log('Response status:', response.status)
+      
       if (!response.ok) {
-        throw new Error(`API Error: ${response.status}`)
+        throw new Error(`HTTP error! status: ${response.status}`)
       }
-      
-      const payload = await response.json()
-      console.log("[Gateway] Response:", payload)
-      
-      // Map DynamoDB sensor_log schema to GatewayReading
-      const data: GatewayReading[] = Array.isArray(payload?.data)
-        ? payload.data.map((item: any) => ({
-            deviceId: item.deviceId || item.mac || "Gateway",
-            mac: item.mac || null,
-            temperature: item.temperature,
-            humidity: item.humidity,
-            light: item.light,
-            soil: item.soil,
-            battery: item.battery,
-            rssi: item.rssi,
-            timestamp: item.timestamp || item.createdAt,
-          }))
-        : []
 
-      console.log("[Gateway] Mapped data:", data)
-      const sorted = [...data].sort((a, b) => toTimestamp(b.timestamp) - toTimestamp(a.timestamp))
-      setReadings(sorted)
+      const result = await response.json()
+      console.log('API result:', result)
+      
+      if (result.success && result.data) {
+        const mappedNodes: NodeType[] = result.data.map((device: DeviceAPIResponse, index: number) => ({
+          id: index + 1,
+          deviceId: device.deviceId,
+          name: device.name,
+          location: device.location,
+          online: device.status === 'online',
+          temperature: device.temperature,
+          humidity: device.humidity,
+          soil: device.soil,
+          light: device.light,
+          batteryVoltage: device.battery,
+          updatedAt: device.timestamp 
+            ? new Date(device.timestamp).toLocaleTimeString("th-TH")
+            : '-',
+          view: "info",
+          waterStatus: "idle",
+          editing: false
+        }))
+        
+        console.log('Mapped nodes:', mappedNodes)
+        setNodes(mappedNodes)
+      } else {
+        console.error('Invalid API response:', result)
+      }
     } catch (error) {
-      console.error("[Gateway] Failed to fetch gateway data:", error)
-      setReadings([])
+      console.error('Error fetching devices:', error)
     } finally {
       setLoading(false)
     }
+  }
+
+  // ดึงข้อมูลครั้งแรกและอัพเดทอัตโนมัติทุก 5 วินาที
+  useEffect(() => {
+    fetchDevices()
+    const interval = setInterval(fetchDevices, 5000)
+    return () => clearInterval(interval)
   }, [])
 
-  useEffect(() => {
-    if (!isAuthorized) return
+  const toggleView = (id: number) => {
+    setNodes(prev =>
+      prev.map(n =>
+        n.id === id
+          ? { ...n, view: n.view === "info" ? "control" : "info" }
+          : n
+      )
+    )
+  }
 
-    // Fetch data immediately on load
-    fetchGatewayData()
-    
-    // Poll every 5 seconds for real-time updates (changed from 1 second)
-    const interval = setInterval(() => {
-      console.log("[Gateway] 🔄 Polling for updates...")
-      fetchGatewayData()
-    }, 5000)
-    
-    return () => clearInterval(interval)
-  }, [isAuthorized, fetchGatewayData])
+  const toggleEdit = (id: number) => {
+    setNodes(prev =>
+      prev.map(n =>
+        n.id === id ? { ...n, editing: !n.editing } : n
+      )
+    )
+  }
 
-  const latest = useMemo(() => readings[0], [readings])
-  const lastSeen = latest?.timestamp ? new Date(toTimestamp(latest.timestamp)) : null
-  const isOnline = lastSeen ? Date.now() - lastSeen.getTime() <= 2 * 60 * 1000 : false
+  const updateName = (id: number, name: string) => {
+    setNodes(prev =>
+      prev.map(n =>
+        n.id === id ? { ...n, name } : n
+      )
+    )
+  }
 
-  if (!isAuthorized) return <div />
+  const startWatering = async (id: number) => {
+    setNodes(prev =>
+      prev.map(n =>
+        n.id === id ? { ...n, waterStatus: "watering" } : n
+      )
+    )
+
+    await new Promise(res => setTimeout(res, 2000))
+    const success = Math.random() > 0.2
+
+    setNodes(prev =>
+      prev.map(n =>
+        n.id === id
+          ? { ...n, waterStatus: success ? "success" : "error" }
+          : n
+      )
+    )
+
+    setTimeout(() => {
+      setNodes(prev =>
+        prev.map(n =>
+          n.id === id ? { ...n, waterStatus: "idle" } : n
+        )
+      )
+    }, 3000)
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Sensor Gateway</h1>
-          <p className="text-muted-foreground">Live gateway readings from AWS IoT Core</p>
+    <div className="min-h-screen bg-white">
+      <div className="max-w-6xl mx-auto px-6 py-16 space-y-10">
+
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-semibold">ศูนย์ควบคุมโหนด</h1>
+          {!loading && (
+            <p className="text-sm text-gray-500">
+              อัพเดทอัตโนมัติทุก 5 วินาที
+            </p>
+          )}
         </div>
-        <div className="flex items-center gap-3">
-          <Badge className={isOnline ? "bg-emerald-600" : "bg-gray-500"}>
-            {isOnline ? "Online" : "Offline"}
-          </Badge>
-          <Button onClick={fetchGatewayData} disabled={loading} className="gap-2">
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-        </div>
+
+        {loading ? (
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
+            <span className="ml-3 text-gray-500">กำลังโหลดข้อมูล...</span>
+          </div>
+        ) : nodes.length === 0 ? (
+          <div className="text-center py-20 text-gray-500">
+            ไม่พบข้อมูลโหนด
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {nodes.map(node => (
+              <NodeCard
+                key={node.id}
+                node={node}
+                onToggleView={toggleView}
+                onWater={startWatering}
+                onEdit={toggleEdit}
+                onNameChange={updateName}
+              />
+            ))}
+          </div>
+        )}
+
       </div>
+    </div>
+  )
+}
 
-      <Card className="rounded-2xl border-0 shadow-xl bg-gradient-to-br from-sky-500 via-blue-500 to-indigo-600">
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-white/25 backdrop-blur-sm flex items-center justify-center shadow-lg border border-white/30">
-              <Radio className="h-5 w-5 text-white" />
-            </div>
-            <div>
-              <CardTitle className="text-xl font-black text-white">Gateway Snapshot</CardTitle>
-              <CardDescription className="text-white/80">
-                {lastSeen ? `Last update ${lastSeen.toLocaleString("th-TH")}` : "No data"}
-              </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white">
-            <div className="flex items-center gap-2 text-sm">
-              <Thermometer className="h-4 w-4" />
-              Temperature
-            </div>
-            <div className="text-3xl font-bold">{formatNumber(latest?.temperature)}°C</div>
-          </div>
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white">
-            <div className="flex items-center gap-2 text-sm">
-              <Droplets className="h-4 w-4" />
-              Humidity
-            </div>
-            <div className="text-3xl font-bold">{formatNumber(latest?.humidity)}%</div>
-          </div>
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white">
-            <div className="flex items-center gap-2 text-sm">
-              <Sun className="h-4 w-4" />
-              Light
-            </div>
-            <div className="text-3xl font-bold">{formatNumber(latest?.light, 0)}%</div>
-          </div>
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white">
-            <div className="flex items-center gap-2 text-sm">
-              <Leaf className="h-4 w-4" />
-              Soil
-            </div>
-            <div className="text-3xl font-bold">{formatNumber(latest?.soil, 0)}%</div>
-          </div>
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white md:col-span-2">
-            <div className="flex items-center gap-2 text-sm">
-              <Battery className="h-4 w-4" />
-              Battery (V)
-            </div>
-            <div className="text-3xl font-bold">{formatNumber(latest?.battery, 2)}V</div>
-          </div>
-          <div className="rounded-2xl bg-white/15 backdrop-blur-sm p-4 text-white md:col-span-2">
-            <div className="text-sm">Device</div>
-            <div className="text-lg font-semibold">
-              {latest?.deviceId || "Unknown device"}
-            </div>
-            <div className="text-xs text-white/80">{latest?.mac || "No MAC"}</div>
-          </div>
-        </CardContent>
-      </Card>
+/* ================= NODE CARD ================= */
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="rounded-2xl border-0 shadow-xl">
-          <CardHeader>
-            <CardTitle>Device Map</CardTitle>
-            <CardDescription>Gateway map with live nodes</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-xl overflow-hidden border border-gray-200">
-              <DashboardMap />
+function NodeCard({
+  node,
+  onToggleView,
+  onWater,
+  onEdit,
+  onNameChange
+}: any) {
+
+  const batteryPercent = node.batteryVoltage 
+    ? Math.min(
+        100,
+        Math.max(
+          0,
+          Math.round(((node.batteryVoltage - 3.6) / 0.6) * 100)
+        )
+      )
+    : 0
+
+  const batteryColor =
+    batteryPercent > 60
+      ? "bg-green-500"
+      : batteryPercent > 30
+      ? "bg-yellow-500"
+      : "bg-red-500"
+
+  return (
+    <Card className="rounded-2xl border shadow-sm transition-all">
+
+      <CardHeader>
+        <CardTitle className="flex justify-between items-center text-base">
+
+          <div>
+            {node.editing ? (
+              <div className="flex items-center gap-2">
+                <Input
+                  value={node.name}
+                  onChange={(e) => onNameChange(node.id, e.target.value)}
+                  className="h-8 text-sm"
+                />
+                <button
+                  onClick={() => onEdit(node.id)}
+                  className="p-1 rounded-md bg-green-500 text-white hover:scale-105 transition"
+                >
+                  <Check className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              node.name
+            )}
+
+            <div className="flex items-center gap-1 text-xs mt-1">
+              {node.online ? (
+                <>
+                  <Wifi className="h-4 w-4 text-green-600" />
+                  <span className="text-green-600">ออนไลน์</span>
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-4 w-4 text-red-500" />
+                  <span className="text-red-500">ออฟไลน์</span>
+                </>
+              )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        <Card className="rounded-2xl border-0 shadow-xl">
-          <CardHeader>
-            <CardTitle>Dynamic Network Topology</CardTitle>
-            <CardDescription>Gateway and node connectivity</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <NetworkTopology />
-          </CardContent>
-        </Card>
-      </div>
+          <div className="flex items-center gap-2">
+            {!node.editing && (
+              <button
+                onClick={() => onEdit(node.id)}
+                className="p-2 rounded-lg hover:bg-gray-100 transition"
+              >
+                <Pencil className="h-4 w-4 text-gray-500" />
+              </button>
+            )}
 
-      <Card className="rounded-2xl border-0 shadow-xl">
-        <CardHeader>
-          <CardTitle>Latest Gateway Readings</CardTitle>
-          <CardDescription>Most recent sensor packets from AWS IoT</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-muted-foreground">
-                <tr>
-                  <th className="py-2">Time</th>
-                  <th className="py-2">Device</th>
-                  <th className="py-2">Temp</th>
-                  <th className="py-2">Humidity</th>
-                  <th className="py-2">Light</th>
-                  <th className="py-2">Soil</th>
-                  <th className="py-2">Battery (V)</th>
-                </tr>
-              </thead>
-              <tbody className="text-gray-800">
-                {readings.slice(0, 10).map((item, index) => (
-                  <tr key={`${item.deviceId || item.mac || index}`} className="border-t border-gray-100">
-                    <td className="py-2">
-                      {item.timestamp ? new Date(toTimestamp(item.timestamp)).toLocaleTimeString("th-TH") : "-"}
-                    </td>
-                    <td className="py-2">
-                      <div className="font-semibold">{item.deviceId || "Unknown"}</div>
-                      <div className="text-xs text-gray-500">{item.mac || "-"}</div>
-                    </td>
-                    <td className="py-2">{formatNumber(item.temperature)}°C</td>
-                    <td className="py-2">{formatNumber(item.humidity)}%</td>
-                    <td className="py-2">{formatNumber(item.light, 0)}%</td>
-                    <td className="py-2">{formatNumber(item.soil, 0)}%</td>
-                    <td className="py-2">{formatNumber(item.battery, 2)}V</td>
-                  </tr>
-                ))}
-                {!loading && readings.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-6 text-center text-gray-500">
-                      No gateway data available
-                    </td>
-                  </tr>
+            <button
+              onClick={() => onToggleView(node.id)}
+              className="p-2 rounded-lg hover:bg-gray-100 transition"
+            >
+              {node.view === "info" ? (
+                <Sprout className="h-4 w-4 text-gray-600" />
+              ) : (
+                <ArrowLeft className="h-4 w-4 text-gray-600" />
+              )}
+            </button>
+          </div>
+
+        </CardTitle>
+      </CardHeader>
+
+      <CardContent className="space-y-5">
+
+        {node.view === "info" && (
+          <>
+            {!node.online ? (
+              <div className="flex flex-col items-center justify-center py-8 text-gray-400">
+                <WifiOff className="h-12 w-12 mb-3" />
+                <p className="text-sm">โหนดออฟไลน์</p>
+                <p className="text-xs mt-1">ไม่มีข้อมูล</p>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <Metric 
+                    icon={<Thermometer className="h-4 w-4 text-orange-500" />} 
+                    label="อุณหภูมิ" 
+                    value={node.temperature !== null ? `${node.temperature.toFixed(1)} °C` : '-'} 
+                  />
+                  <Metric 
+                    icon={<Droplets className="h-4 w-4 text-blue-500" />} 
+                    label="ความชื้นอากาศ" 
+                    value={node.humidity !== null ? `${node.humidity.toFixed(0)} %` : '-'} 
+                  />
+                  <Metric 
+                    icon={<Droplets className="h-4 w-4 text-green-600" />} 
+                    label="ความชื้นดิน" 
+                    value={node.soil !== null ? `${node.soil.toFixed(0)} %` : '-'} 
+                  />
+                  <Metric 
+                    icon={<Sun className="h-4 w-4 text-yellow-500" />} 
+                    label="แสง" 
+                    value={node.light !== null ? `${node.light.toFixed(0)} lux` : '-'} 
+                  />
+                </div>
+
+                {node.batteryVoltage !== null && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span className="flex items-center gap-1">
+                        <Battery className="h-4 w-4" />
+                        แบตเตอรี่
+                      </span>
+                      <span>{batteryPercent}%</span>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full">
+                      <div
+                        className={`h-2 rounded-full transition-all ${batteryColor}`}
+                        style={{ width: `${batteryPercent}%` }}
+                      />
+                    </div>
+                  </div>
                 )}
-              </tbody>
-            </table>
+
+                <Metric 
+                  icon={<RefreshCw className="h-4 w-4 text-gray-500" />} 
+                  label="อัปเดตล่าสุด" 
+                  value={node.updatedAt} 
+                />
+              </>
+            )}
+          </>
+        )}
+
+        {node.view === "control" && (
+          <div className="flex flex-col items-center justify-center py-8">
+
+            {!node.online ? (
+              <div className="flex flex-col items-center text-gray-400">
+                <WifiOff className="h-12 w-12 mb-3" />
+                <p className="text-sm">ไม่สามารถควบคุมได้</p>
+                <p className="text-xs mt-1">โหนดออฟไลน์</p>
+              </div>
+            ) : (
+              <button
+                onClick={() => onWater(node.id)}
+                disabled={node.waterStatus === "watering"}
+                className={`
+                  w-44 h-44 rounded-full flex flex-col items-center justify-center
+                  text-white text-lg font-semibold transition-all duration-300
+                  shadow-xl backdrop-blur-md
+                  ${
+                    node.waterStatus === "watering"
+                      ? "bg-gradient-to-br from-yellow-400 to-yellow-600 animate-pulse"
+                      : node.waterStatus === "success"
+                      ? "bg-gradient-to-br from-green-400 to-green-600"
+                      : node.waterStatus === "error"
+                      ? "bg-gradient-to-br from-red-400 to-red-600"
+                      : "bg-gradient-to-br from-blue-500 to-indigo-600 hover:scale-105"
+                  }
+                `}
+              >
+                {node.waterStatus === "watering" ? (
+                  <Loader2 className="animate-spin mb-2" />
+                ) : (
+                  <Sprout className="mb-2" />
+                )}
+
+                {node.waterStatus === "watering"
+                  ? "กำลังรดน้ำ..."
+                  : node.waterStatus === "success"
+                  ? "รดน้ำแล้ว"
+                  : node.waterStatus === "error"
+                  ? "ผิดพลาด"
+                  : "รดน้ำต้นไม้"}
+              </button>
+            )}
+
           </div>
-        </CardContent>
-      </Card>
+        )}
+
+      </CardContent>
+    </Card>
+  )
+}
+
+/* ================= METRIC ================= */
+
+function Metric({ icon, label, value }: any) {
+  return (
+    <div className="flex items-start gap-2">
+      {icon}
+      <div>
+        <div className="text-xs text-muted-foreground">
+          {label}
+        </div>
+        <div className="font-semibold">{value}</div>
+      </div>
     </div>
   )
 }

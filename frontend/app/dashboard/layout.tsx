@@ -1,4 +1,3 @@
-import { Header } from "@/components/header"
 import { Sidebar } from "@/components/sidebar"
 import { ClientWrapper } from "./client-wrapper"
 
@@ -17,8 +16,7 @@ export default function DashboardLayout({
                     <div className="absolute top-1/2 left-1/3 w-80 h-80 bg-gradient-to-br from-cyan-200/20 to-blue-200/20 rounded-full blur-3xl"></div>
                 </div>
                 <Sidebar />
-                <div className="flex-1 flex flex-col md:ml-64 relative z-10">
-                    <Header />
+                <div className="flex-1 flex flex-col relative z-10 pt-16">
                     <main className="flex-1 overflow-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8 max-w-full">
                         <div className="max-w-[1400px] w-full mx-auto">
                             {children}
