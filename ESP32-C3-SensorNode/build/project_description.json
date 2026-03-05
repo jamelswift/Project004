@@ -1,7 +1,7 @@
 {
     "version":            "1.2",
     "project_name":       "ESP32-C3-SensorNode",
-    "project_version":    "0a341e5-dirty",
+    "project_version":    "checkpoint-before-cloudflare-20260221-122827-14-g321fbd7-dirty",
     "project_path":       "C:/io-t-sensor-management.test/ESP32-C3-SensorNode",
     "idf_path":           "C:/Espressif/frameworks/esp-idf-v5.5.2-3",
     "build_dir":          "C:/io-t-sensor-management.test/ESP32-C3-SensorNode/build",

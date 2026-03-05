@@ -96,12 +96,14 @@ export default function SmartFarmDashboard() {
       }
 
       const result = await response.json()
+      console.log("[Fetch] Raw API response:", result)
 
       if (result.success && Array.isArray(result.data)) {
+        console.log("[Fetch] Devices count:", result.data.length)
         setNodes((prev) => {
           const prevByKey = new Map(prev.map((n) => [n.mac || n.deviceId, n]))
 
-          return result.data.map((device: DeviceAPIResponse, index: number) => {
+          const mapped = result.data.map((device: DeviceAPIResponse, index: number) => {
             const key = device.mac || device.deviceId
             const old = prevByKey.get(key)
 
@@ -128,6 +130,9 @@ export default function SmartFarmDashboard() {
               statusMessage: old?.statusMessage || "",
             }
           })
+          
+          console.log("[Fetch] Mapped nodes:", mapped.map(n => ({ id: n.id, mac: n.mac, online: n.online, temp: n.temperature })))
+          return mapped
         })
       }
     } catch (error) {
