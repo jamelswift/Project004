@@ -38,7 +38,7 @@ export default function SettingsPage() {
                         <CardContent className="space-y-6">
                             <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
                                 <div className="space-y-0.5">
-                                    <Label className="text-base font-bold text-white">Theme</Label>
+                                    <Label className="text-base font-bold text-white">ธีม</Label>
                                     <p className="text-sm text-white/80 font-medium">
                                         ปรับเปลี่ยนธีมของแอปพลิเคชัน
                                     </p>

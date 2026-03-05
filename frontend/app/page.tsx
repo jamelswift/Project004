@@ -36,7 +36,7 @@ export default function HomePage() {
           </h1>
 
           <p className="text-lg lg:text-xl text-slate-600">
-            Cloud-Based Management Platform
+            แพลตฟอร์มจัดการบนคลาวด์
           </p>
 
           <p className="text-base lg:text-lg text-slate-700">

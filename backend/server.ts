@@ -232,7 +232,7 @@ let iotClient: IoTDataPlaneClient | null = null;
 // ==================== MQTT Client Setup for Direct Device Publishing ====================
 let mqttClient: mqtt.MqttClient | null = null;
 let ioServer: SocketIOServer | null = null;
-const mqttFeedbackTopicFilters = (process.env.AWS_IOT_TOPIC_NODE_FEEDBACK || 'feedback,wsn/+/feedback')
+const mqttFeedbackTopicFilters = (process.env.AWS_IOT_TOPIC_NODE_FEEDBACK || 'feedback,wsn/+/feedback,mac-ohmies/sensor/event')
   .split(',')
   .map((value) => value.trim())
   .filter(Boolean);

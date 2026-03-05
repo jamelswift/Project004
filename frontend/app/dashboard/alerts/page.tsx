@@ -74,7 +74,7 @@ export default function AlertsPage() {
           <div className="space-y-3">
             <div className="flex gap-2">
               <div className="flex-1">
-                <Label htmlFor="deviceSelect" className="block mb-2">Device</Label>
+                <Label htmlFor="deviceSelect" className="block mb-2">อุปกรณ์</Label>
                 <select
                   id="deviceSelect"
                   value={selectedDeviceId}
@@ -85,7 +85,7 @@ export default function AlertsPage() {
                   <option value="">-- เลือกอุปกรณ์ --</option>
                   {devices.map((device) => (
                     <option key={device.deviceId} value={device.deviceId}>
-                      {device.name} ({device.deviceId}) - {device.status === "online" ? "🟢 Online" : "🔴 Offline"}
+                      {device.name} ({device.deviceId}) - {device.status === "online" ? "🟢 ออนไลน์" : "🔴 ออฟไลน์"}
                     </option>
                   ))}
                 </select>

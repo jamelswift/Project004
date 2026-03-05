@@ -6,6 +6,7 @@
 #include "cJSON.h" // ใช้ cJSON แกะ JSON จะง่ายและชัวร์กว่า
 #include "esp_err.h"
 #include "esp_mac.h"
+#include "cloud_connector.h" // สำหรับส่ง feedback ไปยัง MQTT
 
 static const char *TAG = "ORDER_MGR";
 extern uint8_t s_gateway_mac[6];                                               // อ้างอิงตัวแปร MAC ของ Gateway จากไฟล์หลัก
@@ -42,6 +43,11 @@ void order_send_to_node(uint8_t *target_mac, int cmd_id, float value, int pin, u
     if (err == ESP_OK)
     {
         ESP_LOGI(TAG, "🚀 Sent Command %d to " MACSTR " (via Broadcast)", cmd_id, MAC2STR(target_mac));
+        
+        // ส่ง feedback ไปยัง MQTT ว่าได้รับคำสั่งและส่งต่อไปแล้ว
+        // state: 0 = OFF, 1 = ON, 99 = REBOOT, อื่นๆ = command ID
+        int state = (cmd_id == 0) ? 0 : (cmd_id == 1) ? 1 : cmd_id;
+        cloud_publish_event(target_mac, "command_received", pin, state);
     }
     else
     {

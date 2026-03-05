@@ -208,7 +208,7 @@ export default function DevicesPage() {
           <p className="text-gray-500 mt-1">จัดการและปรับแต่งอุปกรณ์ที่เชื่อมต่อ</p>
           <div className="flex items-center gap-2 mt-2">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <span className="text-sm text-gray-600">🔄 Auto-refreshing (ตรวจสอบอุปกรณ์ใหม่ทุก 5 วินาที)</span>
+            <span className="text-sm text-gray-600">🔄 อัปเดตอัตโนมัติ (ตรวจสอบอุปกรณ์ใหม่ทุก 5 วินาที)</span>
           </div>
         </div>
         <div className="flex gap-2">
@@ -244,7 +244,7 @@ export default function DevicesPage() {
                 <ul className="text-xs text-gray-500 mt-2 space-y-1">
                   <li>✓ เชื่อมต่อ WiFi สำเร็จ</li>
                   <li>✓ มี firmware ที่รองรับ auto-register</li>
-                  <li>✓ เข้าถึง Backend API (ポート 3001)</li>
+                  <li>✓ เข้าถึง Backend API (พอร์ต 3001)</li>
                 </ul>
               </div>
             </div>

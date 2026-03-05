@@ -38,7 +38,7 @@ export function Sidebar() {
                             zentro
                         </div>
                         <div className="text-xs text-zinc-500">
-                            A Centralized Cloud-Based IoT Platform
+                            แพลตฟอร์ม IoT ที่รวมศูนย์และใช้บนคลาวด์
                         </div>
                     </div>
                 </Link>

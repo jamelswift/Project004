@@ -78,11 +78,11 @@ export default function DashboardPage() {
   })
 
   const [gatewayData, setGatewayData] = useState<GatewayNode[]>([
-    { id: 1, name: "Node A", battery: 82 },
-    { id: 2, name: "Node B", battery: 67 },
-    { id: 3, name: "Node C", battery: 45 },
-    { id: 4, name: "Node D", battery: 23 },
-    { id: 5, name: "Node E", battery: 91 },
+    { id: 1, name: "โหนด A", battery: 82 },
+    { id: 2, name: "โหนด B", battery: 67 },
+    { id: 3, name: "โหนด C", battery: 45 },
+    { id: 4, name: "โหนด D", battery: 23 },
+    { id: 5, name: "โหนด E", battery: 91 },
   ])
 
   // คำนวณค่าเฉลี่ยจากโหนดทั้งหมด
@@ -380,7 +380,7 @@ export default function DashboardPage() {
                   {gatewayStatus.wifiQuality}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  RSSI: {gatewayStatus.rssi} dBm
+                  สัญญาณ RSSI: {gatewayStatus.rssi} dBm
                 </p>
               </div>
 

@@ -157,37 +157,42 @@ export default function SmartFarmDashboard() {
     socket.on("disconnect", () => setSocketConnected(false))
 
     socket.on("node-feedback", (event: NodeFeedbackEvent) => {
-      console.log("[Feedback] Received:", event)
+      console.log("[Feedback] Received full event:", JSON.stringify(event))
       const payload = event?.payload || {}
       const mac = payload.mac || payload.mac_address
       const pin = Number(payload.pin ?? RELAY_PIN)
       const stateRaw = payload.state
 
-      console.log("[Feedback] Parsed - MAC:", mac, "PIN:", pin, "State:", stateRaw)
+      console.log("[Feedback] Parsed - MAC:", mac, "PIN:", pin, "State:", stateRaw, "Type:", typeof stateRaw)
 
       if (!mac || Number.isNaN(pin)) {
-        console.warn("[Feedback] Invalid MAC or PIN")
+        console.warn("[Feedback] Invalid MAC or PIN - skipping")
         return
       }
 
+      // ตรวจสอบว่า state ตรงกับ node ไหน
+      console.log("[Feedback] Finding node with MAC:", mac)
+      
       let relayState: RelayState = null
-      if (stateRaw === 1 || stateRaw === "1" || stateRaw === true) relayState = 0
-      if (stateRaw === 0 || stateRaw === "0" || stateRaw === false) relayState = 1
+      // State: 1 = Relay เปิด (ON), 0 = Relay ปิด (OFF)
+      if (stateRaw === 1 || stateRaw === "1") relayState = 1
+      if (stateRaw === 0 || stateRaw === "0") relayState = 0
 
       setNodes((prev) =>
         prev.map((node) => {
           if (node.mac !== mac || node.relayPin !== pin) return node
+          console.log("[Feedback] Matched node:", node.mac, "Setting relayState to:", relayState)
           return {
             ...node,
             relayState,
-            waterStatus: relayState === null ? "idle" : "success",
+            waterStatus: "success",
             feedbackAt: new Date().toLocaleTimeString("en-GB"),
             statusMessage:
-              relayState === 0
-                ? `Relay GPIO ${pin}: ON`
-                : relayState === 1
-                ? `Relay GPIO ${pin}: OFF`
-                : "Feedback received",
+              relayState === 1
+                ? `ผ่านสัญญาณ GPIO ${pin}: เปิด`
+                : relayState === 0
+                ? `ผ่านสัญญาณ GPIO ${pin}: ปิด`
+                : `ผ่านสัญญาณ GPIO ${pin}: ไม่ทราบ`,
           }
         })
       )
@@ -223,7 +228,7 @@ export default function SmartFarmDashboard() {
       setNodes((prev) =>
         prev.map((n) =>
           n.id === id
-            ? { ...n, waterStatus: "error", statusMessage: "Node offline or MAC missing" }
+            ? { ...n, waterStatus: "error", statusMessage: "โหนดออฟไลน์หรือ MAC ขาด" }
             : n
         )
       )
@@ -236,7 +241,7 @@ export default function SmartFarmDashboard() {
           ? {
               ...n,
               waterStatus: "publishing",
-              statusMessage: cmd === 99 ? "Publishing reboot command..." : "Publishing relay command...",
+              statusMessage: cmd === 99 ? "กำลังส่งคำสั่งรีบูต..." : "กำลังส่งคำสั่งควบคุม...",
             }
           : n
       )
@@ -270,7 +275,7 @@ export default function SmartFarmDashboard() {
               ? {
                   ...n,
                   waterStatus: "success",
-                  statusMessage: "Reboot command sent. Node may go offline briefly.",
+                  statusMessage: "ส่งคำสั่งรีบูตแล้ว โหนดอาจออฟไลน์ชั่วขณะ",
                 }
               : n
           )
@@ -284,7 +289,7 @@ export default function SmartFarmDashboard() {
             ? {
                 ...n,
                 waterStatus: "waiting-feedback",
-                statusMessage: "Command published. Waiting for node feedback...",
+                statusMessage: "ส่งคำสั่งแล้ว รอปะจำหมายจากโหนด...",
               }
             : n
         )
@@ -294,14 +299,15 @@ export default function SmartFarmDashboard() {
         setNodes((prev) =>
           prev.map((n) => {
             if (n.id !== id || n.waterStatus !== "waiting-feedback") return n
+            console.warn("[Timeout] Node", id, "did not receive feedback after 10s")
             return {
               ...n,
               waterStatus: "error",
-              statusMessage: "Feedback timeout. Please retry.",
+              statusMessage: "หมดเวลาปะจำหมาย โปรดตรวจสอบว่าโหนดออนไลน์หรือไม่",
             }
           })
         )
-      }, 8000)
+      }, 10000) // 10 วินาที - เวลากำหนดรอ feedback จากโหนด
     } catch (error: any) {
       setNodes((prev) =>
         prev.map((n) =>
@@ -309,7 +315,7 @@ export default function SmartFarmDashboard() {
             ? {
                 ...n,
                 waterStatus: "error",
-                statusMessage: error?.message || "Control command failed",
+                statusMessage: error?.message || "การควบคุมล้มเหลว",
               }
             : n
         )
@@ -324,14 +330,14 @@ export default function SmartFarmDashboard() {
       <div className="max-w-6xl mx-auto px-6 py-16 space-y-10">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-2xl font-semibold">Node Control Center</h1>
+            <h1 className="text-2xl font-semibold">ศูนย์ควบคุมโหนด</h1>
             <p className="text-sm text-gray-500 mt-1">
-              Online {onlineCount}/{nodes.length || 5} nodes, refresh every 5s
+              ออนไลน์ {onlineCount}/{nodes.length || 5} โหนด, อัปเดตทุก 5 วินาที
             </p>
           </div>
           <div className="text-sm">
             <span className={socketConnected ? "text-green-600" : "text-red-500"}>
-              {socketConnected ? "Feedback: Connected" : "Feedback: Disconnected"}
+              {socketConnected ? "ปะจำหมาย: เชื่อมต่อแล้ว" : "ปะจำหมาย: ไม่เชื่อมต่อ"}
             </span>
           </div>
         </div>
@@ -339,10 +345,10 @@ export default function SmartFarmDashboard() {
         {loading ? (
           <div className="flex justify-center items-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-            <span className="ml-3 text-gray-500">Loading devices...</span>
+            <span className="ml-3 text-gray-500">กำลังโหลดอุปกรณ์...</span>
           </div>
         ) : nodes.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">No nodes found</div>
+          <div className="text-center py-20 text-gray-500">ไม่พบโหนด</div>
         ) : (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
             {nodes.map((node) => (
@@ -384,7 +390,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
       : "bg-red-500"
 
   const relayLabel =
-    node.relayState === 0 ? "ON" : node.relayState === 1 ? "OFF" : "UNKNOWN"
+    node.relayState === 0 ? "เปิด" : node.relayState === 1 ? "ปิด" : "ไม่ทราบ"
 
   return (
     <Card className="rounded-2xl border shadow-sm transition-all">
@@ -413,12 +419,12 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
               {node.online ? (
                 <>
                   <Wifi className="h-4 w-4 text-green-600" />
-                  <span className="text-green-600">Online</span>
+                  <span className="text-green-600">ออนไลน์</span>
                 </>
               ) : (
                 <>
                   <WifiOff className="h-4 w-4 text-red-500" />
-                  <span className="text-red-500">Offline</span>
+                  <span className="text-red-500">ออฟไลน์</span>
                 </>
               )}
             </div>
@@ -449,30 +455,30 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
             {!node.online ? (
               <div className="flex flex-col items-center justify-center py-8 text-gray-400">
                 <WifiOff className="h-12 w-12 mb-3" />
-                <p className="text-sm">Node offline</p>
-                <p className="text-xs mt-1">No live data</p>
+                <p className="text-sm">โหนดออฟไลน์</p>
+                <p className="text-xs mt-1">ไม่มีข้อมูลสด</p>
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <Metric
                     icon={<Thermometer className="h-4 w-4 text-orange-500" />}
-                    label="Temperature"
-                    value={node.temperature !== null ? `${node.temperature.toFixed(1)} C` : "-"}
+                    label="อุณหภูมิ"
+                    value={node.temperature !== null ? `${node.temperature.toFixed(1)} °C` : "-"}
                   />
                   <Metric
                     icon={<Droplets className="h-4 w-4 text-blue-500" />}
-                    label="Air Humidity"
+                    label="ความชื้นในอากาศ"
                     value={node.humidity !== null ? `${node.humidity.toFixed(0)} %` : "-"}
                   />
                   <Metric
                     icon={<Droplets className="h-4 w-4 text-green-600" />}
-                    label="Soil Moisture"
+                    label="ความชื้นในดิน"
                     value={node.soil !== null ? `${node.soil.toFixed(0)} %` : "-"}
                   />
                   <Metric
                     icon={<Sun className="h-4 w-4 text-yellow-500" />}
-                    label="Light"
+                    label="ความเข้มแสง"
                     value={node.light !== null ? `${node.light.toFixed(0)} lux` : "-"}
                   />
                 </div>
@@ -482,7 +488,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
                     <div className="flex justify-between text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Battery className="h-4 w-4" />
-                        Battery
+                        แบตเตอรี่
                       </span>
                       <span>{batteryPercent}%</span>
                     </div>
@@ -492,7 +498,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
                   </div>
                 )}
 
-                <Metric icon={<RefreshCw className="h-4 w-4 text-gray-500" />} label="Last Update" value={node.updatedAt} />
+                <Metric icon={<RefreshCw className="h-4 w-4 text-gray-500" />} label="อัปเดตล่าสุด" value={node.updatedAt} />
               </>
             )}
           </>
@@ -503,15 +509,15 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
             {!node.online ? (
               <div className="flex flex-col items-center text-gray-400 py-8">
                 <WifiOff className="h-12 w-12 mb-3" />
-                <p className="text-sm">Control unavailable</p>
-                <p className="text-xs mt-1">Node offline</p>
+                <p className="text-sm">ไม่สามารถควบคุมได้</p>
+                <p className="text-xs mt-1">โหนดออฟไลน์</p>
               </div>
             ) : (
               <>
                 <div className="text-sm border rounded-lg p-3 bg-gray-50 space-y-1">
-                  <div>Relay GPIO {node.relayPin}: <span className="font-semibold">{relayLabel}</span></div>
-                  <div className="text-xs text-gray-600">{node.statusMessage || "Ready to publish command"}</div>
-                  {node.feedbackAt && <div className="text-[11px] text-gray-500">Last feedback: {node.feedbackAt}</div>}
+                  <div>ผ่านสัญญาณ GPIO {node.relayPin}: <span className="font-semibold">{relayLabel}</span></div>
+                  <div className="text-xs text-gray-600">{node.statusMessage || "พร้อมที่จะส่งคำสั่ง"}</div>
+                  {node.feedbackAt && <div className="text-[11px] text-gray-500">ปะจำหมายล่าสุด: {node.feedbackAt}</div>}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
@@ -520,21 +526,21 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
                     disabled={node.waterStatus === "publishing" || node.waterStatus === "waiting-feedback"}
                     className="h-11 rounded-lg bg-emerald-600 text-white text-sm font-medium disabled:opacity-60"
                   >
-                    ON
+                    เปิด
                   </button>
                   <button
                     onClick={() => onControl(node.id, 0)}
                     disabled={node.waterStatus === "publishing" || node.waterStatus === "waiting-feedback"}
                     className="h-11 rounded-lg bg-slate-700 text-white text-sm font-medium disabled:opacity-60"
                   >
-                    OFF
+                    ปิด
                   </button>
                   <button
                     onClick={() => onControl(node.id, 99)}
                     disabled={node.waterStatus === "publishing" || node.waterStatus === "waiting-feedback"}
                     className="h-11 rounded-lg bg-amber-500 text-white text-sm font-medium disabled:opacity-60"
                   >
-                    REBOOT
+                    รีบูต
                   </button>
                 </div>
 
