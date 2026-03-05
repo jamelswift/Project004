@@ -208,4 +208,452 @@ entry 0x403cbf1a
 [0;32mI (273) app_init: ELF file SHA256:  c8a88a538...[0m
 [0;32mI (277) app_init: ESP-IDF:          v5.5.2[0m
 [0;32mI (281) efuse_init: Min chip rev:     v0.3[0m
-
+[0;32mI (285) efuse_init: Max chip rev:     v1.99 [0m
+[0;32mI (289) efuse_init: Chip rev:         v0.4[0m
+[0;32mI (293) heap_init: Initializing. RAM available for dynamic allocation:[0m
+[0;32mI (299) heap_init: At 3FC9D420 len 00022BE0 (138 KiB): RAM[0m
+[0;32mI (304) heap_init: At 3FCC0000 len 0001C710 (113 KiB): Retention RAM[0m
+[0;32mI (310) heap_init: At 3FCDC710 len 00002950 (10 KiB): Retention RAM[0m
+[0;32mI (316) heap_init: At 50000020 len 00001FC8 (7 KiB): RTCRAM[0m
+[0;32mI (323) spi_flash: detected chip: generic[0m
+[0;32mI (325) spi_flash: flash io: dio[0m
+[0;33mW (328) spi_flash: Detected size(4096k) larger than the size in the binary image header(2048k). Using the size in the binary image header.[0m
+[0;33mW (341) i2c: This driver is an old driver, please migrate your application code to adapt `driver/i2c_master.h`[0m
+[0;32mI (351) sleep_gpio: Configure to isolate all GPIO pins in sleep state[0m
+[0;32mI (357) sleep_gpio: Enable automatic switching of GPIO sleep configuration[0m
+[0;32mI (363) main_task: Started on CPU0[0m
+[0;32mI (363) main_task: Calling app_main()[0m
+[0;32mI (363) MESH_NETWORK: Initializing Wi-Fi in STA mode...[0m
+[0;32mI (373) pp: pp rom version: 9387209[0m
+[0;32mI (373) net80211: net80211 rom version: 9387209[0m
+[0;32mI (383) wifi:wifi driver task: 3fca5a90, prio:23, stack:6656, core=0[0m
+[0;32mI (383) wifi:wifi firmware version: ee91c8c[0m
+[0;32mI (383) wifi:wifi certification version: v7.0[0m
+[0;32mI (393) wifi:config NVS flash: enabled[0m
+[0;32mI (393) wifi:config nano formatting: disabled[0m
+[0;32mI (403) wifi:Init data frame dynamic rx buffer num: 32[0m
+[0;32mI (403) wifi:Init static rx mgmt buffer num: 5[0m
+[0;32mI (403) wifi:Init management short buffer num: 32[0m
+[0;32mI (413) wifi:Init dynamic tx buffer num: 32[0m
+[0;32mI (413) wifi:Init static tx FG buffer num: 2[0m
+[0;32mI (423) wifi:Init static rx buffer size: 1600[0m
+[0;32mI (423) wifi:Init static rx buffer num: 10[0m
+[0;32mI (423) wifi:Init dynamic rx buffer num: 32[0m
+[0;32mI (433) wifi_init: rx ba win: 6[0m
+[0;32mI (433) wifi_init: accept mbox: 6[0m
+[0;32mI (433) wifi_init: tcpip mbox: 32[0m
+[0;32mI (443) wifi_init: udp mbox: 6[0m
+[0;32mI (443) wifi_init: tcp mbox: 6[0m
+[0;32mI (443) wifi_init: tcp tx win: 5760[0m
+[0;32mI (453) wifi_init: tcp rx win: 5760[0m
+[0;32mI (453) wifi_init: tcp mss: 1440[0m
+[0;32mI (453) wifi_init: WiFi IRAM OP enabled[0m
+[0;32mI (463) wifi_init: WiFi RX IRAM OP enabled[0m
+[0;32mI (463) phy_init: phy_version 1232,d493f299,Aug 25 2025,19:01:20[0m
+[0;32mI (513) phy_init: Saving new calibration data due to checksum failure or outdated calibration data, mode(0)[0m
+[0;32mI (523) wifi:mode : sta (8c:d0:b2:a8:6f:99)[0m
+[0;32mI (523) wifi:enable tsf[0m
+[0;32mI (533) MESH_NETWORK: Wi-Fi started and locked to Channel 6[0m
+[0;32mI (533) MESH_NETWORK: --------------------------------[0m
+[0;32mI (533) MESH_NETWORK: 📍Sensor Node MAC: 8c:d0:b2:a8:6f:99[0m
+[0;32mI (533) MESH_NETWORK: --------------------------------[0m
+[0;32mI (543) DISPLAY: Initializing OLED...[0m
+[0;32mI (543) u8g2_hal: sda_io_num 8[0m
+[0;32mI (553) u8g2_hal: scl_io_num 9[0m
+[0;32mI (553) u8g2_hal: clk_speed 50000[0m
+[0;32mI (553) u8g2_hal: i2c_param_config 1[0m
+[0;32mI (553) u8g2_hal: i2c_driver_install 0[0m
+[0;32mI (3453) DISPLAY: Display Ready.[0m
+[0;32mI (3683) ACTUATOR: ✅ Actuator Initialized on Pin 4 and 5[0m
+[0;32mI (3683) AUTO_TIMER: ✅ Automation Timer Initialized[0m
+[0;32mI (3683) MESH_NETWORK: Actuator & Power Manager Initialized.[0m
+[0;32mI (3693) MESH_NETWORK: Initializing ESP-NOW...[0m
+[0;32mI (3693) ESPNOW: espnow [version: 2.0] init[0m
+[0;32mI (3703) MESH_NETWORK: 🔐 PMK Configured[0m
+[0;32mI (3703) MESH_NETWORK: Registering Send Callback...[0m
+[0;32mI (3703) MESH_NETWORK: Registering Receive Callback...[0m
+[0;32mI (3713) MESH_NETWORK: Adding Broadcast Peer...[0m
+[0;32mI (3713) SENSOR: Calibration Scheme: Curve Fitting (ESP32-C3)[0m
+[0;32mI (3723) SENSOR: ADC Calibration Initialized Successfully[0m
+[0;32mI (3723) SENSOR: --------------------------------[0m
+[0;32mI (3733) SENSOR: ✅ DHT22 Sensor Initialized on GPIO 2[0m
+[0;32mI (3733) SENSOR: ✅ LDR Sensor Initialized on GPIO 1[0m
+[0;32mI (3743) SENSOR: ✅ Soil Moisture Sensor Initialized on GPIO 0[0m
+[0;32mI (3743) SENSOR: ✅ Battery Voltage Sensor Initialized on GPIO 3[0m
+[0;32mI (3753) SENSOR: --------------------------------[0m
+[0;32mI (3763) MESH_NETWORK: ✅ Sensor Node ESP-NOW Ready.[0m
+[0;32mI (3763) main_task: Returned from app_main()[0m
+[0;33mW (3993) MESH_NETWORK: 🔍 Scanning for Network...[0m
+[0;32mI (4863) MESH_NETWORK: ------------------------------------------[0m
+[0;32mI (4863) MESH_NETWORK: ✅ Connected to Parent Node (Layer 0)[0m
+[0;32mI (4863) MESH_NETWORK:    ├─ 📶 RSSI: -22 dBm[0m
+[0;32mI (4873) MESH_NETWORK:    ├─ 🌐 Total Neighbors: 1[0m
+[0;32mI (4873) MESH_NETWORK: ------------------------------------------[0m
+[0;32mI (7033) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (7033) MESH_NETWORK:    ├─ 🌡️  Temperature : 34.10 °C[0m
+[0;32mI (7033) MESH_NETWORK:    ├─ ☁️  Humidity    : 65.20 %[0m
+[0;32mI (7043) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (7043) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (7053) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (7053) MESH_NETWORK: ✅ Data sent to Gateway: T:34.10°C H:65.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (7053) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (7063) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (7073) MESH_NETWORK:    ├─ 📶 RSSI: -22 dBm[0m
+[0;32mI (7083) MESH_NETWORK:    └─ 🔄 Total Sent: 1[0m
+[0;32mI (7083) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (12133) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (12133) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (12133) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.10 %[0m
+[0;32mI (12143) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (12143) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (12153) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (12153) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.10% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (12163) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (12173) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (12173) MESH_NETWORK:    ├─ 📶 RSSI: -22 dBm[0m
+[0;32mI (12183) MESH_NETWORK:    └─ 🔄 Total Sent: 2[0m
+[0;32mI (12183) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (17203) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (17203) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (17203) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.10 %[0m
+[0;32mI (17213) MESH_NETWORK:    ├─ ☀️  Light Level : 64 %[0m
+[0;32mI (17213) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (17223) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (17223) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.10% Light:64% Soil:100% Battery:100%[0m
+[0;32mI (17223) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (17243) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (17243) MESH_NETWORK:    ├─ 📶 RSSI: -22 dBm[0m
+[0;32mI (17253) MESH_NETWORK:    └─ 🔄 Total Sent: 3[0m
+[0;32mI (17253) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (22303) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (22303) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (22303) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.10 %[0m
+[0;32mI (22313) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (22313) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (22323) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (22323) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.10% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (22333) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (22343) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (22343) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (22353) MESH_NETWORK:    └─ 🔄 Total Sent: 4[0m
+[0;32mI (22353) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (27403) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (27403) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (27403) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.10 %[0m
+[0;32mI (27413) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (27413) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (27423) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (27423) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.10% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (27423) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (27443) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (27443) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (27453) MESH_NETWORK:    └─ 🔄 Total Sent: 5[0m
+[0;32mI (27453) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (32503) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (32503) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (32503) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.20 %[0m
+[0;32mI (32513) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (32513) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (32523) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (32523) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (32533) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (32543) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (32543) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (32553) MESH_NETWORK:    └─ 🔄 Total Sent: 6[0m
+[0;32mI (32553) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (37603) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (37603) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (37603) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.20 %[0m
+[0;32mI (37613) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (37613) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (37623) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (37623) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (37623) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (37643) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (37643) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (37653) MESH_NETWORK:    └─ 🔄 Total Sent: 7[0m
+[0;32mI (37653) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (42703) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (42703) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (42703) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.20 %[0m
+[0;32mI (42713) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (42713) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (42723) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (42723) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (42723) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (42743) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (42743) MESH_NETWORK:    ├─ 📶 RSSI: -25 dBm[0m
+[0;32mI (42753) MESH_NETWORK:    └─ 🔄 Total Sent: 8[0m
+[0;32mI (42753) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (47803) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (47803) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (47803) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.20 %[0m
+[0;32mI (47813) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (47813) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (47823) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (47823) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (47823) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (47843) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (47843) MESH_NETWORK:    ├─ 📶 RSSI: -25 dBm[0m
+[0;32mI (47853) MESH_NETWORK:    └─ 🔄 Total Sent: 9[0m
+[0;32mI (47853) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (52903) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (52903) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.50 °C[0m
+[0;32mI (52903) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.20 %[0m
+[0;32mI (52913) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (52913) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (52923) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (52923) MESH_NETWORK: ✅ Data sent to Gateway: T:32.50°C H:69.20% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (52923) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (52943) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (52943) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (52953) MESH_NETWORK:    └─ 🔄 Total Sent: 10[0m
+[0;32mI (52953) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (58003) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (58003) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (58003) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.30 %[0m
+[0;32mI (58013) MESH_NETWORK:    ├─ ☀️  Light Level : 60 %[0m
+[0;32mI (58013) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (58023) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (58023) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.30% Light:60% Soil:100% Battery:100%[0m
+[0;32mI (58023) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (58043) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (58043) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (58053) MESH_NETWORK:    └─ 🔄 Total Sent: 11[0m
+[0;32mI (58053) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (63103) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (63103) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (63103) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.30 %[0m
+[0;32mI (63113) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (63113) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (63123) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (63123) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.30% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (63123) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (63143) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (63143) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (63153) MESH_NETWORK:    └─ 🔄 Total Sent: 12[0m
+[0;32mI (63153) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (68203) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (68203) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (68203) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.40 %[0m
+[0;32mI (68213) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (68213) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (68223) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (68223) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.40% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (68223) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (68243) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (68243) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (68253) MESH_NETWORK:    └─ 🔄 Total Sent: 13[0m
+[0;32mI (68253) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (73303) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (73303) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (73303) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.50 %[0m
+[0;32mI (73313) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (73313) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (73323) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (73323) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.50% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (73323) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (73343) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (73343) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (73353) MESH_NETWORK:    └─ 🔄 Total Sent: 14[0m
+[0;32mI (73353) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (78403) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (78403) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (78403) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.40 %[0m
+[0;32mI (78413) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (78413) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (78423) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (78423) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.40% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (78423) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (78443) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (78443) MESH_NETWORK:    ├─ 📶 RSSI: -25 dBm[0m
+[0;32mI (78453) MESH_NETWORK:    └─ 🔄 Total Sent: 15[0m
+[0;32mI (78453) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (83503) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (83503) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (83503) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.40 %[0m
+[0;32mI (83513) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (83513) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (83523) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (83523) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.40% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (83523) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (83543) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (83543) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (83553) MESH_NETWORK:    └─ 🔄 Total Sent: 16[0m
+[0;32mI (83553) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (88603) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (88603) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (88603) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.50 %[0m
+[0;32mI (88613) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (88613) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (88623) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (88623) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.50% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (88623) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (88643) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (88643) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (88653) MESH_NETWORK:    └─ 🔄 Total Sent: 17[0m
+[0;32mI (88653) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (93703) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (93703) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (93703) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.50 %[0m
+[0;32mI (93713) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (93713) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (93723) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (93723) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.50% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (93723) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (93743) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (93743) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (93753) MESH_NETWORK:    └─ 🔄 Total Sent: 18[0m
+[0;32mI (93753) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (98803) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (98803) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (98803) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.40 %[0m
+[0;32mI (98813) MESH_NETWORK:    ├─ ☀️  Light Level : 64 %[0m
+[0;32mI (98813) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (98823) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (98823) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.40% Light:64% Soil:100% Battery:100%[0m
+[0;32mI (98823) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (98843) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (98843) MESH_NETWORK:    ├─ 📶 RSSI: -28 dBm[0m
+[0;32mI (98853) MESH_NETWORK:    └─ 🔄 Total Sent: 19[0m
+[0;32mI (98853) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (103903) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (103903) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (103903) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.50 %[0m
+[0;32mI (103913) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (103913) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (103923) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (103923) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.50% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (103923) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (103943) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (103943) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (103953) MESH_NETWORK:    └─ 🔄 Total Sent: 20[0m
+[0;32mI (103953) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (109003) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (109003) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (109003) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.50 %[0m
+[0;32mI (109013) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (109013) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (109023) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (109023) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.50% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (109023) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (109043) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (109043) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (109053) MESH_NETWORK:    └─ 🔄 Total Sent: 21[0m
+[0;32mI (109053) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (114103) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (114103) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (114103) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.60 %[0m
+[0;32mI (114113) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (114113) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (114123) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (114123) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.60% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (114123) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (114143) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (114143) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (114153) MESH_NETWORK:    └─ 🔄 Total Sent: 22[0m
+[0;32mI (114153) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (119203) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (119203) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (119203) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.60 %[0m
+[0;32mI (119213) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (119213) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (119223) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (119223) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.60% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (119233) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (119243) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (119243) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (119253) MESH_NETWORK:    └─ 🔄 Total Sent: 23[0m
+[0;32mI (119253) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (124303) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (124303) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (124303) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.60 %[0m
+[0;32mI (124313) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (124313) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (124323) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (124323) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.60% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (124323) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (124343) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (124343) MESH_NETWORK:    ├─ 📶 RSSI: -28 dBm[0m
+[0;32mI (124353) MESH_NETWORK:    └─ 🔄 Total Sent: 24[0m
+[0;32mI (124353) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (129403) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (129403) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.30 °C[0m
+[0;32mI (129403) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.80 %[0m
+[0;32mI (129413) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (129413) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (129423) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (129423) MESH_NETWORK: ✅ Data sent to Gateway: T:32.30°C H:69.80% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (129423) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (129443) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (129443) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (129453) MESH_NETWORK:    └─ 🔄 Total Sent: 25[0m
+[0;32mI (129453) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (134503) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (134503) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.40 °C[0m
+[0;32mI (134503) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.70 %[0m
+[0;32mI (134513) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (134513) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (134523) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (134523) MESH_NETWORK: ✅ Data sent to Gateway: T:32.40°C H:69.70% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (134523) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (134543) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (134543) MESH_NETWORK:    ├─ 📶 RSSI: -26 dBm[0m
+[0;32mI (134553) MESH_NETWORK:    └─ 🔄 Total Sent: 26[0m
+[0;32mI (134553) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (139373) MESH_NETWORK: 📥 Receive Command[0m
+[0;32mI (139373) MESH_NETWORK:    └─ Command ID: 0, Value: 0.00[0m
+[0;32mI (139373) AUTO_TIMER: 🚫 Timer Cancelled for Pin 5[0m
+[0;32mI (139373) ACTUATOR: ⚡ Actuator (Pin 5) Set to: OFF[0m
+[0;32mI (139573) MESH_NETWORK: 📥 Receive Command[0m
+[0;32mI (139573) MESH_NETWORK:    └─ Command ID: 0, Value: 0.00[0m
+[0;32mI (139573) AUTO_TIMER: 🚫 Timer Cancelled for Pin 5[0m
+[0;32mI (139573) ACTUATOR: ⚡ Actuator (Pin 5) Set to: OFF[0m
+[0;32mI (139603) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (139603) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.30 °C[0m
+[0;32mI (139603) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.70 %[0m
+[0;32mI (139613) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (139613) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (139623) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (139623) MESH_NETWORK: ✅ Data sent to Gateway: T:32.30°C H:69.70% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (139633) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (139643) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (139643) MESH_NETWORK:    ├─ 📶 RSSI: -28 dBm[0m
+[0;32mI (139653) MESH_NETWORK:    └─ 🔄 Total Sent: 27[0m
+[0;32mI (139653) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (144703) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (144703) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.30 °C[0m
+[0;32mI (144703) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.70 %[0m
+[0;32mI (144713) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (144713) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (144723) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (144723) MESH_NETWORK: ✅ Data sent to Gateway: T:32.30°C H:69.70% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (144733) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (144743) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (144743) MESH_NETWORK:    ├─ 📶 RSSI: -27 dBm[0m
+[0;32mI (144753) MESH_NETWORK:    └─ 🔄 Total Sent: 28[0m
+[0;32mI (144753) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (149803) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (149803) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.30 °C[0m
+[0;32mI (149803) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.80 %[0m
+[0;32mI (149813) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (149813) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (149823) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %[0m
+[0;32mI (149823) MESH_NETWORK: ✅ Data sent to Gateway: T:32.30°C H:69.80% Light:63% Soil:100% Battery:100%[0m
+[0;32mI (149833) MESH_NETWORK: 📤 Sent Sensor Data to Gateway[0m
+[0;32mI (149843) MESH_NETWORK:    ├─ 🔗 Via Parent: fc:01:2c:f5:fb:64[0m
+[0;32mI (149843) MESH_NETWORK:    ├─ 📶 RSSI: -25 dBm[0m
+[0;32mI (149853) MESH_NETWORK:    └─ 🔄 Total Sent: 29[0m
+[0;32mI (149853) MESH_NETWORK: ----------------------------------------[0m
+[0;32mI (150933) MESH_NETWORK: 📥 Receive Command[0m
+[0;32mI (150933) MESH_NETWORK:    └─ Command ID: 1, Value: 1.00[0m
+[0;32mI (150933) ACTUATOR: ⚡ Actuator (Pin 5) Set to: ON[0m
+[0;32mI (150963) MESH_NETWORK: 📥 Receive Command[0m
+[0;32mI (150963) MESH_NETWORK:    └─ Command ID: 1, Value: 1.00[0m
+[0;32mI (150963) ACTUATOR: ⚡ Actuator (Pin 5) Set to: ON[0m
+[0;32mI (154903) MESH_NETWORK: 📊 Sensor Data Read[0m
+[0;32mI (154903) MESH_NETWORK:    ├─ 🌡️  Temperature : 32.30 °C[0m
+[0;32mI (154903) MESH_NETWORK:    ├─ ☁️  Humidity    : 69.70 %[0m
+[0;32mI (154913) MESH_NETWORK:    ├─ ☀️  Light Level : 63 %[0m
+[0;32mI (154913) MESH_NETWORK:    ├─ 🌱 Soil Moisture: 100 %[0m
+[0;32mI (154923) MESH_NETWORK:    └─ 🔋 Battery Level: 100 %
