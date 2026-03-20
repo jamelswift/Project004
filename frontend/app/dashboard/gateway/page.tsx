@@ -531,7 +531,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
                   <button
                     onClick={() => onControl(node.id, 0)}
                     disabled={node.waterStatus === "publishing" || node.waterStatus === "waiting-feedback"}
-                    className="h-11 rounded-lg bg-slate-700 text-white text-sm font-medium disabled:opacity-60"
+                    className="h-11 rounded-lg bg-red-600 text-white text-sm font-medium disabled:opacity-60"
                   >
                     ปิด
                   </button>

@@ -333,6 +333,7 @@ export default function ThresholdSettings({ deviceId }: ThresholdSettingsProps) 
                       <Button
                         variant="outline"
                         size="sm"
+                        className={threshold.enabled ? "btn-action-off" : "btn-action-on"}
                         onClick={() =>
                           handleUpdate(threshold.id!, { enabled: !threshold.enabled })
                         }

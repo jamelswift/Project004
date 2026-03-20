@@ -153,10 +153,6 @@
   h4,
   h5,
   h6,
-  button,
-  input,
-  textarea,
-  select,
   label,
   ul,
   ol,
@@ -174,6 +170,35 @@
     border-color: #000000 !important;
   }
 
+  /* Prevent white background blocks behind inline text in colored controls */
+  span,
+  p,
+  a,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    background-color: transparent !important;
+  }
+
+  /* Keep switch thumb visible after global text/background overrides */
+  [data-slot="switch-thumb"] {
+    background-color: #ffffff !important;
+  }
+
+  /* Ensure switch colors follow actual state and are not overridden by substring class selectors */
+  [data-slot="switch"][data-state="checked"] {
+    background-color: #16a34a !important;
+    border-color: #166534 !important;
+  }
+
+  [data-slot="switch"][data-state="unchecked"] {
+    background-color: #dc2626 !important;
+    border-color: #991b1b !important;
+  }
+
   [class*="bg-gradient"],
   [class*="from-"],
   [class*="via-"],
@@ -182,10 +207,36 @@
     background-color: #ffffff !important;
   }
 
-  svg,
-  svg * {
-    color: #000000 !important;
-    stroke: #000000 !important;
+  /* Re-enable semantic action colors for control states across the app */
+  [class*="text-green-"],
+  [class*="text-emerald-"] {
+    color: #16a34a !important;
+  }
+
+  [class*="text-red-"] {
+    color: #dc2626 !important;
+  }
+
+  [class*="bg-green-"],
+  [class*="bg-emerald-"] {
+    background-color: #16a34a !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+  }
+
+  [class*="bg-red-"] {
+    background-color: #dc2626 !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+  }
+
+  [class*="border-green-"],
+  [class*="border-emerald-"] {
+    border-color: #16a34a !important;
+  }
+
+  [class*="border-red-"] {
+    border-color: #dc2626 !important;
   }
 
   img {
@@ -219,6 +270,26 @@
 
 /* Modern dashboard card styles */
 @layer utilities {
+  .btn-action-on {
+    background-color: #16a34a !important;
+    border-color: #166534 !important;
+    color: #ffffff !important;
+  }
+
+  .btn-action-off {
+    background-color: #dc2626 !important;
+    border-color: #991b1b !important;
+    color: #ffffff !important;
+  }
+
+  .btn-action-on:hover {
+    background-color: #15803d !important;
+  }
+
+  .btn-action-off:hover {
+    background-color: #b91c1c !important;
+  }
+
   .soft-card {
     border: 1px solid oklch(0.94 0.005 260);
     background: oklch(1 0 0);

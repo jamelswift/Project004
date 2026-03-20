@@ -727,8 +727,8 @@ export function NetworkTopology() {
                       cx={pos.x + 32}
                       cy={pos.y - 25}
                       r={6}
-                      fill="#94a3b8"
-                      opacity={0.5}
+                      fill="#ef4444"
+                      opacity={0.85}
                     >
                       <animate
                         attributeName="cx"
@@ -755,12 +755,12 @@ export function NetworkTopology() {
         {/* Status legend */}
         <div className="mt-8 flex flex-wrap gap-4 px-2">
           <div className="flex items-center gap-3 px-4 py-2 bg-green-500/10 rounded-full border border-green-500/30">
-            <div className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 animate-pulse" />
-            <span className="text-sm font-medium text-green-300">Connected</span>
+            <div className="h-2.5 w-2.5 rounded-full bg-green-500 animate-pulse" />
+            <span className="text-sm font-medium text-white">Connected</span>
           </div>
-          <div className="flex items-center gap-3 px-4 py-2 bg-slate-500/10 rounded-full border border-slate-500/30">
-            <div className="h-2.5 w-2.5 rounded-full bg-gradient-to-br from-slate-400 to-slate-500" />
-            <span className="text-sm font-medium text-slate-300">Disconnected</span>
+          <div className="flex items-center gap-3 px-4 py-2 bg-red-500/10 rounded-full border border-red-500/30">
+            <div className="h-2.5 w-2.5 rounded-full bg-red-500" />
+            <span className="text-sm font-medium text-white">Disconnected</span>
           </div>
           <div className="flex items-center gap-3 px-4 py-2 bg-cyan-500/10 rounded-full border border-cyan-500/30">
             <div className="h-1 w-6 bg-gradient-to-r from-green-400 to-emerald-500 rounded-full" />

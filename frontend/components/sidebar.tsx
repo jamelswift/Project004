@@ -1,11 +1,34 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Settings, FileText } from "lucide-react"
+import { usePathname, useRouter } from "next/navigation"
+import { Settings, FileText, User, LogOut } from "lucide-react"
+import { getCurrentUser, logout } from "@/lib/auth"
+import type { User as UserType } from "@/types"
+import { Button } from "@/components/ui/button"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export function Sidebar() {
     const pathname = usePathname()
+    const router = useRouter()
+    const [user, setUser] = useState<UserType | null>(null)
+
+    useEffect(() => {
+        setUser(getCurrentUser())
+    }, [])
+
+    const handleLogout = async () => {
+        await logout()
+        router.push("/")
+    }
 
     const routes = [
         { label: "แดชบอร์ด", href: "/dashboard" },
@@ -65,6 +88,31 @@ export function Sidebar() {
                     <Link href="/dashboard/settings" className="hover:text-black transition">
                         <Settings className="w-5 h-5" />
                     </Link>
+
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="rounded-full border border-zinc-300 hover:bg-zinc-100">
+                                <User className="w-5 h-5" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuLabel className="text-sm">
+                                {user?.name || user?.email || "บัญชีผู้ใช้"}
+                            </DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem asChild>
+                                <Link href="/dashboard/profile">โปรไฟล์</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link href="/dashboard/settings">ตั้งค่า</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={handleLogout} className="text-sm">
+                                <LogOut className="w-4 h-4 mr-2" />
+                                ออกจากระบบ
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
                 </div>
             </div>
         </header>
