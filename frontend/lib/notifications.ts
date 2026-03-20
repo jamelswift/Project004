@@ -2,6 +2,14 @@ import type { SensorThreshold, NotificationAlert } from "@/types"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
 
+export interface EmailNotificationResult {
+  success: boolean
+  skipped?: boolean
+  transportMode?: "smtp" | "dev-log" | string
+  message?: string
+  error?: string
+}
+
 export async function sendEmailNotification(to: string, subject: string, message: string) {
   try {
     const response = await fetch(`${API_URL}/api/notifications/email`, {
@@ -10,10 +18,27 @@ export async function sendEmailNotification(to: string, subject: string, message
       body: JSON.stringify({ to, subject, message }),
     })
 
-    return response.ok
+    const data = await response.json().catch(() => ({}))
+
+    if (!response.ok) {
+      return {
+        success: false,
+        error: data?.error || "Failed to send email",
+      } as EmailNotificationResult
+    }
+
+    return {
+      success: Boolean(data?.success ?? true),
+      skipped: Boolean(data?.skipped),
+      transportMode: data?.transportMode,
+      message: data?.message,
+    } as EmailNotificationResult
   } catch (error) {
     console.error("Email notification error:", error)
-    return false
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Email notification error",
+    } as EmailNotificationResult
   }
 }
 
@@ -178,6 +203,8 @@ export async function createTestAlert(input: {
   value?: number
   message?: string
   level?: "info" | "warning" | "error" | "critical"
+  userEmail?: string
+  forceEmail?: boolean
 }) {
   try {
     const response = await fetch(`${API_URL}/api/alerts/test`, {
@@ -186,7 +213,17 @@ export async function createTestAlert(input: {
       body: JSON.stringify(input),
     })
     const data = await response.json()
-    return data.success ? data.notification : null
+    if (!response.ok || !data?.success) return null
+    return data as {
+      success: true
+      notification: NotificationAlert
+      email?: {
+        recipient: string | null
+        sent: boolean
+        skippedReason: string | null
+        transportMode?: string
+      }
+    }
   } catch (error) {
     console.error("Error creating test alert:", error)
     return null

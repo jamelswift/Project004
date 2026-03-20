@@ -26,6 +26,10 @@ export default function SettingsPage() {
     const [pushNotifications, setPushNotifications] = useState(false)
     const [savingPrefs, setSavingPrefs] = useState(false)
     const [sendingTest, setSendingTest] = useState(false)
+    const [testEmailStatus, setTestEmailStatus] = useState<{
+        tone: "success" | "warning" | "error"
+        text: string
+    } | null>(null)
     const currentUser = getCurrentUser()
 
     useEffect(() => {
@@ -81,13 +85,39 @@ export default function SettingsPage() {
     }
 
     const handleTestEmail = async () => {
-        if (!currentUser?.email) return
+        if (!currentUser?.email) {
+            setTestEmailStatus({
+                tone: "error",
+                text: "ไม่พบอีเมลผู้ใช้สำหรับทดสอบ",
+            })
+            return
+        }
+
+        setTestEmailStatus(null)
         setSendingTest(true)
-        await sendEmailNotification(
+        const result = await sendEmailNotification(
             currentUser.email,
             "[ทดสอบ] ระบบแจ้งเตือน IoT",
             "อีเมลนี้คือการทดสอบการแจ้งเตือนจากหน้าตั้งค่า",
         )
+
+        if (!result.success) {
+            setTestEmailStatus({
+                tone: "error",
+                text: `ส่งอีเมลไม่สำเร็จ: ${result.error || "Unknown error"}`,
+            })
+        } else if (result.skipped) {
+            setTestEmailStatus({
+                tone: "warning",
+                text: "ข้ามการส่งอีเมล เพราะปิด email notifications อยู่",
+            })
+        } else {
+            setTestEmailStatus({
+                tone: "success",
+                text: `ส่งอีเมลทดสอบสำเร็จ (${result.transportMode || "unknown"})`,
+            })
+        }
+
         setSendingTest(false)
     }
 
@@ -226,6 +256,20 @@ export default function SettingsPage() {
                                     ทดสอบ Push
                                 </Button>
                             </div>
+
+                            {testEmailStatus && (
+                                <div
+                                    className={`rounded-md px-3 py-2 text-sm font-medium ${
+                                        testEmailStatus.tone === "success"
+                                            ? "bg-green-50 text-green-700"
+                                            : testEmailStatus.tone === "warning"
+                                            ? "bg-yellow-50 text-yellow-700"
+                                            : "bg-red-50 text-red-700"
+                                    }`}
+                                >
+                                    {testEmailStatus.text}
+                                </div>
+                            )}
 
                             <p className="text-xs text-white/85">
                                 {savingPrefs ? "กำลังบันทึกการตั้งค่า..." : "บันทึกการตั้งค่าแล้ว"}

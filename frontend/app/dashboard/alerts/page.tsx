@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
+import { getCurrentUser } from "@/lib/auth"
 import ThresholdSettings from "@/components/threshold-settings"
 import NotificationCenter from "@/components/notification-center"
 import { createTestAlert, getNotificationsByDevice } from "@/lib/notifications"
@@ -27,6 +28,7 @@ const SIMULATED_DEVICES: Device[] = [
 ]
 
 export default function AlertsPage() {
+  const currentUser = getCurrentUser()
   const [selectedDeviceId, setSelectedDeviceId] = useState("")
   const [devices, setDevices] = useState<Device[]>([])
   const [deviceMode, setDeviceMode] = useState<"all" | "real" | "simulated">("all")
@@ -99,9 +101,11 @@ export default function AlertsPage() {
       value: Number((Math.random() * 20 + 60).toFixed(1)),
       level: "critical",
       message: `E2E Test Alert ${new Date().toLocaleTimeString("th-TH")}`,
+      userEmail: currentUser?.email,
+      forceEmail: true,
     })
 
-    if (!created?.id) {
+    if (!created?.notification?.id) {
       setE2eStatus("สร้าง test alert ไม่สำเร็จ")
       setE2eTesting(false)
       return
@@ -112,7 +116,7 @@ export default function AlertsPage() {
     let found = false
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const notifications = await getNotificationsByDevice(selectedDeviceId, 20)
-      if (notifications.some((n) => n.id === created.id)) {
+      if (notifications.some((n) => n.id === created.notification.id)) {
         found = true
         break
       }
@@ -121,10 +125,15 @@ export default function AlertsPage() {
 
     setNotificationRefreshToken((prev) => prev + 1)
 
+    const emailInfo = created.email
+    const emailMessage = emailInfo?.sent
+      ? `ส่งเมลสำเร็จไป ${emailInfo.recipient} (${emailInfo.transportMode || "unknown"})`
+      : `ไม่ได้ส่งเมล: ${emailInfo?.skippedReason || "unknown"}`
+
     if (found) {
-      setE2eStatus("สำเร็จ: Alert เข้า Notification Center แล้ว")
+      setE2eStatus(`สำเร็จ: Alert เข้า Notification Center แล้ว | ${emailMessage}`)
     } else {
-      setE2eStatus("ยังไม่พบใน Notification Center กรุณากดรีเฟรชอีกครั้ง")
+      setE2eStatus(`ยังไม่พบใน Notification Center กรุณากดรีเฟรชอีกครั้ง | ${emailMessage}`)
     }
 
     setE2eTesting(false)
@@ -211,7 +220,7 @@ export default function AlertsPage() {
                   onClick={handleEndToEndTest}
                   disabled={!selectedDeviceId || e2eTesting}
                 >
-                  {e2eTesting ? "กำลังทดสอบครบวงจร..." : "ทดสอบครบวงจร"}
+                  {e2eTesting ? "กำลังทดสอบครบวงจร..." : "ทดสอบครบวงจร + อีเมล"}
                 </Button>
               </div>
             </div>

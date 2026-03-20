@@ -227,6 +227,52 @@ async function ensureDefaultAdmin() {
   }
 }
 
+async function isRegisteredUserEmail(email: string): Promise<boolean> {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!normalizedEmail) return false;
+
+  // Mock users are valid registered users in non-AWS/dev mode.
+  if (mockUsers.has(normalizedEmail)) {
+    return true;
+  }
+
+  try {
+    const queryResult = await dynamoDb.send(new QueryCommand({
+      TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+      IndexName: 'EmailIndex',
+      KeyConditionExpression: 'email = :email',
+      ExpressionAttributeValues: {
+        ':email': normalizedEmail,
+      },
+      Limit: 1,
+    }));
+
+    if ((queryResult.Items?.length || 0) > 0) {
+      return true;
+    }
+  } catch (queryError) {
+    // EmailIndex may be missing; fallback to a filtered scan.
+    try {
+      const scanResult = await dynamoDb.send(new ScanCommand({
+        TableName: process.env.DYNAMODB_USERS_TABLE || 'Users',
+        FilterExpression: 'email = :email',
+        ExpressionAttributeValues: {
+          ':email': normalizedEmail,
+        },
+        Limit: 1,
+      }));
+
+      if ((scanResult.Items?.length || 0) > 0) {
+        return true;
+      }
+    } catch (scanError) {
+      console.warn('[Notifications] Failed to verify email via scan:', scanError);
+    }
+  }
+
+  return false;
+}
+
 // ==================== AWS IoT Data Plane Setup for MQTT Publishing ====================
 let iotClient: IoTDataPlaneClient | null = null;
 
@@ -1886,18 +1932,34 @@ async function checkThresholdAndCreateAlert(
     let alertCreated = false;
     let alertMessage = '';
     let alertLevel: 'critical' | 'warning' | 'info' = 'info';
+    let thresholdType: 'min' | 'max' | null = null;
+    let thresholdValue: number | undefined = undefined;
+
+    const sensorLabelMap: Record<string, string> = {
+      temperature: 'อุณหภูมิ',
+      humidity: 'ความชื้น',
+      light: 'แสง',
+      rain: 'ฝน',
+      pm25: 'PM2.5',
+      soil: 'ความชื้นดิน',
+    };
+    const sensorLabel = sensorLabelMap[sensorType] || sensorType;
 
     // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕äα╣êα╕▓α╕òα╣êα╕│α╕¬α╕╕α╕ö
     if (relevantThreshold.minValue !== undefined && value < relevantThreshold.minValue) {
       alertCreated = true;
-      alertMessage = `ΓÜá∩╕Å ${sensorType} α╕òα╣êα╕│α╕¬α╕╕α╕ö: α╕äα╣êα╕▓ ${value} α╕òα╣êα╕│α╕üα╕ºα╣êα╕▓ ${relevantThreshold.minValue}`;
+      thresholdType = 'min';
+      thresholdValue = relevantThreshold.minValue;
+      alertMessage = `อุปกรณ์ ${deviceId}: ${sensorLabel} ต่ำกว่าค่ากำหนด (ค่าปัจจุบัน ${value} < เกณฑ์ต่ำสุด ${relevantThreshold.minValue})`;
       alertLevel = 'warning';
     }
 
     // α╕òα╕úα╕ºα╕êα╕¬α╕¡α╕Üα╕äα╣êα╕▓α╕¬α╕╣α╕çα╕¬α╕╕α╕ö
     if (relevantThreshold.maxValue !== undefined && value > relevantThreshold.maxValue) {
       alertCreated = true;
-      alertMessage = `≡ƒÜ¿ ${sensorType} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö: α╕äα╣êα╕▓ ${value} α╣Çα╕üα╕┤α╕Öα╕üα╕ºα╣êα╕▓ ${relevantThreshold.maxValue}`;
+      thresholdType = 'max';
+      thresholdValue = relevantThreshold.maxValue;
+      alertMessage = `อุปกรณ์ ${deviceId}: ${sensorLabel} สูงกว่าค่ากำหนด (ค่าปัจจุบัน ${value} > เกณฑ์สูงสุด ${relevantThreshold.maxValue})`;
       alertLevel = 'critical';
     }
 
@@ -1920,10 +1982,10 @@ async function checkThresholdAndCreateAlert(
 
       // α╕Üα╕▒α╕Öα╕ùα╕╢α╕ü notification α╕Ñα╕çα╣âα╕Ö database (α╕ûα╣ëα╕▓α╕íα╕╡)
       try {
-        logNotification(
+        await logNotification(
           dynamoDb,
           deviceId,
-          deviceId,
+          userEmail || deviceId,
           'alert',
           'sent',
           alertMessage
@@ -1932,49 +1994,37 @@ async function checkThresholdAndCreateAlert(
         console.warn('[Notification Log] Failed to log:', logError);
       }
 
-      // α╕¬α╣êα╕çα╕¡α╕╡α╣Çα╕íα╕Ñα╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Öα╕ûα╣ëα╕▓α╣Çα╕¢α╕┤α╕öα╣âα╕èα╣ëα╕çα╕▓α╕Ö
       if (relevantThreshold.notifyEmail) {
-        // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╕íα╕╡ userEmail α╣âα╕½α╣ëα╕öα╕╢α╕çα╕êα╕▓α╕ü device owner
         let recipientEmail: string | undefined = userEmail || undefined;
-        
+
         if (!recipientEmail) {
           recipientEmail = (await getDeviceOwnerEmail(deviceId)) || undefined;
         }
-        
-        // α╕ûα╣ëα╕▓α╕óα╕▒α╕çα╣äα╕íα╣êα╕íα╕╡ α╣âα╕èα╣ë ADMIN_EMAIL α╣Çα╕¢α╣çα╕Ö fallback
+
         if (!recipientEmail) {
           recipientEmail = process.env.ADMIN_EMAIL || undefined;
         }
-        
+
         if (recipientEmail) {
           try {
+            const problem = thresholdType === 'min' ? 'ต่ำกว่าค่ากำหนด' : 'สูงกว่าค่ากำหนด';
+            const details = [
+              `อุปกรณ์: ${deviceId}`,
+              `เซ็นเซอร์: ${sensorLabel}`,
+              `ปัญหา: ${problem}`,
+              `ค่าปัจจุบัน: ${value}`,
+              `ค่ากำหนด: ${thresholdValue ?? '-'}`,
+              `ระดับความรุนแรง: ${alertLevel}`,
+              `เวลาแจ้งเตือน: ${new Date().toLocaleString('th-TH')}`,
+              `รายละเอียด: ${alertMessage}`,
+            ].join('<br/>');
+
             await sendAlertEmail(
               recipientEmail,
-              `≡ƒÜ¿ α╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Ö: ${sensorType} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö`,
-              `
-                <div style="font-family: Arial, sans-serif;">
-                  <h2 style="color: #d32f2f;">ΓÜá∩╕Å α╣üα╕êα╣ëα╕çα╣Çα╕òα╕╖α╕¡α╕Öα╕äα╣êα╕▓α╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣îα╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö</h2>
-                  <div style="background: #fff3cd; padding: 15px; border-left: 4px solid #ff9800; margin: 20px 0;">
-                    <p><strong>α╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣î:</strong> ${deviceId}</p>
-                    <p><strong>α╕¢α╕úα╕░α╣Çα╕áα╕ùα╣Çα╕ïα╣çα╕Öα╣Çα╕ïα╕¡α╕úα╣î:</strong> ${sensorType}</p>
-                    <p><strong>α╕äα╣êα╕▓α╕¢α╕▒α╕êα╕êα╕╕α╕Üα╕▒α╕Ö:</strong> ${value}</p>
-                    <p><strong>α╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕öα╕òα╣êα╕│α╕¬α╕╕α╕ö:</strong> ${relevantThreshold.minValue || '-'}</p>
-                    <p><strong>α╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕öα╕¬α╕╣α╕çα╕¬α╕╕α╕ö:</strong> ${relevantThreshold.maxValue || '-'}</p>
-                    <p><strong>α╕úα╕░α╕öα╕▒α╕Ü:</strong> <span style="color: ${alertLevel === 'critical' ? '#d32f2f' : '#ff9800'};">${alertLevel.toUpperCase()}</span></p>
-                  </div>
-                  <p style="color: #666; font-size: 14px;">
-                    ${alertMessage}
-                  </p>
-                  <p style="margin-top: 20px;">
-                    <a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/alerts" 
-                       style="background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; display: inline-block;">
-                      α╕öα╕╣α╕úα╕▓α╕óα╕Ñα╕░α╣Çα╕¡α╕╡α╕óα╕ö
-                    </a>
-                  </p>
-                </div>
-              `
+              `[แจ้งเตือน] ${deviceId} - ${sensorLabel} ${problem}`,
+              details
             );
-            console.log(`≡ƒôº Alert email sent to ${recipientEmail} (device owner)`);
+            console.log(`[Alert Email] sent to ${recipientEmail}`);
           } catch (emailError) {
             console.error('[Email Alert Error]:', emailError);
           }
@@ -2280,6 +2330,15 @@ app.post('/api/notifications/email', (req: Request, res: Response) => {
     }
 
     const normalizedEmail = String(to).toLowerCase().trim();
+
+    const exists = await isRegisteredUserEmail(normalizedEmail);
+    if (!exists) {
+      return res.status(403).json({
+        success: false,
+        error: 'Email must belong to a registered user account',
+      });
+    }
+
     const pref = db.notificationPreferences[normalizedEmail];
 
     if (pref && pref.emailEnabled === false) {
@@ -2322,9 +2381,15 @@ app.post('/api/notifications/email', (req: Request, res: Response) => {
 });
 
 app.get('/api/notifications/preferences/:email', (req: Request, res: Response) => {
+  (async () => {
   const email = String(req.params.email || '').toLowerCase().trim();
   if (!email) {
     return res.status(400).json({ success: false, error: 'email is required' });
+  }
+
+  const exists = await isRegisteredUserEmail(email);
+  if (!exists) {
+    return res.status(404).json({ success: false, error: 'User email not found' });
   }
 
   const preference = db.notificationPreferences[email] || {
@@ -2334,14 +2399,27 @@ app.get('/api/notifications/preferences/:email', (req: Request, res: Response) =
   };
 
   return res.json({ success: true, data: preference });
+  })().catch((error) => {
+    console.error('[Notification Preferences] get error:', error);
+    return res.status(500).json({ success: false, error: 'Failed to fetch notification preferences' });
+  });
 });
 
 app.put('/api/notifications/preferences', (req: Request, res: Response) => {
+  (async () => {
   const { email, emailEnabled, pushEnabled } = req.body || {};
   const normalizedEmail = String(email || '').toLowerCase().trim();
 
   if (!normalizedEmail) {
     return res.status(400).json({ success: false, error: 'email is required' });
+  }
+
+  const exists = await isRegisteredUserEmail(normalizedEmail);
+  if (!exists) {
+    return res.status(403).json({
+      success: false,
+      error: 'Email must belong to a registered user account',
+    });
   }
 
   const preference = {
@@ -2352,6 +2430,10 @@ app.put('/api/notifications/preferences', (req: Request, res: Response) => {
 
   db.notificationPreferences[normalizedEmail] = preference;
   return res.json({ success: true, data: preference });
+  })().catch((error) => {
+    console.error('[Notification Preferences] put error:', error);
+    return res.status(500).json({ success: false, error: 'Failed to save notification preferences' });
+  });
 });
 
 // ==================== THRESHOLDS API ====================
@@ -2480,7 +2562,7 @@ app.delete('/api/alerts/:id', async (req: Request, res: Response) => {
 // α╕ùα╕öα╕¬α╕¡α╕Üα╕üα╕▓α╕úα╕¬α╕úα╣ëα╕▓α╕ç alert α╕öα╣ëα╕ºα╕óα╕òα╕Öα╣Çα╕¡α╕ç (test endpoint)
 app.post('/api/alerts/test', async (req: Request, res: Response) => {
   try {
-    const { deviceId, sensorType, value, message, level } = req.body;
+    const { deviceId, sensorType, value, message, level, userEmail, forceEmail } = req.body;
 
     const notification = await thresholdService.createNotification({
       deviceId: deviceId || 'TEST_DEVICE',
@@ -2495,7 +2577,54 @@ app.post('/api/alerts/test', async (req: Request, res: Response) => {
     db.notifications.push(notification);
     console.log(`[Test Alert Created] ${notification.message}`);
 
-    res.json({ success: true, notification });
+    const normalizedEmail = String(userEmail || '').trim().toLowerCase();
+    let emailSent = false;
+    let emailSkippedReason: string | null = null;
+
+    if (normalizedEmail) {
+      const exists = await isRegisteredUserEmail(normalizedEmail);
+      if (!exists) {
+        emailSkippedReason = 'Email is not a registered account';
+      } else if (!forceEmail && db.notificationPreferences[normalizedEmail]?.emailEnabled === false) {
+        emailSkippedReason = 'Email notifications are disabled';
+      } else {
+        const issueSummary = level === 'critical' || level === 'error'
+          ? 'ค่าผิดปกติระดับรุนแรง'
+          : 'ค่าผิดปกติระดับเฝ้าระวัง';
+        const detailedMessage = `
+          อุปกรณ์: ${notification.deviceId}
+          เซ็นเซอร์: ${notification.sensorType}
+          ปัญหา: ${issueSummary}
+          ค่าปัจจุบัน: ${notification.currentValue}
+          ระดับความรุนแรง: ${notification.severity}
+          เวลา: ${notification.timestamp}
+          รายละเอียด: ${notification.message}
+        `;
+
+        emailSent = await sendAlertEmail(
+          normalizedEmail,
+          `[ทดสอบ] แจ้งเตือนจากอุปกรณ์ ${notification.deviceId}`,
+          detailedMessage
+        );
+
+        if (!emailSent) {
+          emailSkippedReason = 'Email transport failed';
+        }
+      }
+    } else {
+      emailSkippedReason = 'No user email provided';
+    }
+
+    res.json({
+      success: true,
+      notification,
+      email: {
+        recipient: normalizedEmail || null,
+        sent: emailSent,
+        skippedReason: emailSkippedReason,
+        transportMode: process.env.EMAIL_USER ? 'smtp' : 'dev-log',
+      },
+    });
   } catch (error) {
     console.error('[Test Alert Error]:', error);
     res.status(500).json({ success: false, error: 'Failed to create test alert' });
