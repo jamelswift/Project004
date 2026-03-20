@@ -148,12 +148,6 @@ export default function LoginPage() {
                     สมัครสมาชิก
                   </Link>
                 </div>
-
-                <div className="rounded-xl bg-gradient-to-br from-blue-50 to-purple-50 p-4 text-sm border-2 border-purple-200 shadow-md">
-                  <p className="font-bold text-purple-900">🎯 Demo Account</p>
-                  <p className="mt-1 text-gray-700 font-medium">user@wsn.com / admin@wsn.com</p>
-                  <p className="text-gray-700 font-medium">password: password123</p>
-                </div>
               </form>
             </div>
           </div>

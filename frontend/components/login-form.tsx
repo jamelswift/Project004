@@ -128,12 +128,6 @@ export function LoginForm() {
                 สมัครสมาชิก
               </Link>
             </div>
-
-            <div className="rounded-xl bg-blue-50 p-3 text-sm text-slate-600">
-              <p className="font-semibold text-slate-700">Demo Account</p>
-              <p>user@wsn.com / admin@wsn.com</p>
-              <p>password: password123</p>
-            </div>
           </form>
         </CardContent>
       </Card>

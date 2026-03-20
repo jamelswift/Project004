@@ -5,6 +5,18 @@ const API_BASE_URL = typeof window !== 'undefined'
   ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001')
   : 'http://localhost:3001'
 
+function normalizeErrorMessage(message: unknown, fallback: string): string {
+  const text = typeof message === "string" ? message : ""
+  if (!text) return fallback
+
+  // Catch common mojibake patterns and replace with readable text.
+  if (/α╕|�U|Ã|Â|Γ/.test(text)) {
+    return fallback
+  }
+
+  return text
+}
+
 function mapUser(raw: any): User {
   return {
     id: raw?.userId || raw?.id || raw?.email,
@@ -46,7 +58,7 @@ export async function registerUser(email: string, password: string, name: string
 
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.error || "ไม่สามารถสมัครสมาชิกได้")
+    throw new Error(normalizeErrorMessage(data.error, "ไม่สามารถสมัครสมาชิกได้"))
   }
 
   const user = mapUser(data.user)
@@ -64,7 +76,7 @@ export async function login(email: string, password: string) {
 
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.error || "ไม่สามารถเข้าสู่ระบบได้")
+    throw new Error(normalizeErrorMessage(data.error, "อีเมลหรือรหัสผ่านไม่ถูกต้อง"))
   }
 
   const user = mapUser(data.user)
@@ -80,7 +92,7 @@ export async function refreshTokens() {
 
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.error || "ไม่สามารถรีเฟรช token ได้")
+    throw new Error(normalizeErrorMessage(data.error, "ไม่สามารถรีเฟรชการเข้าสู่ระบบได้"))
   }
 
   const user = mapUser(data.user)
@@ -133,7 +145,7 @@ export async function requestPasswordReset(email: string) {
 
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.error || "ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้")
+    throw new Error(normalizeErrorMessage(data.error, "ไม่สามารถส่งลิงก์รีเซ็ตรหัสผ่านได้"))
   }
 
   return data.message as string
@@ -148,7 +160,7 @@ export async function resetPassword(params: { userId: string; token: string; new
 
   const data = await response.json()
   if (!response.ok) {
-    throw new Error(data.error || "ไม่สามารถรีเซ็ตรหัสผ่านได้")
+    throw new Error(normalizeErrorMessage(data.error, "ไม่สามารถรีเซ็ตรหัสผ่านได้"))
   }
 
   return data.message as string

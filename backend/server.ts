@@ -273,6 +273,74 @@ async function isRegisteredUserEmail(email: string): Promise<boolean> {
   return false;
 }
 
+function countThaiChars(text: string): number {
+  const matches = text.match(/[\u0E00-\u0E7F]/g);
+  return matches ? matches.length : 0;
+}
+
+function countSuspiciousChars(text: string): number {
+  const matches = text.match(/[ÃÂ�α╕Γ≡]/g);
+  return matches ? matches.length : 0;
+}
+
+function repairMojibakeString(value: string, fieldKey?: string): string {
+  if (!value) return value;
+
+  const originalThai = countThaiChars(value);
+  const originalSuspicious = countSuspiciousChars(value);
+
+  // Fast path for normal strings.
+  if (originalSuspicious === 0) {
+    return value;
+  }
+
+  try {
+    const candidate = Buffer.from(value, 'latin1').toString('utf8');
+    const candidateThai = countThaiChars(candidate);
+    const candidateSuspicious = countSuspiciousChars(candidate);
+
+    // Prefer candidate only when it clearly recovers readable text.
+    const candidateLooksReadableAscii = candidateSuspicious === 0 && /[A-Za-z]/.test(candidate);
+    if (candidateThai >= 2 || (originalThai === 0 && candidateLooksReadableAscii)) {
+      return candidate;
+    }
+  } catch {
+    // Keep original string if conversion fails.
+  }
+
+  const unresolvedSuspicious = countSuspiciousChars(value);
+  const unresolvedThai = countThaiChars(value);
+  if ((fieldKey === 'error' || fieldKey === 'message') && unresolvedSuspicious >= 3 && unresolvedThai === 0) {
+    return fieldKey === 'error'
+      ? 'เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่อีกครั้ง'
+      : 'ระบบแจ้งข้อความไม่สมบูรณ์ กรุณาลองใหม่อีกครั้ง';
+  }
+
+  return value;
+}
+
+function sanitizeResponseText(payload: any, fieldKey?: string): any {
+  if (payload === null || payload === undefined) return payload;
+
+  if (typeof payload === 'string') {
+    return repairMojibakeString(payload, fieldKey);
+  }
+
+  if (Array.isArray(payload)) {
+    return payload.map((item) => sanitizeResponseText(item, fieldKey));
+  }
+
+  if (typeof payload === 'object') {
+    const out: Record<string, any> = {};
+    for (const [key, value] of Object.entries(payload)) {
+      out[key] = sanitizeResponseText(value, key);
+    }
+    return out;
+  }
+
+  return payload;
+}
+
 // ==================== AWS IoT Data Plane Setup for MQTT Publishing ====================
 let iotClient: IoTDataPlaneClient | null = null;
 
@@ -783,6 +851,13 @@ app.use((req, res, next) => {
 
 app.use(cookieParser());
 app.use(express.json());
+
+// Normalize garbled text in JSON responses to reduce mojibake issues across the app.
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const originalJson = res.json.bind(res);
+  res.json = ((body?: any) => originalJson(sanitizeResponseText(body))) as typeof res.json;
+  next();
+});
 
 // ==================== Request Logger Middleware ====================
 app.use((req: Request, res: Response, next: NextFunction) => {
