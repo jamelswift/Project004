@@ -11,7 +11,6 @@ export function Sidebar() {
         { label: "แดชบอร์ด", href: "/dashboard" },
         { label: "อุปกรณ์", href: "/dashboard/devices" },
         { label: "เกตเวย์", href: "/dashboard/gateway" },
-        { label: "ระบบควบคุม", href: "/dashboard/system" },
         { label: "การแจ้งเตือน", href: "/dashboard/alerts" },
         { label: "การตั้งเวลา", href: "/dashboard/schedule" },
         { label: "สภาพอากาศ", href: "/dashboard/weather" },

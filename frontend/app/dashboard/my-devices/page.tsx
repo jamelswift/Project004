@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation"
 import { ensureCurrentUser } from "@/lib/auth"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import {
@@ -25,7 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import type { DeviceStatus } from "@/types"
-import { Wifi, Power, Activity, Lightbulb, Plus, Share2, MoreVertical, Edit2, Trash2, Eye, Settings } from "lucide-react"
+import { Wifi, Activity, Lightbulb, Plus, Share2, MoreVertical, Edit2, Trash2, Eye, Settings } from "lucide-react"
 
 export default function UserDevicesPage() {
 	const [devices, setDevices] = useState<DeviceStatus[]>([])
@@ -89,22 +88,6 @@ export default function UserDevicesPage() {
 			setError(err?.message || "ไม่สามารถโหลดข้อมูลอุปกรณ์ได้")
 		} finally {
 			setLoading(false)
-		}
-	}
-
-	const controlDevice = async (deviceId: string, turnOn: boolean) => {
-		try {
-			const res = await fetch(`${API_URL}/api/devices/${encodeURIComponent(deviceId)}/control`, {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				credentials: "include",
-				body: JSON.stringify({ action: "switch", value: turnOn ? "on" : "off" })
-			})
-			if (res.ok) {
-				fetchDevices()
-			}
-		} catch (err) {
-			console.error("Control device error:", err)
 		}
 	}
 
@@ -328,18 +311,9 @@ export default function UserDevicesPage() {
 										</div>
 									</div>
 
-									{/* Remove old Share button since it's now in dropdown menu */}
-									{device.type === "light" && (
-										<div className="flex items-center justify-between pt-2 border-t">
-											<span className="text-sm font-medium flex items-center gap-2">
-												<Power className="h-4 w-4" /> ควบคุมอุปกรณ์
-											</span>
-											<Switch
-												checked={online}
-												onCheckedChange={(checked) => controlDevice(device.deviceId, checked)}
-											/>
-										</div>
-									)}
+									<div className="pt-2 border-t text-sm text-muted-foreground">
+										โหมดการควบคุมถูกยกเลิก เหลือเฉพาะการติดตามสถานะอุปกรณ์
+									</div>
 								</CardContent>
 							</Card>
 						)
@@ -418,7 +392,6 @@ export default function UserDevicesPage() {
 								className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500"
 							>
 								<option value="viewer">ดูอย่างเดียว (Viewer)</option>
-								<option value="control">ควบคุมได้ (Control)</option>
 								<option value="admin">จัดการได้ (Admin)</option>
 							</select>
 						</div>

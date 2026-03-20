@@ -10,7 +10,6 @@ import {
   Book,
   LayoutDashboard,
   Cloud,
-  Sliders,
   Calendar,
   Sun,
   Cpu,
@@ -59,7 +58,7 @@ export function Navbar() {
               WSN Management Platform
             </span>
             <span className="text-xs opacity-90">
-              Cloud-Based Sensor & Actuator Control
+              Cloud-Based Sensor Monitoring
             </span>
           </Link>
 
@@ -86,17 +85,6 @@ export function Navbar() {
                   >
                     <Cloud className="h-4 w-4" />
                     AWS IoT
-                  </Button>
-                </Link>
-
-                <Link href="/dashboard/control">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className={navButtonClass(isActive("/dashboard/control"))}
-                  >
-                    <Sliders className="h-4 w-4" />
-                    Control
                   </Button>
                 </Link>
 

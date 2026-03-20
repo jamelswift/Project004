@@ -7,7 +7,7 @@ export default function ControlRedirectPage() {
   const router = useRouter()
 
   useEffect(() => {
-    router.replace("/dashboard/system")
+    router.replace("/dashboard")
   }, [router])
 
   return null

@@ -1211,149 +1211,18 @@ app.post('/api/control', async (req: Request, res: Response) => {
 
 // POST relay control (direct command to ESP32 via AWS IoT Shadow)
 app.post('/api/relay/control', async (req: Request, res: Response) => {
-  try {
-    const { relay1, relay2 } = req.body;
-    
-    if (relay1 === undefined && relay2 === undefined) {
-      return res.status(400).json({ error: 'At least one relay must be specified' });
-    }
-
-    const thingName = process.env.AWS_IOT_THING_NAME || 'ESP32_RELAY_MOISTURE';
-    const shadowTopic = `$aws/things/${thingName}/shadow/update`;
-    const controlTopic = `esp32/control/${thingName}`;
-
-    // Update desired state in Thing Shadow
-    const shadowPayload = {
-      state: {
-        desired: {
-          ...(relay1 !== undefined && { relay1: relay1 === 'on' || relay1 === true }),
-          ...(relay2 !== undefined && { relay2: relay2 === 'on' || relay2 === true }),
-          timestamp: new Date().toISOString()
-        }
-      }
-    };
-
-    // Publish to shadow topic
-    await publishCommandToDevices(shadowTopic, shadowPayload);
-    console.log(`[Relay Control] Shadow update published:`, shadowPayload);
-
-    // Also publish direct control command for backward compatibility
-    const controlPayload = {
-      ...(relay1 !== undefined && { relay1: relay1 === 'on' || relay1 === true }),
-      ...(relay2 !== undefined && { relay2: relay2 === 'on' || relay2 === true }),
-      timestamp: new Date().toISOString()
-    };
-
-    await publishCommandToDevices(controlTopic, controlPayload);
-    console.log(`[Relay Control] Control command published:`, controlPayload);
-
-    // Update in-memory state
-    if (relay1 !== undefined) {
-      relayState.relay1 = relay1 === 'on' || relay1 === true ? 'on' : 'off';
-    }
-    if (relay2 !== undefined) {
-      relayState.relay2 = relay2 === 'on' || relay2 === true ? 'on' : 'off';
-    }
-    relayState.lastUpdate = new Date().toISOString();
-
-    // Save to DynamoDB
-    try {
-      await dynamoDb.send(new PutCommand({
-        TableName: process.env.DYNAMODB_DEVICE_STATUS_TABLE || 'DeviceStatus',
-        Item: {
-          deviceId: 'relay-module-01',
-          deviceName: 'ESP32 2-Channel Relay',
-          type: 'relay',
-          status: relayState.relay1 === 'on' || relayState.relay2 === 'on' ? 'active' : 'idle',
-          relay1: relayState.relay1,
-          relay2: relayState.relay2,
-          lastUpdate: relayState.lastUpdate,
-          time: new Date().toISOString(),
-        },
-      }));
-      console.log('[DynamoDB] Relay state saved');
-    } catch (dbError: any) {
-      console.warn('[DynamoDB]', dbError.message);
-    }
-
-    // Notify SSE subscribers
-    broadcastRelayState();
-
-    res.json({
-      success: true,
-      message: 'Command published to device',
-      relay1: relay1 !== undefined ? (relayState.relay1 === 'on') : undefined,
-      relay2: relay2 !== undefined ? (relayState.relay2 === 'on') : undefined,
-      timestamp: relayState.lastUpdate
-    });
-  } catch (error: any) {
-    console.error('[Relay Control Error]', error);
-    res.status(500).json({ success: false, error: error.message });
-  }
+  return res.status(410).json({
+    success: false,
+    error: 'Control system has been removed',
+  });
 });
 
 // PUT relay state (for web UI to control)
 app.put('/api/relay/state', async (req: Request, res: Response) => {
-  try {
-    const { relay1, relay2 } = req.body;
-    
-    if (relay1 !== undefined) {
-      relayState.relay1 = relay1 === 'on' || relay1 === true ? 'on' : 'off';
-    }
-    if (relay2 !== undefined) {
-      relayState.relay2 = relay2 === 'on' || relay2 === true ? 'on' : 'off';
-    }
-    
-    relayState.lastUpdate = new Date().toISOString();
-    console.log('[Relay Control]', relayState);
-    
-    const thingName = process.env.AWS_IOT_THING_NAME || 'esp32-relay-01';
-    const commandTopic = `${thingName}/command`;
-
-    try {
-      if (relay1 !== undefined) {
-        const action = relayState.relay1 === 'on' ? 'on' : 'off';
-        await publishCommandToDevices(commandTopic, { action, channel: 1 });
-        console.log(`[Published] ${commandTopic}: ${action} ch1`);
-      }
-      if (relay2 !== undefined) {
-        const action = relayState.relay2 === 'on' ? 'on' : 'off';
-        await publishCommandToDevices(commandTopic, { action, channel: 2 });
-        console.log(`[Published] ${commandTopic}: ${action} ch2`);
-      }
-    } catch (publishError: any) {
-      console.error('[Publish Error]', publishError);
-    }
-    
-    // α╕Üα╕▒α╕Öα╕ùα╕╢α╕üα╕Ñα╕ç DynamoDB
-    try {
-      await dynamoDb.send(new PutCommand({
-        TableName: process.env.DYNAMODB_DEVICE_STATUS_TABLE || 'DeviceStatus',
-        Item: {
-          deviceId: 'relay-module-01',
-          deviceName: 'ESP32 2-Channel Relay',
-          type: 'relay',
-          status: relayState.relay1 === 'on' || relayState.relay2 === 'on' ? 'active' : 'idle',
-          relay1: relayState.relay1,
-          relay2: relayState.relay2,
-          lastUpdate: relayState.lastUpdate,
-          time: new Date().toISOString(),
-        },
-      }));
-      console.log('[DynamoDB] Relay state saved');
-    } catch (dbError: any) {
-      console.error('[DynamoDB Error]', dbError.message);
-      // α╣äα╕íα╣ê throw error α╣Çα╕₧α╕╖α╣êα╕¡α╣âα╕½α╣ëα╕úα╕░α╕Üα╕Üα╕ùα╕│α╕çα╕▓α╕Öα╕òα╣êα╕¡α╣äα╕öα╣ëα╣üα╕íα╣ë DynamoDB fail
-    }
-    
-    // Notify SSE subscribers about the new state
-    broadcastRelayState();
-    
-    res.json({ success: true, state: relayState });
-  } catch (error) {
-    console.error('[Relay API Error]', error);
-    res.status(500).json({ success: false, error: 'Failed to update relay' });
-  }
+  return res.status(410).json({
+    success: false,
+    error: 'Control system has been removed',
+  });
 });
 
 // ==================== USERS API (DynamoDB) ====================
@@ -2218,42 +2087,10 @@ app.get('/api/user/devices', authenticate, async (req: AuthRequest, res: Respons
 
 // Control a device (send command via IoT Core)
 app.post('/api/devices/:deviceId/control', authenticate, async (req: AuthRequest, res: Response) => {
-  try {
-    const userId = req.user?.userId;
-    const deviceId = Array.isArray(req.params.deviceId) ? req.params.deviceId[0] : req.params.deviceId;
-    const { action, value } = req.body;
-
-    if (!userId) {
-      return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    // Check if user has control permission
-    const hasPermission = await DeviceAccessService.hasPermission(userId, deviceId, 'control');
-    if (!hasPermission) {
-      return res.status(403).json({ error: 'α╕äα╕╕α╕ôα╣äα╕íα╣êα╕íα╕╡α╕¬α╕┤α╕ùα╕ÿα╕┤α╣îα╕äα╕ºα╕Üα╕äα╕╕α╕íα╕¡α╕╕α╕¢α╕üα╕úα╕ôα╣îα╕Öα╕╡α╣ë' });
-    }
-
-    // Publish command to IoT Core
-    const topic = `${deviceId}/command`;
-    const message = { action, value, timestamp: new Date().toISOString() };
-    
-    const success = await publishToTopic(topic, message);
-
-    if (success) {
-      console.log(`[Device Control] User ${userId} sent ${action} to ${deviceId}`);
-      
-      res.json({
-        success: true,
-        message: `Command sent to ${deviceId}`,
-        data: { deviceId, action, value }
-      });
-    } else {
-      res.status(500).json({ error: 'Failed to send command to device' });
-    }
-  } catch (error) {
-    console.error('[Device Control Error]:', error);
-    res.status(500).json({ error: 'Failed to control device' });
-  }
+  return res.status(410).json({
+    success: false,
+    error: 'Control system has been removed',
+  });
 });
 
 // Share device with another user

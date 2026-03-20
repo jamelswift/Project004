@@ -12,7 +12,6 @@ import {
   Clock,
   CloudSun,
   Radio,
-  Cpu,
   LogOut,
   BookOpen,
 } from "lucide-react"
@@ -53,12 +52,6 @@ export function Header() {
       icon: LayoutDashboard,
       href: "/dashboard",
       active: isDashboard,
-    },
-    {
-      label: "ระบบควบคุม",
-      icon: Cpu,
-      href: "/dashboard/system",
-      active: pathname.startsWith("/dashboard/system") || pathname.startsWith("/dashboard/control"),
     },
     {
       label: "Sensor Gateway",

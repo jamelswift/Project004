@@ -131,7 +131,7 @@ export default function SmartFarmDashboard() {
             }
           })
           
-          console.log("[Fetch] Mapped nodes:", mapped.map(n => ({ id: n.id, mac: n.mac, online: n.online, temp: n.temperature })))
+          console.log("[Fetch] Mapped nodes:", mapped.map((n: NodeType) => ({ id: n.id, mac: n.mac, online: n.online, temp: n.temperature })))
           return mapped
         })
       }

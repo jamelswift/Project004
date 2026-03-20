@@ -11,11 +11,9 @@ import {
   Settings,
   FileText,
   Cloud,
-  Thermometer,
   Clock,
   Book,
   Bell,
-  Cpu,
   Menu,
   X,
 } from "lucide-react"
@@ -38,12 +36,6 @@ export function MobileNav({ className }: MobileNavProps) {
       icon: Radio,
       href: "/dashboard/devices",
       active: pathname.startsWith("/dashboard/devices"),
-    },
-    {
-      label: "ระบบควบคุม",
-      icon: Cpu,
-      href: "/dashboard/system",
-      active: pathname.startsWith("/dashboard/system") || pathname.startsWith("/dashboard/control"),
     },
     {
       label: "Gateway",

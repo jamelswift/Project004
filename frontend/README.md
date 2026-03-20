@@ -69,7 +69,7 @@ frontend/
 
 ## 🎯 Features
 
-- ✅ Device Management - Control IoT devices
+- ✅ Device Management - Monitor IoT devices
 - ✅ Sensor Monitoring - View sensor data in real-time
 - ✅ Weather Widget - Display weather information
 - ✅ Dashboard - Overview of all data
@@ -83,9 +83,7 @@ All API calls point to backend:
 - Environment variable: `NEXT_PUBLIC_API_URL`
 
 ### Updated Components
-- `components/device-control.tsx` - Calls `/api/devices`
 - `components/weather-widget.tsx` - Calls `/api/weather`
-- `app/dashboard/control/page.tsx` - Device control page
 - `app/dashboard/history/page.tsx` - Sensor history page
 - `app/admin/page.tsx` - Admin dashboard
 
