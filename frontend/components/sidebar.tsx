@@ -7,6 +7,7 @@ import { Settings, FileText, User, LogOut } from "lucide-react"
 import { getCurrentUser, logout } from "@/lib/auth"
 import type { User as UserType } from "@/types"
 import { Button } from "@/components/ui/button"
+import { MobileNav } from "@/components/mobile-nav"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -50,7 +51,7 @@ export function Sidebar() {
 
     return (
         <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-zinc-200">
-            <div className="max-w-screen-2xl mx-auto h-16 px-8 flex items-center justify-between">
+            <div className="max-w-screen-2xl mx-auto h-16 px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
                 <Link href="/dashboard" className="flex items-center gap-3">
                     <div className="w-8 h-8 flex items-center justify-center rounded-md border border-zinc-300 text-sm font-semibold text-zinc-900">
                         Z
@@ -59,13 +60,13 @@ export function Sidebar() {
                         <div className="text-base font-semibold text-zinc-900 tracking-wide">
                             zentro
                         </div>
-                        <div className="text-xs text-zinc-500">
+                        <div className="hidden lg:block text-xs text-zinc-500">
                             แพลตฟอร์ม IoT ที่รวมศูนย์และใช้บนคลาวด์
                         </div>
                     </div>
                 </Link>
 
-                <nav className="flex items-center gap-8 text-[15px] whitespace-nowrap">
+                <nav className="hidden xl:flex items-center gap-8 text-[15px] whitespace-nowrap">
                     {routes.map((route) => (
                         <Link
                             key={route.href}
@@ -81,13 +82,15 @@ export function Sidebar() {
                     ))}
                 </nav>
 
-                <div className="flex items-center gap-6 text-zinc-600">
-                    <Link href="/docs" className="hover:text-black transition">
+                <div className="flex items-center gap-2 sm:gap-4 text-zinc-600">
+                    <Link href="/docs" className="hidden sm:inline-flex hover:text-black transition">
                         <FileText className="w-5 h-5" />
                     </Link>
-                    <Link href="/dashboard/settings" className="hover:text-black transition">
+                    <Link href="/dashboard/settings" className="hidden sm:inline-flex hover:text-black transition">
                         <Settings className="w-5 h-5" />
                     </Link>
+
+                    <MobileNav />
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>

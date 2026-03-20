@@ -27,7 +27,7 @@ import { PutCommand, QueryCommand, ScanCommand, GetCommand, UpdateCommand } from
 import { dynamoDb } from './aws/dynamodb.js';
 import { randomUUID } from 'crypto';
 import { hashPassword, verifyPassword, generateAccessToken, generateRefreshToken, authenticate, AuthRequest, verifyRefreshToken, ACCESS_TOKEN_TTL_MS, REFRESH_TOKEN_TTL_MS } from './middleware/auth.js';
-import { sendWelcomeEmail, logNotification, sendPasswordResetEmail } from './services/email.service.js';
+import { sendWelcomeEmail, logNotification, sendPasswordResetEmail, sendAlertEmail } from './services/email.service.js';
 import { IoTDataPlaneClient, PublishCommand } from '@aws-sdk/client-iot-data-plane';
 import { publishToTopic, updateThingShadow } from './services/iot.service.js';
 import { DeviceAccessService, DeviceRole } from './services/device-access.service.js';
@@ -69,6 +69,7 @@ interface Database {
   devices: Device[];
   sensors: Sensor[];
   notifications: any[];
+  notificationPreferences: Record<string, { emailEnabled: boolean; pushEnabled: boolean; updatedAt: string }>;
 }
 
 interface APIResponse<T> {
@@ -836,6 +837,7 @@ const db: Database = {
     },
   ],
   notifications: [],
+  notificationPreferences: {},
 };
 
 const MAX_GATEWAY_READINGS = 200;
@@ -2269,14 +2271,35 @@ app.get('/api/notifications', (req: Request, res: Response) => {
 });
 
 app.post('/api/notifications/email', (req: Request, res: Response) => {
+  (async () => {
   try {
     const { to, subject, message } = req.body;
 
+    if (!to || !subject || !message) {
+      return res.status(400).json({ success: false, error: 'to, subject, message are required' });
+    }
+
+    const normalizedEmail = String(to).toLowerCase().trim();
+    const pref = db.notificationPreferences[normalizedEmail];
+
+    if (pref && pref.emailEnabled === false) {
+      return res.status(200).json({
+        success: true,
+        skipped: true,
+        message: 'Email notifications are disabled for this user',
+      });
+    }
+
+    const sent = await sendAlertEmail(normalizedEmail, String(subject), String(message));
+    if (!sent) {
+      return res.status(500).json({ success: false, error: 'Email transport failed' });
+    }
+
     const notification = {
       id: Date.now(),
-      to,
-      subject,
-      message,
+      to: normalizedEmail,
+      subject: String(subject),
+      message: String(message),
       status: 'sent',
       timestamp: new Date().toISOString(),
     };
@@ -2288,17 +2311,51 @@ app.post('/api/notifications/email', (req: Request, res: Response) => {
     res.json({
       success: true,
       message: "Email sent successfully",
+      transportMode: process.env.EMAIL_USER ? 'smtp' : 'dev-log',
       notification,
     });
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to send email" });
   }
+  })();
+});
+
+app.get('/api/notifications/preferences/:email', (req: Request, res: Response) => {
+  const email = String(req.params.email || '').toLowerCase().trim();
+  if (!email) {
+    return res.status(400).json({ success: false, error: 'email is required' });
+  }
+
+  const preference = db.notificationPreferences[email] || {
+    emailEnabled: true,
+    pushEnabled: false,
+    updatedAt: new Date().toISOString(),
+  };
+
+  return res.json({ success: true, data: preference });
+});
+
+app.put('/api/notifications/preferences', (req: Request, res: Response) => {
+  const { email, emailEnabled, pushEnabled } = req.body || {};
+  const normalizedEmail = String(email || '').toLowerCase().trim();
+
+  if (!normalizedEmail) {
+    return res.status(400).json({ success: false, error: 'email is required' });
+  }
+
+  const preference = {
+    emailEnabled: Boolean(emailEnabled),
+    pushEnabled: Boolean(pushEnabled),
+    updatedAt: new Date().toISOString(),
+  };
+
+  db.notificationPreferences[normalizedEmail] = preference;
+  return res.json({ success: true, data: preference });
 });
 
 // ==================== THRESHOLDS API ====================
 import { thresholdService } from './services/threshold.service.js';
-import { sendAlertEmail } from './services/email.service.js';
 import { deviceRegistrationService } from './services/device-registration.service.js';
 
 // α╕¬α╕úα╣ëα╕▓α╕ç Threshold α╣âα╕½α╕íα╣ê
@@ -2424,17 +2481,16 @@ app.delete('/api/alerts/:id', async (req: Request, res: Response) => {
 app.post('/api/alerts/test', async (req: Request, res: Response) => {
   try {
     const { deviceId, sensorType, value, message, level } = req.body;
-    
-    const notification = {
-      id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+
+    const notification = await thresholdService.createNotification({
       deviceId: deviceId || 'TEST_DEVICE',
       sensorType: sensorType || 'temperature',
-      message: message || `≡ƒÜ¿ Test Alert - α╕äα╣êα╕▓ ${value || 0} α╣Çα╕üα╕┤α╕Öα╕éα╕╡α╕öα╕êα╕│α╕üα╕▒α╕ö`,
-      level: level || 'critical',
-      value: value || 0,
-      time: new Date().toISOString(),
-      isRead: false,
-    };
+      message: message || `Test Alert - value ${(value ?? 0).toString()}`,
+      severity: level || 'critical',
+      currentValue: typeof value === 'number' ? value : Number(value ?? 0),
+      thresholdValue: null,
+      thresholdType: null,
+    });
 
     db.notifications.push(notification);
     console.log(`[Test Alert Created] ${notification.message}`);

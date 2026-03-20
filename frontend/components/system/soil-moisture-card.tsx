@@ -85,7 +85,7 @@ export function SoilMoistureCard() {
           <div className="flex items-center gap-2">
             <Droplet className={`h-5 w-5 ${status.color}`} />
             <div>
-              <CardTitle className="text-lg font-bold">
+              <CardTitle className="text-base sm:text-lg font-bold leading-tight">
                 {soilData?.name || 'เซ็นเซอร์ความชื้นในดิน'}
               </CardTitle>
               <CardDescription className="text-xs">
@@ -118,9 +118,9 @@ export function SoilMoistureCard() {
             {/* Moisture Level Display */}
             <div className="space-y-2">
               <div className="text-xs font-medium text-gray-600">ระดับความชื้น</div>
-              <div className="text-4xl font-bold">
+              <div className="text-3xl sm:text-4xl font-bold break-words">
                 {moistureValue?.toFixed(1) || '0'}
-                <span className="text-xl text-gray-600 ml-2">{soilData?.unit || '%'}</span>
+                <span className="text-lg sm:text-xl text-gray-600 ml-2">{soilData?.unit || '%'}</span>
               </div>
               <div className={`text-sm font-semibold ${status.color}`}>
                 {status.label}
@@ -148,19 +148,19 @@ export function SoilMoistureCard() {
             </div>
 
             {/* Additional Info */}
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t">
               <div>
                 <p className="text-xs text-gray-600">รหัสเซ็นเซอร์</p>
-                <p className="text-sm font-mono text-gray-800">{soilData?.sensorId}</p>
+                <p className="text-xs sm:text-sm font-mono text-gray-800 break-all">{soilData?.sensorId}</p>
               </div>
               <div>
                 <p className="text-xs text-gray-600">อัปเดตล่าสุด</p>
-                <p className="text-sm font-mono text-gray-800">{lastUpdate}</p>
+                <p className="text-xs sm:text-sm font-mono text-gray-800">{lastUpdate}</p>
               </div>
             </div>
 
             {/* Moisture Indicators */}
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
               <div className="text-center p-2 bg-white rounded border">
                 <p className="text-xs text-gray-600">สถานะดิน</p>
                 <p className="text-xs font-semibold mt-1">

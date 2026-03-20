@@ -9,10 +9,93 @@ import { Input } from "@/components/ui/input"
 import { Bell, Moon, Sun, Shield, Key, Globe, Smartphone, Monitor } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useLanguage } from "@/contexts/language-context"
+import { useEffect, useState } from "react"
+import { getCurrentUser } from "@/lib/auth"
+import {
+    getNotificationPreferences,
+    requestNotificationPermission,
+    saveNotificationPreferences,
+    sendEmailNotification,
+    showBrowserNotification,
+} from "@/lib/notifications"
 
 export default function SettingsPage() {
     const { setTheme, theme } = useTheme()
     const { language, setLanguage, t } = useLanguage()
+    const [emailNotifications, setEmailNotifications] = useState(true)
+    const [pushNotifications, setPushNotifications] = useState(false)
+    const [savingPrefs, setSavingPrefs] = useState(false)
+    const [sendingTest, setSendingTest] = useState(false)
+    const currentUser = getCurrentUser()
+
+    useEffect(() => {
+        let mounted = true
+
+        const loadPreferences = async () => {
+            if (!currentUser?.email) return
+            const prefs = await getNotificationPreferences(currentUser.email)
+            if (!mounted) return
+
+            if (prefs) {
+                setEmailNotifications(Boolean(prefs.emailEnabled))
+                setPushNotifications(Boolean(prefs.pushEnabled))
+                return
+            }
+
+            if (typeof window !== "undefined" && "Notification" in window) {
+                setPushNotifications(Notification.permission === "granted")
+            }
+        }
+
+        loadPreferences()
+        return () => {
+            mounted = false
+        }
+    }, [currentUser?.email])
+
+    const persistPreferences = async (nextEmail: boolean, nextPush: boolean) => {
+        if (!currentUser?.email) return
+        setSavingPrefs(true)
+        await saveNotificationPreferences({
+            email: currentUser.email,
+            emailEnabled: nextEmail,
+            pushEnabled: nextPush,
+        })
+        setSavingPrefs(false)
+    }
+
+    const handleToggleEmail = async (checked: boolean) => {
+        setEmailNotifications(checked)
+        await persistPreferences(checked, pushNotifications)
+    }
+
+    const handleTogglePush = async (checked: boolean) => {
+        let enabled = checked
+
+        if (checked) {
+            enabled = await requestNotificationPermission()
+        }
+
+        setPushNotifications(enabled)
+        await persistPreferences(emailNotifications, enabled)
+    }
+
+    const handleTestEmail = async () => {
+        if (!currentUser?.email) return
+        setSendingTest(true)
+        await sendEmailNotification(
+            currentUser.email,
+            "[ทดสอบ] ระบบแจ้งเตือน IoT",
+            "อีเมลนี้คือการทดสอบการแจ้งเตือนจากหน้าตั้งค่า",
+        )
+        setSendingTest(false)
+    }
+
+    const handleTestPush = () => {
+        showBrowserNotification("[ทดสอบ] Push Notification", {
+            body: "ถ้าเห็นข้อความนี้ แปลว่าการแจ้งเตือนบนเบราว์เซอร์ทำงานแล้ว",
+        })
+    }
 
     return (
         <div className="space-y-6 animate-in fade-in duration-500">
@@ -117,7 +200,7 @@ export default function SettingsPage() {
                                         </p>
                                     </div>
                                 </div>
-                                <Switch defaultChecked />
+                                <Switch checked={emailNotifications} onCheckedChange={handleToggleEmail} />
                             </div>
 
                             <div className="flex items-center justify-between p-4 rounded-xl bg-white/20 backdrop-blur-sm border border-white/20">
@@ -132,8 +215,21 @@ export default function SettingsPage() {
                                         </p>
                                     </div>
                                 </div>
-                                <Switch defaultChecked />
+                                <Switch checked={pushNotifications} onCheckedChange={handleTogglePush} />
                             </div>
+
+                            <div className="flex flex-col sm:flex-row gap-3">
+                                <Button type="button" variant="secondary" onClick={handleTestEmail} disabled={!currentUser?.email || sendingTest}>
+                                    {sendingTest ? "กำลังส่งอีเมลทดสอบ..." : "ทดสอบอีเมล"}
+                                </Button>
+                                <Button type="button" variant="secondary" onClick={handleTestPush} disabled={!pushNotifications}>
+                                    ทดสอบ Push
+                                </Button>
+                            </div>
+
+                            <p className="text-xs text-white/85">
+                                {savingPrefs ? "กำลังบันทึกการตั้งค่า..." : "บันทึกการตั้งค่าแล้ว"}
+                            </p>
                         </CardContent>
                     </Card>
                 </TabsContent>

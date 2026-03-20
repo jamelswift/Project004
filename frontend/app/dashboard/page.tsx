@@ -273,10 +273,10 @@ export default function DashboardPage() {
   const systemOnline = stats.activeNodes > 0
 
   return (
-    <div className="mx-auto max-w-[1500px] px-8 lg:px-14 py-14 space-y-16 bg-gradient-to-b from-white to-slate-50 dark:from-slate-950 dark:to-slate-900 min-h-screen">
+    <div className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-14 py-6 sm:py-10 lg:py-14 space-y-8 sm:space-y-12 lg:space-y-16 bg-gradient-to-b from-white to-slate-50 dark:from-slate-950 dark:to-slate-900 min-h-screen">
 
       {/* ================= SENSOR SUMMARY ================= */}
-      <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:gap-6 md:grid-cols-2 xl:grid-cols-4">
         {[
           { title: "อุณหภูมิ", value: stats.temperature, unit: "°C", icon: Thermometer },
           { title: "ความชื้นในอากาศ", value: stats.humidity, unit: "%", icon: Droplets },
@@ -288,7 +288,7 @@ export default function DashboardPage() {
             <div
               key={card.title}
               className="group relative rounded-3xl border border-slate-200/70
-              bg-white backdrop-blur-xl p-7 min-h-[220px]
+              bg-white backdrop-blur-xl p-5 sm:p-6 lg:p-7 min-h-[180px] sm:min-h-[220px]
               shadow-sm hover:shadow-2xl hover:-translate-y-1
               transition-all duration-500"
             >
@@ -300,20 +300,20 @@ export default function DashboardPage() {
                   {card.title}
                 </p>
 
-                <div className="h-14 w-14 rounded-2xl bg-slate-100
+                <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-2xl bg-slate-100
                 flex items-center justify-center group-hover:scale-110 transition">
-                  <Icon className="h-6 w-6 text-slate-700" />
+                  <Icon className="h-5 w-5 sm:h-6 sm:w-6 text-slate-700" />
                 </div>
               </div>
 
-              <div className="relative mt-6 text-5xl font-semibold text-slate-900">
+              <div className="relative mt-4 sm:mt-6 text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-900">
                 {card.value.toFixed(1)}
-                <span className="ml-2 text-lg text-slate-400">
+                <span className="ml-2 text-sm sm:text-base lg:text-lg text-slate-400">
                   {card.unit}
                 </span>
               </div>
 
-              <div className="relative pt-5 mt-6 border-t border-slate-200 text-sm text-slate-500">
+              <div className="relative pt-4 mt-4 sm:pt-5 sm:mt-6 border-t border-slate-200 text-xs sm:text-sm text-slate-500">
                 ค่าเฉลี่ยข้อมูลล่าสุด
               </div>
             </div>
@@ -323,10 +323,10 @@ export default function DashboardPage() {
 
       {/* ================= MAP SECTION ================= */}
       <div className="rounded-3xl border border-slate-200 bg-white
-      p-10 shadow-sm hover:shadow-xl transition-all duration-500">
+      p-4 sm:p-6 lg:p-10 shadow-sm hover:shadow-xl transition-all duration-500">
 
         <div className="mb-6">
-          <h2 className="text-2xl font-semibold text-slate-900">
+          <h2 className="text-lg sm:text-xl lg:text-2xl font-semibold text-slate-900">
             แผนที่แสดงตำแหน่งอุปกรณ์ภายในระบบ
           </h2>
           <p className="text-sm text-slate-500 mt-2">
@@ -340,18 +340,18 @@ export default function DashboardPage() {
       <NetworkTopology />
 
       {/* ================= OVERVIEW SECTION ================= */}
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid gap-4 sm:gap-6 lg:gap-8 lg:grid-cols-3">
 
         {/* ===== SYSTEM OVERVIEW CARD ===== */}
         <div className="rounded-3xl border border-slate-200 bg-white
-        p-8 space-y-8 shadow-sm hover:shadow-xl transition-all duration-500">
+        p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-8 shadow-sm hover:shadow-xl transition-all duration-500">
 
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-blue-50 flex items-center justify-center">
                 <Server className="h-5 w-5 text-blue-600" />
               </div>
-              <h3 className="text-xl font-semibold text-slate-900">
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-900">
                 ภาพรวมระบบ
               </h3>
             </div>
@@ -368,8 +368,8 @@ export default function DashboardPage() {
           </div>
 
           {/* Status Box */}
-          <div className="rounded-2xl bg-slate-50 p-6 space-y-6 border border-slate-200/70">
-            <div className="grid grid-cols-2 gap-6 text-sm">
+          <div className="rounded-2xl bg-slate-50 p-4 sm:p-6 space-y-4 sm:space-y-6 border border-slate-200/70">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 text-sm">
 
               <div>
                 <div className="flex items-center gap-2 text-slate-500">
@@ -408,11 +408,11 @@ export default function DashboardPage() {
           </div>
 
           {/* Online Progress */}
-          <div className="rounded-2xl bg-slate-50 p-6 space-y-4 border border-slate-200/70">
-            <div className="flex justify-between items-end">
-              <p className="text-4xl font-semibold text-slate-900">
+          <div className="rounded-2xl bg-slate-50 p-4 sm:p-6 space-y-4 border border-slate-200/70">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-2">
+              <p className="text-3xl sm:text-4xl font-semibold text-slate-900">
                 {gatewayStatus.activeNodes}
-                <span className="text-lg text-slate-400">
+                <span className="text-base sm:text-lg text-slate-400">
                   {" "} / {gatewayStatus.totalNodes} โหนด
                 </span>
               </p>

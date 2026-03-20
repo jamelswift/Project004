@@ -81,7 +81,7 @@ export function MobileNav({ className }: MobileNavProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="md:hidden rounded-lg"
+        className={cn("xl:hidden rounded-lg", className)}
         onClick={() => setIsOpen(!isOpen)}
       >
         {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -92,11 +92,11 @@ export function MobileNav({ className }: MobileNavProps) {
         <>
           {/* Backdrop */}
           <div
-            className="fixed inset-0 bg-black/30 z-40 md:hidden"
+            className="fixed inset-0 bg-black/30 z-40 xl:hidden"
             onClick={() => setIsOpen(false)}
           />
           {/* Drawer */}
-          <div className="fixed left-0 top-0 h-screen w-64 bg-gradient-to-b from-blue-600 via-blue-700 to-blue-800 shadow-xl z-50 md:hidden overflow-y-auto">
+          <div className="fixed left-0 top-0 h-screen w-[85vw] max-w-xs bg-gradient-to-b from-blue-600 via-blue-700 to-blue-800 shadow-xl z-50 xl:hidden overflow-y-auto">
             <div className="flex flex-col space-y-4 py-6">
               <div className="px-4">
                 <div className="flex items-center gap-3 mb-8 px-2">

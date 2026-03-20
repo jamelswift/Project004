@@ -17,6 +17,38 @@ export async function sendEmailNotification(to: string, subject: string, message
   }
 }
 
+export interface NotificationPreferencesPayload {
+  email: string
+  emailEnabled: boolean
+  pushEnabled: boolean
+}
+
+export async function getNotificationPreferences(email: string) {
+  try {
+    const response = await fetch(`${API_URL}/api/notifications/preferences/${encodeURIComponent(email)}`)
+    const data = await response.json()
+    return data.success ? data.data : null
+  } catch (error) {
+    console.error("Error fetching notification preferences:", error)
+    return null
+  }
+}
+
+export async function saveNotificationPreferences(payload: NotificationPreferencesPayload) {
+  try {
+    const response = await fetch(`${API_URL}/api/notifications/preferences`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+    const data = await response.json()
+    return data.success ? data.data : null
+  } catch (error) {
+    console.error("Error saving notification preferences:", error)
+    return null
+  }
+}
+
 export function checkTimeForLightControl() {
   const now = new Date()
   const hour = now.getHours()
@@ -140,9 +172,30 @@ export async function deleteNotification(id: string) {
   }
 }
 
+export async function createTestAlert(input: {
+  deviceId: string
+  sensorType?: string
+  value?: number
+  message?: string
+  level?: "info" | "warning" | "error" | "critical"
+}) {
+  try {
+    const response = await fetch(`${API_URL}/api/alerts/test`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    })
+    const data = await response.json()
+    return data.success ? data.notification : null
+  } catch (error) {
+    console.error("Error creating test alert:", error)
+    return null
+  }
+}
+
 // ==================== BROWSER NOTIFICATION ====================
 
-export function requestNotificationPermission() {
+export async function requestNotificationPermission() {
   if (!("Notification" in window)) {
     console.log("This browser does not support notifications")
     return false
@@ -153,9 +206,8 @@ export function requestNotificationPermission() {
   }
 
   if (Notification.permission !== "denied") {
-    Notification.requestPermission().then((permission) => {
-      return permission === "granted"
-    })
+    const permission = await Notification.requestPermission()
+    return permission === "granted"
   }
 
   return false

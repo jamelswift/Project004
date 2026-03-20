@@ -19,9 +19,10 @@ import { th } from "date-fns/locale"
 
 interface NotificationCenterProps {
   deviceId?: string
+  refreshToken?: number
 }
 
-export default function NotificationCenter({ deviceId }: NotificationCenterProps) {
+export default function NotificationCenter({ deviceId, refreshToken = 0 }: NotificationCenterProps) {
   const [notifications, setNotifications] = useState<NotificationAlert[]>([])
   const [loading, setLoading] = useState(false)
   const [browserNotificationsEnabled, setBrowserNotificationsEnabled] = useState(false)
@@ -34,7 +35,7 @@ export default function NotificationCenter({ deviceId }: NotificationCenterProps
     // Refresh notifications every 30 seconds
     const interval = setInterval(loadNotifications, 30000)
     return () => clearInterval(interval)
-  }, [deviceId])
+  }, [deviceId, refreshToken])
 
   const loadNotifications = async () => {
     setLoading(true)
@@ -57,8 +58,8 @@ export default function NotificationCenter({ deviceId }: NotificationCenterProps
     }
   }
 
-  const handleRequestPermission = () => {
-    const granted = requestNotificationPermission()
+  const handleRequestPermission = async () => {
+    const granted = await requestNotificationPermission()
     setBrowserNotificationsEnabled(granted)
   }
 
