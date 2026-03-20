@@ -227,12 +227,12 @@ export default function SimulatorPage() {
                 <Label className="text-white">{item.label}</Label>
                 <Input
                   type="number"
-                  value={(manual as any)[item.key]}
+                  value={manual[item.key as keyof typeof manual] ?? ""}
                   onChange={(e) =>
-                    setManual({ ...manual, [item.key]: e.target.value })
+                    setManual((prev) => ({ ...prev, [item.key]: e.target.value }))
                   }
                   disabled={isRunning}
-                  className="bg-white/20 border-white/30 text-white placeholder:text-white/60"
+                  className="bg-white border-white/60 text-black placeholder:text-slate-500 font-medium"
                 />
               </div>
             ))}
@@ -262,7 +262,7 @@ export default function SimulatorPage() {
             <SensorMetricCard icon={<Droplets className="h-4 w-4 text-white" />} label="ความชื้น" value={sensorData.humidity.toFixed(1)} unit="%" gradient="bg-gradient-to-br from-blue-500 via-cyan-500 to-teal-600" />
             <SensorMetricCard icon={<Sun className="h-4 w-4 text-white" />} label="แสง" value={sensorData.light.toFixed(0)} unit="Lux" gradient="bg-gradient-to-br from-amber-500 via-orange-500 to-yellow-600" />
             <SensorMetricCard icon={<CloudRain className="h-4 w-4 text-white" />} label="ฝน" value={sensorData.rain.toFixed(1)} unit="มม./ชม." gradient="bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600" />
-            <SensorMetricCard icon={<Wind className="h-4 w-4 text-white" />} label="PM2.5" value={sensorData.pm25.toFixed(0)} unit="µg/m³" gradient="bg-gradient-to-br from-slate-500 via-gray-500 to-zinc-600" />
+            <SensorMetricCard icon={<Wind className="h-4 w-4 text-white" />} label="PM2.5" value={(sensorData.pm25 ?? 0).toFixed(0)} unit="µg/m³" gradient="bg-gradient-to-br from-slate-500 via-gray-500 to-zinc-600" />
           </div>
         </section>
 
