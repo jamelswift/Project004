@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useMemo } from "react"
 import {
   Thermometer,
   Droplets,
@@ -13,7 +13,20 @@ import {
   Bell,
   Battery,
   CheckCircle2,
+  BarChart3,
+  History,
+  RefreshCw,
 } from "lucide-react"
+import {
+  ResponsiveContainer,
+  Line,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ComposedChart,
+  Legend,
+} from "recharts"
 
 import { DashboardMap } from "@/components/system/dashboard-map"
 import { NetworkTopology } from "@/components/system/network-topology"
@@ -55,7 +68,75 @@ interface GatewayStatus {
   lastUpdate: string
 }
 
+interface HistoryPoint {
+  timestamp: string
+  temperature: number | null
+  humidity: number | null
+  light: number | null
+  soil: number | null
+}
+
+type MetricKey = "temperature" | "humidity" | "light" | "soil"
+type TimeRangeKey = "1h" | "24h" | "7d"
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+
+const metricColors: Record<MetricKey, string> = {
+  temperature: "#ef4444",
+  humidity: "#0ea5e9",
+  light: "#f59e0b",
+  soil: "#10b981",
+}
+
+function getTimeRangeMs(range: TimeRangeKey) {
+  switch (range) {
+    case "1h":
+      return 60 * 60 * 1000
+    case "24h":
+      return 24 * 60 * 60 * 1000
+    case "7d":
+      return 7 * 24 * 60 * 60 * 1000
+    default:
+      return 24 * 60 * 60 * 1000
+  }
+}
+
+function formatHistoryTime(value: string, range: TimeRangeKey) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "-"
+
+  if (range === "7d") {
+    return date.toLocaleDateString("th-TH", {
+      day: "2-digit",
+      month: "short",
+    })
+  }
+
+  return date.toLocaleTimeString("th-TH", {
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+}
+
+function formatThaiDateTime(value?: string) {
+  if (!value) return "-"
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return "-"
+  return date.toLocaleString("th-TH", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  })
+}
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null
+  const parsed = typeof value === "number" ? value : Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<AverageStats>({
@@ -84,6 +165,12 @@ export default function DashboardPage() {
     { id: 4, name: "โหนด D", battery: 23 },
     { id: 5, name: "โหนด E", battery: 91 },
   ])
+  const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
+  const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null)
+  const [historyData, setHistoryData] = useState<HistoryPoint[]>([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [historyReady, setHistoryReady] = useState(false)
 
   // คำนวณค่าเฉลี่ยจากโหนดทั้งหมด
   const calculateAverages = useCallback((readings: SensorReading[]): AverageStats => {
@@ -241,18 +328,110 @@ export default function DashboardPage() {
     }
   }, [calculateAverages])
 
+  const fetchHistoryData = useCallback(async (range: TimeRangeKey) => {
+    setHistoryLoading(true)
+    setHistoryError(null)
+
+    const limitByRange: Record<TimeRangeKey, number> = {
+      "1h": 2000,
+      "24h": 10000,
+      "7d": 30000,
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/sensor/all?limit=${limitByRange[range]}`, {
+        cache: "no-store",
+      })
+
+      if (!response.ok) {
+        throw new Error(`API Error: ${response.status}`)
+      }
+
+      const payload = await response.json()
+      if (payload?.fallback) {
+        throw new Error("Database unavailable: backend returned fallback data")
+      }
+
+      const rows = Array.isArray(payload?.data) ? payload.data : []
+      const now = Date.now()
+      const rangeMs = getTimeRangeMs(range)
+
+      const normalized: HistoryPoint[] = rows
+        .map((item: any) => ({
+          timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
+          temperature: toNullableNumber(item.temperature),
+          humidity: toNullableNumber(item.humidity),
+          light: toNullableNumber(item.light),
+          soil: toNullableNumber(item.soil),
+        }))
+        .filter((item: HistoryPoint) => {
+          const time = new Date(item.timestamp).getTime()
+          if (Number.isNaN(time)) return false
+
+          const hasMetric =
+            item.temperature !== null ||
+            item.humidity !== null ||
+            item.light !== null ||
+            item.soil !== null
+
+          return hasMetric && now - time <= rangeMs
+        })
+        .sort(
+          (a: HistoryPoint, b: HistoryPoint) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        )
+
+      setHistoryData(normalized)
+      setHistoryReady(true)
+    } catch (error) {
+      console.error("[Dashboard] Failed to fetch history data from database:", error)
+      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังจากฐานข้อมูลได้")
+      if (!historyReady) setHistoryData([])
+    } finally {
+      setHistoryLoading(false)
+    }
+  }, [historyReady])
+
   useEffect(() => {
     fetchGatewayData()
     fetchGatewayStatus()
+    fetchHistoryData(selectedRange)
     
     // อัปเดตทุก 5 วินาที
     const interval = setInterval(() => {
       fetchGatewayData()
       fetchGatewayStatus()
-    }, 5000)
+      fetchHistoryData(selectedRange)
+    }, 15000)
     
     return () => clearInterval(interval)
-  }, [fetchGatewayData, fetchGatewayStatus])
+  }, [fetchGatewayData, fetchGatewayStatus, fetchHistoryData, selectedRange])
+
+  const chartData = useMemo(() => {
+    return historyData.map((item) => ({
+      time: formatHistoryTime(item.timestamp, selectedRange),
+      fullTime: item.timestamp,
+      temperature: item.temperature,
+      humidity: item.humidity,
+      light: item.light,
+      soil: item.soil,
+    }))
+  }, [historyData, selectedRange])
+
+  const latestChartPoint = chartData.length > 0 ? chartData[chartData.length - 1] : null
+
+  const rangeLabels: Record<TimeRangeKey, string> = {
+    "1h": "1 ชม.",
+    "24h": "24 ชม.",
+    "7d": "7 วัน",
+  }
+
+  const metricOptions: Array<{ key: MetricKey; label: string; textClass: string; borderClass: string }> = [
+    { key: "temperature", label: "อุณหภูมิ", textClass: "text-rose-600", borderClass: "border-rose-200" },
+    { key: "humidity", label: "ความชื้นอากาศ", textClass: "text-sky-600", borderClass: "border-sky-200" },
+    { key: "light", label: "ความเข้มแสง", textClass: "text-amber-600", borderClass: "border-amber-200" },
+    { key: "soil", label: "ความชื้นดิน", textClass: "text-emerald-600", borderClass: "border-emerald-200" },
+  ]
 
   const uptime =
     stats.totalNodes > 0
@@ -338,6 +517,153 @@ export default function DashboardPage() {
       </div>
 
       <NetworkTopology />
+
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 lg:p-8 shadow-sm hover:shadow-xl transition-all duration-500">
+        <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-slate-100 flex items-center justify-center">
+              <BarChart3 className="h-5 w-5 text-slate-700" />
+            </div>
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-900">กราฟแนวโน้มข้อมูลย้อนหลัง</h3>
+              <p className="text-sm text-slate-500">อัปเดตล่าสุด: {chartData.length > 0 ? formatThaiDateTime(String(chartData[chartData.length - 1]?.fullTime)) : "-"}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {(["1h", "24h", "7d"] as TimeRangeKey[]).map((range) => (
+              <button
+                key={range}
+                onClick={() => setSelectedRange(range)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all ${
+                  selectedRange === range
+                    ? "bg-slate-900 text-white"
+                    : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {range}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] text-slate-500">อุณหภูมิ</p>
+            <p className="text-sm font-semibold text-rose-600">{latestChartPoint?.temperature ?? "-"}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] text-slate-500">ความชื้นอากาศ</p>
+            <p className="text-sm font-semibold text-sky-600">{latestChartPoint?.humidity ?? "-"}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] text-slate-500">ความเข้มแสง</p>
+            <p className="text-sm font-semibold text-amber-600">{latestChartPoint?.light ?? "-"}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2">
+            <p className="text-[11px] text-slate-500">ความชื้นดิน</p>
+            <p className="text-sm font-semibold text-emerald-600">{latestChartPoint?.soil ?? "-"}</p>
+          </div>
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {metricOptions.map((metric) => {
+            const isActive = selectedMetric === metric.key
+
+            return (
+              <button
+                key={metric.key}
+                onClick={() => setSelectedMetric((prev) => (prev === metric.key ? null : metric.key))}
+                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                  isActive
+                    ? `${metric.borderClass} bg-white ${metric.textClass}`
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                {metric.label}
+              </button>
+            )
+          })}
+
+          <span className="text-[11px] text-slate-400">
+            {selectedMetric ? "แสดงเฉพาะค่าที่เลือก (กดซ้ำเพื่อกลับภาพรวม)" : "ภาพรวม: แสดงทุกค่า"}
+          </span>
+        </div>
+
+        <div className="relative h-[320px] rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3">
+          {historyLoading && chartData.length > 0 ? (
+            <div className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm">
+              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              กำลังรีเฟรช {rangeLabels[selectedRange]}
+            </div>
+          ) : null}
+
+          {!historyReady && historyLoading ? (
+            <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
+              <RefreshCw className="mb-2 h-5 w-5 animate-spin" />
+              <p className="font-medium text-slate-700">กำลังโหลดข้อมูลย้อนหลังจากฐานข้อมูล...</p>
+            </div>
+          ) : chartData.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
+              <History className="mb-3 h-10 w-10 text-slate-300" />
+              <p className="font-medium text-slate-700">ยังไม่มีข้อมูลย้อนหลัง</p>
+              <p className="mt-1 text-sm">ยังไม่มีข้อมูลจากฐานข้อมูลในช่วงเวลาที่เลือก</p>
+              {historyError ? <p className="mt-2 text-xs text-red-500">{historyError}</p> : null}
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                <CartesianGrid stroke="#d7e2ee" strokeDasharray="4 4" vertical={false} />
+                <XAxis
+                  dataKey="time"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                  minTickGap={28}
+                  interval="preserveStartEnd"
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                  width={42}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: 16,
+                    border: "1px solid rgba(226,232,240,0.85)",
+                    boxShadow: "0 16px 36px rgba(15,23,42,0.08)",
+                    backgroundColor: "rgba(255,255,255,0.96)",
+                  }}
+                  formatter={(value, name) => {
+                    if (value === null || value === undefined) return ["-", name]
+                    if (Array.isArray(value)) return [value.join(", "), name]
+                    return [String(value), name]
+                  }}
+                  labelFormatter={(label, payload) => {
+                    const raw = payload?.[0]?.payload?.fullTime
+                    return raw ? formatThaiDateTime(raw) : String(label)
+                  }}
+                />
+                {!selectedMetric ? <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "6px" }} /> : null}
+
+                {selectedMetric === null || selectedMetric === "temperature" ? (
+                  <Line type="monotone" dataKey="temperature" name="อุณหภูมิ" stroke={metricColors.temperature} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                ) : null}
+                {selectedMetric === null || selectedMetric === "humidity" ? (
+                  <Line type="monotone" dataKey="humidity" name="ความชื้นอากาศ" stroke={metricColors.humidity} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                ) : null}
+                {selectedMetric === null || selectedMetric === "light" ? (
+                  <Line type="monotone" dataKey="light" name="ความเข้มแสง" stroke={metricColors.light} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                ) : null}
+                {selectedMetric === null || selectedMetric === "soil" ? (
+                  <Line type="monotone" dataKey="soil" name="ความชื้นดิน" stroke={metricColors.soil} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                ) : null}
+              </ComposedChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
 
       {/* ================= OVERVIEW SECTION ================= */}
       <div className="grid gap-4 sm:gap-6 lg:gap-8 lg:grid-cols-3">
