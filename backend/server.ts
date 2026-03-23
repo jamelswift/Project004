@@ -3744,7 +3744,7 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
   try {
     const { email } = req.body;
     if (!email) {
-      return res.status(400).json({ error: 'α╕üα╕úα╕╕α╕ôα╕▓α╕úα╕░α╕Üα╕╕α╕¡α╕╡α╣Çα╕íα╕Ñ' });
+      return res.status(400).json({ error: 'กรุณากรอกอีเมล' });
     }
 
     const normalizedEmail = String(email).toLowerCase().trim();
@@ -3766,12 +3766,12 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       }
     } catch (queryError) {
       console.error('[Forgot Password] Query via EmailIndex failed. Ensure GSI "EmailIndex" exists on email.', queryError);
-      return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕öα╕│α╣Çα╕Öα╕┤α╕Öα╕üα╕▓α╕úα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
+      return res.status(500).json({ error: 'ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง' });
     }
 
     // Respond success even if not found to avoid user enumeration
     if (!user) {
-      return res.json({ success: true, message: 'α╕½α╕▓α╕üα╕¡α╕╡α╣Çα╕íα╕Ñα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç α╕úα╕░α╕Üα╕Üα╣äα╕öα╣ëα╕¬α╣êα╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣âα╕½α╣ëα╣üα╕Ñα╣ëα╕º' });
+      return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
     }
 
     const resetToken = randomUUID();
@@ -3791,28 +3791,28 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       }));
     } catch (updateError) {
       console.error('[Forgot Password] Failed to store reset token:', updateError);
-      return res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕¬α╕úα╣ëα╕▓α╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣äα╕öα╣ë' });
+      return res.status(500).json({ error: 'ไม่สามารถสร้างลิงก์รีเซ็ตรหัสผ่านได้' });
     }
 
     // Send reset email (non-blocking)
     console.log('[Forgot Password] Sending reset email to:', normalizedEmail);
     sendPasswordResetEmail({
       email: normalizedEmail,
-      name: user.name || 'α╕£α╕╣α╣ëα╣âα╕èα╣ëα╕çα╕▓α╕Ö',
+      name: user.name || 'ผู้ใช้งาน',
       userId: user.userId,
       token: resetToken,
     }).then((sent) => {
       if (sent) {
-        console.log('[Forgot Password] Γ£à Reset email sent successfully');
+        console.log('[Forgot Password] Reset email sent successfully');
       } else {
-        console.warn('[Forgot Password] ΓÜá∩╕Å Reset email send failed');
+        console.warn('[Forgot Password] Reset email send failed');
       }
-    }).catch((err) => console.error('[Forgot Password] Γ¥î Exception sending reset email:', err));
+    }).catch((err) => console.error('[Forgot Password] Exception sending reset email:', err));
 
-    return res.json({ success: true, message: 'α╕½α╕▓α╕üα╕¡α╕╡α╣Çα╕íα╕Ñα╕ûα╕╣α╕üα╕òα╣ëα╕¡α╕ç α╕úα╕░α╕Üα╕Üα╣äα╕öα╣ëα╕¬α╣êα╕çα╕Ñα╕┤α╕çα╕üα╣îα╕úα╕╡α╣Çα╕ïα╣çα╕òα╕úα╕½α╕▒α╕¬α╕£α╣êα╕▓α╕Öα╣âα╕½α╣ëα╣üα╕Ñα╣ëα╕º' });
+    return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
   } catch (error) {
     console.error('Forgot password error:', error);
-    res.status(500).json({ error: 'α╣äα╕íα╣êα╕¬α╕▓α╕íα╕▓α╕úα╕ûα╕öα╕│α╣Çα╕Öα╕┤α╕Öα╕üα╕▓α╕úα╣äα╕öα╣ë α╕üα╕úα╕╕α╕ôα╕▓α╕Ñα╕¡α╕çα╣âα╕½α╕íα╣êα╕¡α╕╡α╕üα╕äα╕úα╕▒α╣ëα╕ç' });
+    res.status(500).json({ error: 'ไม่สามารถดำเนินการได้ กรุณาลองใหม่อีกครั้ง' });
   }
 });
 
