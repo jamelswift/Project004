@@ -77,8 +77,7 @@ export default function SignupPage() {
         <section className="max-w-xl space-y-8">
           <div className="space-y-3">
             <h1 className="text-5xl md:text-6xl font-black tracking-tight text-white">
-              เริ่มต้นใช้งาน
-              <span className="block text-yellow-300 mt-2">WSN IoT Platform</span>
+              เริ่มต้นใช้งาน zentro
             </h1>
             <p className="text-xl text-white/90 font-medium">สมัครสมาชิกฟรี เพื่อเริ่มจัดการระบบ IoT ของคุณ</p>
           </div>
@@ -125,7 +124,7 @@ export default function SignupPage() {
                 <h2 className="text-3xl lg:text-4xl font-black bg-gradient-to-r from-cyan-600 to-blue-600 bg-clip-text text-transparent">สมัครสมาชิก</h2>
 
                 <p className="text-sm lg:text-base text-muted-foreground">
-                  WSN IoT Platform – ระบบจัดการเซ็นเซอร์บนคลาวด์
+                  zentro – ระบบจัดการเซ็นเซอร์บนคลาวด์
                 </p>
               </div>
 
@@ -185,7 +184,7 @@ export default function SignupPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-12 rounded-xl bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 hover:from-cyan-700 hover:via-blue-700 hover:to-purple-700 text-white font-bold shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                  className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold shadow-lg hover:shadow-xl transition-all"
                 >
                   {loading ? (
                     <>
