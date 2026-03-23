@@ -32,11 +32,11 @@ export default function HomePage() {
           lg:text-left
         ">
           <h1 className="text-4xl lg:text-5xl font-bold tracking-tight text-slate-900">
-            WSN IoT Platform
+            zentro
           </h1>
 
           <p className="text-lg lg:text-xl text-slate-600">
-            แพลตฟอร์มจัดการบนคลาวด์
+            แพลตฟอร์ม IoT ที่รวมศูนย์และใช้บนคลาวด์
           </p>
 
           <p className="text-base lg:text-lg text-slate-700">
