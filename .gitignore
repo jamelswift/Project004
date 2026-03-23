@@ -34,3 +34,6 @@ hardware/src/*.o
 .vscode/
 .idea/
 *.log
+
+# Large local archives
+ESP32-C6-Gateway.zip

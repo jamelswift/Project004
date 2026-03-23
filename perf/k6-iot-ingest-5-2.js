@@ -1,0 +1,61 @@
+import http from "k6/http";
+import { check } from "k6";
+
+// Usage examples:
+// k6 run -e BASE_URL=http://localhost:3001 -e RATE=1000 -e DURATION=5m perf/k6-iot-ingest-5-2.js
+// k6 run -e BASE_URL=https://api.example.com -e RATE=1000 -e DURATION=5m --summary-export perf/summary-5-2.json perf/k6-iot-ingest-5-2.js
+
+const RATE = Number(__ENV.RATE || 1000);
+const DURATION = __ENV.DURATION || "5m";
+const BASE_URL = __ENV.BASE_URL || "http://localhost:3001";
+
+export const options = {
+  scenarios: {
+    ingest_5_2: {
+      executor: "constant-arrival-rate",
+      rate: RATE,
+      timeUnit: "1s",
+      duration: DURATION,
+      // Requirement 5.2: Support ≥50 concurrent users at 1000 req/s
+      preAllocatedVUs: 100,
+      maxVUs: 1200,
+    },
+  },
+  thresholds: {
+    http_req_failed: ["rate<0.01"],
+    http_req_duration: ["p(95)<500"],
+  },
+};
+
+export default function () {
+  // Spread requests across many device IDs to avoid hot partitions in DynamoDB.
+  const index = (__ITER % 500) + 1;
+  const now = new Date().toISOString();
+
+  const payload = JSON.stringify({
+    deviceId: `GW-${index}`,
+    timestamp: now,
+    mac: `AA:BB:CC:DD:EE:${String(index % 100).padStart(2, "0")}`,
+    soil: Math.floor(Math.random() * 101),
+    rssi: -40 - (index % 40),
+    wifiStrength: 60 + (index % 40),
+  });
+
+  const response = http.post(`${BASE_URL}/api/iot/ingest`, payload, {
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  check(response, {
+    "status is 200 or 202": (r) => r.status === 200 || r.status === 202,
+    "success is true": (r) => {
+      try {
+        const body = JSON.parse(r.body || "{}");
+        return body.success === true;
+      } catch {
+        return false;
+      }
+    },
+  });
+}

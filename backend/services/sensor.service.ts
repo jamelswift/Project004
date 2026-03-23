@@ -3,7 +3,7 @@
  * จัดการข้อมูล Sensor จาก DynamoDB
  */
 
-import { QueryCommand, ScanCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { QueryCommand, ScanCommand, PutCommand, BatchWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { dynamoDb } from "../aws/dynamodb.js";
 import { thresholdService } from "./threshold.service.js";
 import { sendAlertEmail } from "./email.service.js";
@@ -29,7 +29,92 @@ interface QueryResponse {
 
 const SENSOR_DATA_TABLE = process.env.DYNAMODB_SENSOR_DATA_TABLE || "SensorData";
 
+// Queue configuration for high-throughput ingest (Requirement 5.2)
+const SENSOR_WRITE_BATCH_SIZE = 25; // DynamoDB batch limit
+const FLUSH_INTERVAL_MS = 75; // Flush every 75ms
+const BUFFER_MAX = 300000; // Max items in memory before dropping new requests
+
 export class SensorService {
+  private writeQueue: SensorData[] = [];
+  private flushInProgress = false;
+  private flushTimer: NodeJS.Timeout | null = null;
+
+  constructor() {
+    // Start periodic flush worker
+    this.scheduleFlush();
+  }
+
+  /**
+   * Enqueue sensor data for batched write (non-blocking)
+   * Returns immediately, data will be written asynchronously
+   */
+  enqueueSensorData(sensorData: SensorData): { queued: boolean; queueSize: number } {
+    if (this.writeQueue.length >= BUFFER_MAX) {
+      console.warn('[Sensor Queue] Buffer full, dropping request');
+      return { queued: false, queueSize: this.writeQueue.length };
+    }
+
+    this.writeQueue.push(sensorData);
+    
+    // Trigger flush if queue is getting large
+    if (this.writeQueue.length >= SENSOR_WRITE_BATCH_SIZE) {
+      this.flushWriteQueue().catch(err => console.error('[Flush Error]', err));
+    }
+
+    return { queued: true, queueSize: this.writeQueue.length };
+  }
+
+  /**
+   * Flush write queue to DynamoDB using BatchWriteCommand
+   */
+  private async flushWriteQueue(): Promise<void> {
+    if (this.flushInProgress || this.writeQueue.length === 0) {
+      return;
+    }
+
+    this.flushInProgress = true;
+    try {
+      while (this.writeQueue.length > 0) {
+        // Take next batch of items
+        const batch = this.writeQueue.splice(0, SENSOR_WRITE_BATCH_SIZE);
+        
+        // Build BatchWriteCommand request items
+        const requestItems = batch.map(item => ({
+          PutRequest: { Item: item }
+        }));
+
+        const command = new BatchWriteCommand({
+          RequestItems: {
+            [SENSOR_DATA_TABLE]: requestItems
+          }
+        });
+
+        try {
+          await dynamoDb.send(command);
+          console.log(`[Sensor Flush] Wrote ${batch.length} items to DynamoDB`);
+        } catch (error) {
+          console.error('[Sensor Flush Error]', error);
+          // Re-queue failed items at front
+          this.writeQueue.unshift(...batch);
+          break;
+        }
+      }
+    } finally {
+      this.flushInProgress = false;
+    }
+  }
+
+  /**
+   * Schedule periodic flush of write queue
+   */
+  private scheduleFlush(): void {
+    this.flushTimer = setInterval(() => {
+      if (this.writeQueue.length > 0) {
+        this.flushWriteQueue().catch(err => console.error('[Flush Error]', err));
+      }
+    }, FLUSH_INTERVAL_MS);
+  }
+
   /**
    * ดึงข้อมูล Sensor ตาม deviceId
    * @param deviceId - รหัสอุปกรณ์ เช่น ESP32_001
@@ -148,7 +233,7 @@ export class SensorService {
   }
 
   /**
-   * บันทึกข้อมูล Sensor และตรวจสอบค่าขีดจำกัด
+   * บันทึกข้อมูล Sensor และตรวจสอบค่าขีดจำกัด (Post-processing)
    * @param sensorData - ข้อมูลเซ็นเซอร์ที่จะบันทึก
    */
   async saveSensorData(sensorData: SensorData): Promise<{ saved: boolean; alerts?: any[] }> {
@@ -225,6 +310,75 @@ export class SensorService {
     } catch (error) {
       console.error("[DynamoDB Error] saveSensorData:", error);
       throw error;
+    }
+  }
+
+  /**
+   * Async post-processing of sensor data (threshold check + email alerts)
+   * Called separately from main ingest path
+   */
+  async processThresholdAlerts(sensorData: SensorData): Promise<any[]> {
+    try {
+      const alerts: any[] = [];
+      const sensorTypes = ["temperature", "humidity", "light", "pm25", "rain"];
+
+      for (const sensorType of sensorTypes) {
+        const value = sensorData[sensorType];
+        if (value !== undefined && value !== null) {
+          const result = await thresholdService.checkThresholds(
+            sensorData.deviceId,
+            sensorType,
+            value
+          );
+
+          if (result.violated && result.threshold && result.type) {
+            const message = thresholdService.generateThresholdMessage(
+              sensorData.deviceId,
+              sensorType,
+              value,
+              result.type === "max" ? result.threshold.maxValue! : result.threshold.minValue!,
+              result.type
+            );
+
+            const severity = thresholdService.determineSeverity(
+              value,
+              result.type === "max" ? result.threshold.maxValue! : result.threshold.minValue!,
+              result.type
+            );
+
+            const alert = await thresholdService.createNotification({
+              deviceId: sensorData.deviceId,
+              sensorType,
+              currentValue: value,
+              thresholdValue: result.type === "max" ? result.threshold.maxValue! : result.threshold.minValue!,
+              thresholdType: result.type,
+              message,
+              severity,
+            });
+
+            alerts.push(alert);
+
+            if (result.threshold.notifyEmail) {
+              try {
+                await sendAlertEmail(
+                  process.env.ADMIN_EMAIL || "admin@iot-system.com",
+                  `⚠️ แจ้งเตือนค่าเซ็นเซอร์เกินขีดจำกัด - ${sensorData.deviceId}`,
+                  message
+                );
+              } catch (emailError) {
+                console.error("[Email Error]", emailError);
+              }
+            }
+
+            console.log(`[Threshold Alert] ${message}`);
+          }
+        }
+      }
+
+      return alerts;
+    } catch (error) {
+      console.error("[Threshold Processing Error]", error);
+      return [];
     }
   }
 }

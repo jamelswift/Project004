@@ -1928,8 +1928,25 @@ app.post('/api/iot/ingest', async (req: Request, res: Response) => {
       createdAt: new Date().toISOString(),
     };
 
-    const result = await sensorService.saveSensorData(record);
-    return res.json({ success: true, saved: result.saved });
+    // Enqueue data for batch write (non-blocking)
+    // Requirement 5.2: Support ≥1000 requests/second
+    const { queued, queueSize } = sensorService.enqueueSensorData(record);
+    
+    if (!queued) {
+      return res.status(503).json({ success: false, error: 'Queue buffer full, please retry' });
+    }
+
+    // Return 202 Accepted immediately (data will be written asynchronously)
+    // Process threshold alerts in background (don't await)
+    sensorService.processThresholdAlerts(record).catch(err => 
+      console.error('[Post-Processing Error]', err)
+    );
+
+    return res.status(202).json({ 
+      success: true, 
+      message: 'Data accepted for processing',
+      queueSize 
+    });
   } catch (error: any) {
     console.error('[IoT Ingest Error]:', error);
     return res.status(500).json({ success: false, error: 'Failed to ingest sensor data' });
