@@ -9,6 +9,9 @@ const smtpPort = parseInt(process.env.EMAIL_PORT || '587');
 const smtpSecure = smtpPort === 465;
 const smtpEnabled = Boolean(smtpUser && smtpPassword);
 const smtpFrom = (process.env.EMAIL_FROM || `"WSN IoT Platform" <${smtpUser}>`).replace(/\r?\n/g, ' ').trim();
+const smtpConnectionTimeout = parseInt(process.env.EMAIL_CONNECTION_TIMEOUT_MS || '10000');
+const smtpGreetingTimeout = parseInt(process.env.EMAIL_GREETING_TIMEOUT_MS || '10000');
+const smtpSocketTimeout = parseInt(process.env.EMAIL_SOCKET_TIMEOUT_MS || '15000');
 
 if (smtpPasswordRaw && smtpPasswordRaw !== smtpPassword) {
   console.warn('[Email Service] EMAIL_PASS contains whitespace; whitespace was removed automatically.');
@@ -21,6 +24,12 @@ const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
   port: smtpPort,
   secure: smtpSecure,
+  pool: true,
+  maxConnections: 1,
+  maxMessages: 20,
+  connectionTimeout: smtpConnectionTimeout,
+  greetingTimeout: smtpGreetingTimeout,
+  socketTimeout: smtpSocketTimeout,
   auth: {
     user: smtpUser || undefined,
     pass: smtpPassword || undefined,

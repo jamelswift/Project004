@@ -3848,21 +3848,41 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       return res.status(500).json({ error: 'ไม่สามารถสร้างลิงก์รีเซ็ตรหัสผ่านได้' });
     }
 
-    // Send reset email and verify outcome so production failures are visible.
-    console.log('[Forgot Password] Sending reset email to:', normalizedEmail);
-    const resetEmailSent = await sendPasswordResetEmail({
-      email: normalizedEmail,
-      name: user.name || 'ผู้ใช้งาน',
-      userId: user.userId,
-      token: resetToken,
+    // Send reset email in background so UI responds quickly on free-tier cold starts.
+    console.log('[Forgot Password] Queueing reset email to:', normalizedEmail);
+    setImmediate(async () => {
+      try {
+        const firstAttempt = await sendPasswordResetEmail({
+          email: normalizedEmail,
+          name: user.name || 'ผู้ใช้งาน',
+          userId: user.userId,
+          token: resetToken,
+        });
+
+        if (firstAttempt) {
+          console.log('[Forgot Password] Reset email sent successfully');
+          return;
+        }
+
+        console.warn('[Forgot Password] First send failed, retrying once...');
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+
+        const secondAttempt = await sendPasswordResetEmail({
+          email: normalizedEmail,
+          name: user.name || 'ผู้ใช้งาน',
+          userId: user.userId,
+          token: resetToken,
+        });
+
+        if (secondAttempt) {
+          console.log('[Forgot Password] Reset email sent successfully on retry');
+        } else {
+          console.error('[Forgot Password] Reset email failed after retry');
+        }
+      } catch (err) {
+        console.error('[Forgot Password] Exception sending reset email:', err);
+      }
     });
-
-    if (!resetEmailSent) {
-      console.warn('[Forgot Password] Reset email send failed');
-      return res.status(502).json({ error: 'ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้ กรุณาลองใหม่อีกครั้ง' });
-    }
-
-    console.log('[Forgot Password] Reset email sent successfully');
 
     return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
   } catch (error) {
