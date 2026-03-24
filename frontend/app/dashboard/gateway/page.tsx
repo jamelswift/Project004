@@ -376,10 +376,37 @@ type NodeCardProps = {
   onNameChange: (id: number, name: string) => void
 }
 
+function calculateBatteryPercentage(voltageAtPinMv: number) {
+  if (!Number.isFinite(voltageAtPinMv)) return 0
+
+  // รองรับข้อมูลแบตจากซอฟต์แวร์ได้ 3 รูปแบบ: %, V, หรือ mV ที่ขา ADC
+  const raw = voltageAtPinMv
+  let percentage: number
+
+  if (raw >= 0 && raw <= 5) {
+    // กรณี API ส่งเป็นแรงดันแบตจริงหน่วยโวลต์ (เช่น 3.78V)
+    percentage = ((raw - 3.0) * 100) / (4.2 - 3.0)
+  } else if (raw > 5 && raw <= 100) {
+    // กรณี API ส่งค่าเปอร์เซ็นต์มาแล้ว
+    percentage = raw
+  } else if (raw > 100 && raw < 10000) {
+    // กรณี API ส่งเป็น mV ที่ขา ADC (ต้องคูณ divider ratio ก่อน)
+    const batteryVoltageMv = raw * 2.133
+    percentage = ((batteryVoltageMv - 3000) * 100) / (4200 - 3000)
+  } else {
+    percentage = 0
+  }
+
+  if (percentage > 100) percentage = 100
+  if (percentage < 0) percentage = 0
+
+  return Math.round(percentage)
+}
+
 function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeCardProps) {
   const batteryPercent =
     node.batteryVoltage !== null
-      ? Math.min(100, Math.max(0, Math.round(((node.batteryVoltage - 3.6) / 0.6) * 100)))
+      ? calculateBatteryPercentage(node.batteryVoltage)
       : 0
 
   const batteryColor =
