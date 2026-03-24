@@ -409,12 +409,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
       ? calculateBatteryPercentage(node.batteryVoltage)
       : 0
 
-  const batteryColor =
-    batteryPercent > 60
-      ? "bg-green-500"
-      : batteryPercent > 30
-      ? "bg-yellow-500"
-      : "bg-red-500"
+  const batteryColor = "bg-green-500"
 
   const relayLabel =
     node.relayState === 0 ? "ปิด" : node.relayState === 1 ? "เปิด" : "ไม่ทราบ"

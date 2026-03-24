@@ -138,6 +138,29 @@ function toNullableNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+function toBatteryPercent(rawBattery: number | null | undefined): number {
+  if (rawBattery === null || rawBattery === undefined || !Number.isFinite(rawBattery)) return 0
+
+  const raw = Number(rawBattery)
+  let percentage: number
+
+  if (raw >= 0 && raw <= 5) {
+    percentage = ((raw - 3.0) * 100) / (4.2 - 3.0)
+  } else if (raw > 5 && raw <= 100) {
+    percentage = raw
+  } else if (raw > 100 && raw < 10000) {
+    const batteryVoltageMv = raw * 2.133
+    percentage = ((batteryVoltageMv - 3000) * 100) / (4200 - 3000)
+  } else {
+    percentage = 0
+  }
+
+  if (percentage > 100) percentage = 100
+  if (percentage < 0) percentage = 0
+
+  return Math.round(percentage)
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<AverageStats>({
     temperature: 28.4,
@@ -308,9 +331,7 @@ export default function DashboardPage() {
 
       // สร้างข้อมูล gateway nodes จากข้อมูลจริง (ทั้ง 5 nodes)
       const nodes: GatewayNode[] = (payload?.data || []).map((reading: any, index: number) => {
-        const batteryPercent = reading.battery
-          ? Math.min(100, Math.max(0, Math.round(((reading.battery - 3.6) / 0.6) * 100)))
-          : 0
+        const batteryPercent = toBatteryPercent(reading.battery)
         
         return {
           id: index + 1,
@@ -768,27 +789,21 @@ export default function DashboardPage() {
           </div>
 
           {gatewayData.map((node) => {
-            const battery = node.battery
-            const color =
-              battery > 60
-                ? "from-emerald-400 to-green-500"
-                : battery > 30
-                ? "from-amber-400 to-orange-500"
-                : "from-red-400 to-rose-500"
+            const batteryPercent = Math.max(0, Math.min(100, Number(node.battery) || 0))
 
             return (
-              <div key={node.id} className="space-y-1">
+              <div key={node.id} className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">{node.name}</span>
-                  <span className="text-slate-900 font-semibold">
-                    {battery}%
+                  <span className="text-emerald-600 font-semibold">
+                    {batteryPercent}%
                   </span>
                 </div>
 
-                <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div className="w-full h-3 rounded-full overflow-hidden bg-slate-200 border border-slate-300">
                   <div
-                    className={`h-2 rounded-full bg-gradient-to-r ${color} transition-all duration-700`}
-                    style={{ width: `${battery}%` }}
+                    className="h-full rounded-full bg-emerald-600 transition-all duration-700"
+                    style={{ width: `${batteryPercent}%` }}
                   />
                 </div>
               </div>
