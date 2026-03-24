@@ -24,15 +24,16 @@ interface SensorReading {
   timestamp: string
 }
 
-// ตรวจสอบว่าโหนดออนไลน์หรือไม่ (ส่งข้อมูลภายใน 5 วินาที หรือ RSSI ไม่ใช่ -999)
+const NODE_OFFLINE_TIMEOUT_MS = 30 * 1000
+
+// ตรวจสอบว่าโหนดยังออนไลน์หรือไม่ (หากหายไปเกิน 30 วินาทีให้เป็น offline)
 function isNodeOnline(timestamp: string, rssi?: number | null): boolean {
   // ถ้า RSSI = -999 หมายถึง Gateway ส่ง offline marker มา
   if (rssi === -999) return false
   
-  // ถ้าโหนดส่งมาภายใน 8 วินาที = เชื่อม, ไม่ส่ง = ไม่เชื่อม
-  const eightSecondsAgo = Date.now() - 8 * 1000
+  const timeoutThreshold = Date.now() - NODE_OFFLINE_TIMEOUT_MS
   const readingTime = new Date(timestamp).getTime()
-  return readingTime > eightSecondsAgo
+  return readingTime > timeoutThreshold
 }
 
 // Persistent MAC to Node mapping (stored in component state)
@@ -46,13 +47,7 @@ function mapReadingsToNodes(
   statuses: Record<string, { status: "on" | "off", mac?: string, rssi?: number }>,
   newMapping: Map<string, string>
 } {
-  const fiveSecondsAgo = Date.now() - 5 * 1000
-  const activeReadings = readings.filter(r => {
-    // กรอง: ต้องไม่เป็น offline marker (RSSI !== -999) และอยู่ภายใน 5 วินาที
-    if (r.rssi === -999) return false // Offline marker จาก Gateway
-    const timestamp = new Date(r.timestamp).getTime()
-    return timestamp > fiveSecondsAgo
-  })
+  const activeReadings = readings.filter((reading) => isNodeOnline(reading.timestamp, reading.rssi))
 
   // Group by MAC address and get latest reading for each
   const latestByMac = new Map<string, SensorReading>()

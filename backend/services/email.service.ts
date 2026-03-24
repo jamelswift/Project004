@@ -2,14 +2,28 @@ import nodemailer from 'nodemailer';
 import { PutCommand } from '@aws-sdk/lib-dynamodb';
 import { dynamoDb } from '../aws/dynamodb.js';
 
+const smtpUser = (process.env.EMAIL_USER || '').trim();
+const smtpPasswordRaw = (process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD || '').trim();
+const smtpPassword = smtpPasswordRaw.replace(/\s+/g, '');
+const smtpPort = parseInt(process.env.EMAIL_PORT || '587');
+const smtpSecure = smtpPort === 465;
+const smtpEnabled = Boolean(smtpUser && smtpPassword);
+const smtpFrom = (process.env.EMAIL_FROM || `"WSN IoT Platform" <${smtpUser}>`).replace(/\r?\n/g, ' ').trim();
+
+if (smtpPasswordRaw && smtpPasswordRaw !== smtpPassword) {
+  console.warn('[Email Service] EMAIL_PASS contains whitespace; whitespace was removed automatically.');
+}
+
+console.log('[Email Service] Transport mode:', smtpEnabled ? 'smtp' : 'dev-log');
+
 // Email configuration
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-  port: parseInt(process.env.EMAIL_PORT || '587'),
-  secure: false,
+  port: smtpPort,
+  secure: smtpSecure,
   auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD
+    user: smtpUser || undefined,
+    pass: smtpPassword || undefined,
   }
 });
 
@@ -30,7 +44,7 @@ export interface ResetEmailData {
 export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean> {
   try {
     const mailOptions = {
-      from: `"WSN IoT Platform" <${process.env.EMAIL_USER}>`,
+      from: smtpFrom,
       to: data.email,
       subject: 'ยินดีต้อนรับสู่ WSN IoT Management Platform',
       html: `
@@ -88,12 +102,12 @@ export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean>
       `
     };
 
-    // If EMAIL_USER is not configured, just log and return true (dev mode)
-    if (!process.env.EMAIL_USER) {
+    // If SMTP is not configured, just log and return true in development.
+    if (!smtpEnabled) {
       console.log('📧 [Email Service - Dev Mode] Welcome email would be sent to:', data.email);
       console.log('   User:', data.name);
       console.log('   UserID:', data.userId);
-      return true;
+      return process.env.NODE_ENV !== 'production';
     }
 
     await transporter.sendMail(mailOptions);
@@ -113,7 +127,7 @@ export async function sendPasswordResetEmail(data: ResetEmailData): Promise<bool
     const resetLink = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${data.token}&userId=${data.userId}`;
 
     const mailOptions = {
-      from: `"WSN IoT Platform" <${process.env.EMAIL_USER}>`,
+      from: smtpFrom,
       to: data.email,
       subject: 'รีเซ็ตรหัสผ่านสำหรับ WSN IoT Platform',
       html: `
@@ -153,10 +167,10 @@ export async function sendPasswordResetEmail(data: ResetEmailData): Promise<bool
       `
     };
 
-    if (!process.env.EMAIL_USER) {
+    if (!smtpEnabled) {
       console.log('📧 [Email Service - Dev Mode] Password reset email would be sent to:', data.email);
       console.log('   Reset link:', resetLink);
-      return true;
+      return process.env.NODE_ENV !== 'production';
     }
 
     // Verify transporter can connect
@@ -180,7 +194,7 @@ export async function sendAlertEmail(
 ): Promise<boolean> {
   try {
     const mailOptions = {
-      from: `"WSN IoT Platform" <${process.env.EMAIL_USER}>`,
+      from: smtpFrom,
       to,
       subject,
       html: `
@@ -213,11 +227,11 @@ export async function sendAlertEmail(
       `,
     };
 
-    if (!process.env.EMAIL_USER) {
+    if (!smtpEnabled) {
       console.log('📧 [Email Service - Dev Mode] Alert email would be sent to:', to);
       console.log('   Subject:', subject);
       console.log('   Message:', message);
-      return true;
+      return process.env.NODE_ENV !== 'production';
     }
 
     await transporter.sendMail(mailOptions);

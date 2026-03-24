@@ -10,14 +10,27 @@ const __dirname = path.dirname(__filename);
 
 // CRITICAL: Load environment variables BEFORE importing auth.js
 // auth.js needs JWT_SECRET from .env to be available
-const envPath = path.join(__dirname, '.env');
-console.log('[ENV] Loading .env from:', envPath);
-const envResult = dotenv.config({ path: envPath });
-if (envResult.error) {
-  console.error('[ENV] ❌ Failed to load .env:', envResult.error);
-} else {
-  console.log('[ENV] ✅ [OK] Loaded .env successfully');
+const envCandidates = [
+  path.join(__dirname, '.env'),
+  path.join(__dirname, '..', '.env'),
+  path.join(process.cwd(), '.env'),
+  path.join(process.cwd(), 'backend', '.env'),
+];
+
+let envLoadedFrom: string | null = null;
+for (const candidate of envCandidates) {
+  const envResult = dotenv.config({ path: candidate });
+  if (!envResult.error) {
+    envLoadedFrom = candidate;
+    break;
+  }
+}
+
+if (envLoadedFrom) {
+  console.log('[ENV] ✅ [OK] Loaded .env from:', envLoadedFrom);
   console.log('[ENV] JWT_SECRET length:', process.env.JWT_SECRET?.length || 0);
+} else {
+  console.warn('[ENV] ⚠️ .env file not found in known locations. Using platform environment variables only.');
 }
 
 import cookieParser from 'cookie-parser';
@@ -521,7 +534,7 @@ async function initializeMqttClient() {
             sensorId,  // Add sensorId for DynamoDB SensorData table
             deviceId,
             timestamp: new Date().toISOString(),  // Use server timestamp (Gateway timestamp format varies)
-            mac: payload.mac_address || payload.mac || null,
+            mac: normalizeMac(payload.mac_address || payload.mac || null),
             temperature: payload.temperature ?? payload.temp ?? null,
             humidity: payload.humidity ?? payload.hum ?? null,
             light: payload.light_intensity ?? payload.light ?? null,
@@ -533,7 +546,8 @@ async function initializeMqttClient() {
             createdAt: new Date().toISOString(),
           };
 
-          gatewayReadings.unshift(record);
+          const ingested = ingestGatewayReading(record);
+          gatewayReadings.unshift(ingested);
           if (gatewayReadings.length > MAX_GATEWAY_READINGS) {
             gatewayReadings.length = MAX_GATEWAY_READINGS;
           }
@@ -963,6 +977,71 @@ const db: Database = {
 
 const MAX_GATEWAY_READINGS = 200;
 const gatewayReadings: Array<Record<string, any>> = [];
+
+const MAX_GATEWAY_DEVICE_SLOTS = 5;
+const GATEWAY_LIVE_WINDOW_MS = 45 * 1000;
+const GATEWAY_ONLINE_WINDOW_MS = 45 * 1000;
+const GATEWAY_NODE_SLOT_MAP = process.env.GATEWAY_NODE_SLOT_MAP || '';
+
+const gatewayMacSlotMap = new Map<string, number>();
+const gatewaySlotMacMap = new Map<number, string>();
+
+function normalizeMac(mac: unknown): string {
+  if (typeof mac !== 'string') return '';
+  const clean = mac.trim().toUpperCase().replace(/-/g, ':');
+  return clean;
+}
+
+function initStaticGatewaySlots() {
+  if (!GATEWAY_NODE_SLOT_MAP) return;
+
+  const entries = GATEWAY_NODE_SLOT_MAP.split(',').map((s) => s.trim()).filter(Boolean);
+  for (const entry of entries) {
+    const match = entry.match(/(.*):(\d+)$/);
+    if (!match) continue;
+    const mac = normalizeMac(match[1]);
+    const slot = Number.parseInt(match[2], 10);
+    if (!mac || slot < 1 || slot > MAX_GATEWAY_DEVICE_SLOTS) continue;
+    if (!gatewaySlotMacMap.has(slot)) {
+      gatewayMacSlotMap.set(mac, slot);
+      gatewaySlotMacMap.set(slot, mac);
+    }
+  }
+}
+
+function getOrAssignGatewaySlot(rawMac: unknown): number | null {
+  const mac = normalizeMac(rawMac);
+  if (!mac) return null;
+
+  const existing = gatewayMacSlotMap.get(mac);
+  if (existing) return existing;
+
+  for (let slot = 1; slot <= MAX_GATEWAY_DEVICE_SLOTS; slot++) {
+    if (!gatewaySlotMacMap.has(slot)) {
+      gatewayMacSlotMap.set(mac, slot);
+      gatewaySlotMacMap.set(slot, mac);
+      return slot;
+    }
+  }
+
+  return null;
+}
+
+function ingestGatewayReading(record: Record<string, any>): Record<string, any> {
+  const normalizedMac = normalizeMac(record.mac);
+  if (normalizedMac) {
+    record.mac = normalizedMac;
+    getOrAssignGatewaySlot(normalizedMac);
+  }
+
+  if (!record.timestamp) {
+    record.timestamp = new Date().toISOString();
+  }
+
+  return record;
+}
+
+initStaticGatewaySlots();
 
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string) {
   res.cookie('accessToken', accessToken, accessTokenCookie);
@@ -2993,8 +3072,13 @@ app.post('/api/gateway/live', (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Invalid request body' });
     }
 
+    if (record.mac) {
+      record.mac = normalizeMac(record.mac);
+    }
+
     // Add to gateway readings
-    gatewayReadings.unshift(record);
+    const ingested = ingestGatewayReading(record);
+    gatewayReadings.unshift(ingested);
     if (gatewayReadings.length > MAX_GATEWAY_READINGS) {
       gatewayReadings.length = MAX_GATEWAY_READINGS;
     }
@@ -3002,8 +3086,8 @@ app.post('/api/gateway/live', (req: Request, res: Response) => {
     console.log('[API] 📥 [REQ] POST /api/gateway/live | Received sensor data from local backend');
 
     // Also save to DynamoDB in background (but don't wait for it)
-    if (record.sensorId) {
-      sensorService.saveSensorData(record).catch((error: any) => {
+    if (ingested.sensorId) {
+      sensorService.saveSensorData(ingested as any).catch((error: any) => {
         console.warn('[API] ⚠️ [WARN] DynamoDB save failed in POST handler:', error.message);
       });
     }
@@ -3011,7 +3095,7 @@ app.post('/api/gateway/live', (req: Request, res: Response) => {
     res.json({
       success: true,
       message: 'Sensor data received',
-      deviceId: record.deviceId,
+      deviceId: ingested.deviceId,
     });
   } catch (error: any) {
     console.error('[API] ❌ [ERR] POST /api/gateway/live error:', error.message);
@@ -3032,11 +3116,11 @@ app.get('/api/gateway/live', (req: Request, res: Response) => {
   const { limit } = req.query;
   const resolvedLimit = parseInt(limit as string) || 50;
   
-  // Filter readings to only show data from last 8 seconds (sensor sends every ~5s, responsive disconnect)
-  const eightSecondsAgo = Date.now() - 8 * 1000;
+  // Filter readings by configurable live window
+  const liveWindowStart = Date.now() - GATEWAY_LIVE_WINDOW_MS;
   const activeReadings = gatewayReadings.filter(reading => {
     const readingTime = new Date(reading.timestamp).getTime();
-    return readingTime > eightSecondsAgo;
+    return readingTime > liveWindowStart;
   });
   
   const data = activeReadings.slice(0, resolvedLimit);
@@ -3056,77 +3140,48 @@ app.get('/api/gateway/devices', (req: Request, res: Response) => {
   
   try {
     const now = Date.now();
-    const onlineWindowMs = 15 * 1000; // sensor sends ~every 5s, keep window tight for true online state
 
     // Use only real MQTT readings (exclude seeded demo data)
     const realReadings = gatewayReadings
-      .filter((reading) => reading?.mac && reading?.source !== 'seed')
+      .filter((reading) => normalizeMac(reading?.mac) && reading?.source !== 'seed')
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
-    // Get unique MAC addresses from latest real readings
-    const uniqueMacs = new Map<string, any>();
-    
-    realReadings.forEach(reading => {
-      const mac = reading.mac;
-      if (mac && !uniqueMacs.has(mac)) {
-        uniqueMacs.set(mac, reading);
+    const latestByMac = new Map<string, any>();
+    for (const reading of realReadings) {
+      const mac = normalizeMac(reading.mac);
+      if (!mac) continue;
+      if (!latestByMac.has(mac)) {
+        latestByMac.set(mac, reading);
       }
-    });
-
-    // Create device list from unique MACs found
-    const devicesData: any[] = [];
-    let nodeIndex = 1;
-
-    // Add devices from actual readings
-    uniqueMacs.forEach((latestReading, mac) => {
-      const deviceId = latestReading.deviceId || `esp32-${nodeIndex.toString().padStart(2, '0')}`;
-      const name = `โหนด ${nodeIndex}`;
-      
-      // Check if device is online (recent data only)
-      const isOnline = latestReading.timestamp && 
-        (now - new Date(latestReading.timestamp).getTime()) < onlineWindowMs;
-
-      devicesData.push({
-        deviceId,
-        name,
-        location: `Location ${nodeIndex}`,
-        mac,
-        temperature: isOnline ? (latestReading.temperature ?? null) : null,
-        humidity: isOnline ? (latestReading.humidity ?? null) : null,
-        light: isOnline ? (latestReading.light ?? null) : null,
-        soil: isOnline ? (latestReading.soil ?? null) : null,
-        battery: isOnline ? (latestReading.battery ?? null) : null,
-        rssi: isOnline ? (latestReading.rssi ?? null) : null,
-        timestamp: isOnline ? latestReading.timestamp : null,
-        status: isOnline ? 'online' : 'offline'
-      });
-      
-      nodeIndex++;
-    });
-
-    // Fill up to 5 nodes with offline placeholders if needed
-    while (devicesData.length < 5) {
-      devicesData.push({
-        deviceId: `esp32-${nodeIndex.toString().padStart(2, '0')}`,
-        name: `โหนด ${nodeIndex}`,
-        location: `Location ${nodeIndex}`,
-        mac: null,
-        temperature: null,
-        humidity: null,
-        light: null,
-        soil: null,
-        battery: null,
-        rssi: null,
-        timestamp: null,
-        status: 'offline'
-      });
-      nodeIndex++;
+      getOrAssignGatewaySlot(mac);
     }
 
-    // Limit to 5 nodes only
-    const finalDevices = devicesData.slice(0, 5);
+    const finalDevices: any[] = [];
+    for (let slot = 1; slot <= MAX_GATEWAY_DEVICE_SLOTS; slot++) {
+      const mac = gatewaySlotMacMap.get(slot) || null;
+      const latestReading = mac ? latestByMac.get(mac) : null;
+      const isOnline = Boolean(
+        latestReading?.timestamp &&
+        (now - new Date(latestReading.timestamp).getTime()) < GATEWAY_ONLINE_WINDOW_MS
+      );
 
-    console.log(`[API] /api/gateway/devices - Returning ${finalDevices.length} devices (${devicesData.filter((d) => d.status === 'online').length} online)`);
+      finalDevices.push({
+        deviceId: latestReading?.deviceId || `esp32-${slot.toString().padStart(2, '0')}`,
+        name: `โหนด ${slot}`,
+        location: `Location ${slot}`,
+        mac,
+        temperature: isOnline ? (latestReading?.temperature ?? null) : null,
+        humidity: isOnline ? (latestReading?.humidity ?? null) : null,
+        light: isOnline ? (latestReading?.light ?? null) : null,
+        soil: isOnline ? (latestReading?.soil ?? null) : null,
+        battery: isOnline ? (latestReading?.battery ?? null) : null,
+        rssi: isOnline ? (latestReading?.rssi ?? null) : null,
+        timestamp: isOnline ? latestReading?.timestamp : null,
+        status: isOnline ? 'online' : 'offline',
+      });
+    }
+
+    console.log(`[API] /api/gateway/devices - Returning ${finalDevices.length} devices (${finalDevices.filter((d) => d.status === 'online').length} online)`);
 
     res.json({
       success: true,
@@ -3149,17 +3204,16 @@ app.get('/api/gateway/status', (req: Request, res: Response) => {
   
   try {
     const now = Date.now();
-    const onlineWindowMs = 15 * 1000;
 
     // Get real readings (exclude seed data)
     const realReadings = gatewayReadings
-      .filter((reading) => reading?.mac && reading?.source !== 'seed')
+      .filter((reading) => normalizeMac(reading?.mac) && reading?.source !== 'seed')
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
     // Count unique online nodes
     const uniqueMacs = new Map<string, any>();
     realReadings.forEach(reading => {
-      const mac = reading.mac;
+      const mac = normalizeMac(reading.mac);
       if (mac && !uniqueMacs.has(mac)) {
         uniqueMacs.set(mac, reading);
       }
@@ -3172,7 +3226,7 @@ app.get('/api/gateway/status', (req: Request, res: Response) => {
     // Count online nodes
     let onlineCount = 0;
     uniqueMacs.forEach((reading) => {
-      if (reading.timestamp && (now - new Date(reading.timestamp).getTime()) < onlineWindowMs) {
+      if (reading.timestamp && (now - new Date(reading.timestamp).getTime()) < GATEWAY_ONLINE_WINDOW_MS) {
         onlineCount++;
       }
     });
@@ -3214,7 +3268,7 @@ app.get('/api/gateway/status', (req: Request, res: Response) => {
         wifiQuality: wifiQuality,
         rssi: lastRssi,
         activeNodes: onlineCount,
-        totalNodes: Math.max(5, uniqueMacs.size), // At least 5 slots
+        totalNodes: MAX_GATEWAY_DEVICE_SLOTS,
         uptime: uptimeString,
         uptimeSeconds: uptime,
         lastUpdate: latestReading?.timestamp || new Date().toISOString(),
@@ -3794,20 +3848,21 @@ app.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
       return res.status(500).json({ error: 'ไม่สามารถสร้างลิงก์รีเซ็ตรหัสผ่านได้' });
     }
 
-    // Send reset email (non-blocking)
+    // Send reset email and verify outcome so production failures are visible.
     console.log('[Forgot Password] Sending reset email to:', normalizedEmail);
-    sendPasswordResetEmail({
+    const resetEmailSent = await sendPasswordResetEmail({
       email: normalizedEmail,
       name: user.name || 'ผู้ใช้งาน',
       userId: user.userId,
       token: resetToken,
-    }).then((sent) => {
-      if (sent) {
-        console.log('[Forgot Password] Reset email sent successfully');
-      } else {
-        console.warn('[Forgot Password] Reset email send failed');
-      }
-    }).catch((err) => console.error('[Forgot Password] Exception sending reset email:', err));
+    });
+
+    if (!resetEmailSent) {
+      console.warn('[Forgot Password] Reset email send failed');
+      return res.status(502).json({ error: 'ไม่สามารถส่งอีเมลรีเซ็ตรหัสผ่านได้ กรุณาลองใหม่อีกครั้ง' });
+    }
+
+    console.log('[Forgot Password] Reset email sent successfully');
 
     return res.json({ success: true, message: 'หากอีเมลถูกต้อง ระบบได้ส่งลิงก์รีเซ็ตรหัสผ่านให้แล้ว' });
   } catch (error) {
