@@ -4379,6 +4379,36 @@ function seedSampleSensorData() {
 }
 
 // ==================== Start Server ====================
+function startSelfPing() {
+  const selfPingEnabled = process.env.ENABLE_SELF_PING === 'true';
+  if (!selfPingEnabled) {
+    return;
+  }
+
+  const baseUrl = String(process.env.SELF_PING_URL || process.env.RENDER_EXTERNAL_URL || '').trim();
+  if (!baseUrl) {
+    console.warn('[Self Ping] ENABLE_SELF_PING=true but SELF_PING_URL/RENDER_EXTERNAL_URL is not set');
+    return;
+  }
+
+  const intervalMs = parseInt(process.env.SELF_PING_INTERVAL_MS || '240000', 10);
+  const healthUrl = `${baseUrl.replace(/\/+$/, '')}/health`;
+
+  console.log(`[Self Ping] Enabled -> ${healthUrl} every ${Math.floor(intervalMs / 1000)}s`);
+
+  const timer = setInterval(async () => {
+    try {
+      const response = await fetch(healthUrl);
+      console.log(`[Self Ping] ${response.status} ${response.statusText}`);
+    } catch (error) {
+      console.warn('[Self Ping] Request failed:', error);
+    }
+  }, intervalMs);
+
+  // Allow Node to exit cleanly if this is the only active handle.
+  timer.unref();
+}
+
 function startServer(port: number, attemptsLeft = 5) {
   const httpServer: HttpServer = createServer(app);
 
@@ -4410,6 +4440,7 @@ function startServer(port: number, attemptsLeft = 5) {
     console.log(`[Server] 🗄️ DynamoDB API endpoints active`);
     console.log(`[Server] 📡 Real-time sensor data: /api/gateway/live`);
     console.log(`[Server] 🔌 Socket.io realtime enabled`);
+    startSelfPing();
   });
 
   srv.on('error', (err: any) => {
