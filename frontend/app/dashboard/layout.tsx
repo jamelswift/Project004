@@ -8,12 +8,12 @@ export default function DashboardLayout({
 }) {
     return (
         <ClientWrapper>
-            <div suppressHydrationWarning className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 flex flex-col relative overflow-hidden">
+            <div suppressHydrationWarning className="relative flex min-h-screen flex-col overflow-hidden bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
                 {/* Decorative background elements */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                    <div className="absolute top-0 -right-20 w-96 h-96 bg-gradient-to-br from-blue-200/30 to-indigo-200/30 rounded-full blur-3xl"></div>
-                    <div className="absolute -bottom-20 -left-20 w-96 h-96 bg-gradient-to-br from-purple-200/30 to-pink-200/30 rounded-full blur-3xl"></div>
-                    <div className="absolute top-1/2 left-1/3 w-80 h-80 bg-gradient-to-br from-cyan-200/20 to-blue-200/20 rounded-full blur-3xl"></div>
+                    <div className="absolute top-0 -right-20 h-96 w-96 rounded-full bg-gradient-to-br from-blue-200/30 to-indigo-200/30 blur-3xl dark:from-sky-900/20 dark:to-indigo-900/20"></div>
+                    <div className="absolute -bottom-20 -left-20 h-96 w-96 rounded-full bg-gradient-to-br from-purple-200/30 to-pink-200/30 blur-3xl dark:from-fuchsia-900/15 dark:to-rose-900/15"></div>
+                    <div className="absolute left-1/3 top-1/2 h-80 w-80 rounded-full bg-gradient-to-br from-cyan-200/20 to-blue-200/20 blur-3xl dark:from-cyan-900/15 dark:to-blue-900/15"></div>
                 </div>
                 <Sidebar />
                 <div className="flex-1 flex flex-col relative z-10 pt-16">

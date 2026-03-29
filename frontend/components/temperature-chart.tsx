@@ -28,9 +28,7 @@ interface ThresholdConfig {
 
 export function TemperatureChart() {
   const [data, setData] = useState<TemperatureDataPoint[]>([])
-  const [currentTemp, setCurrentTemp] = useState<number>(0)
   const [systemStatus, setSystemStatus] = useState<"safe" | "warning" | "danger">("safe")
-  const [autoRuleActive, setAutoRuleActive] = useState<boolean>(false)
   const [eventLog, setEventLog] = useState<string[]>([])
 
   // กำหนด Threshold สำหรับ Auto Rule
@@ -91,9 +89,7 @@ export function TemperatureChart() {
     setData(initialData)
     if (initialData.length > 0) {
       const latest = initialData[initialData.length - 1]
-      setCurrentTemp(latest.temperature)
       setSystemStatus(latest.status)
-      setAutoRuleActive(latest.autoRuleActive)
     }
 
     // อัพเดทข้อมูลแบบเรียลไทม์ทุก 10 วินาที
@@ -115,9 +111,7 @@ export function TemperatureChart() {
         }
 
         // อัพเดทสถานะปัจจุบัน
-        setCurrentTemp(temp)
         setSystemStatus(status)
-        setAutoRuleActive(isAutoRuleActive)
 
         // บันทึกเหตุการณ์เมื่อสถานะเปลี่ยน
         const prevStatus = prevData[prevData.length - 1]?.status
@@ -156,66 +150,8 @@ export function TemperatureChart() {
     return "hsl(142, 71%, 45%)" // Green
   }
 
-  const getStatusText = () => {
-    if (systemStatus === "danger") return "อันตราย"
-    if (systemStatus === "warning") return "แจ้งเตือน"
-    return "ปลอดภัย"
-  }
-
-  const getStatusBgColor = () => {
-    if (systemStatus === "danger") return "bg-red-500/10 border-red-500"
-    if (systemStatus === "warning") return "bg-orange-500/10 border-orange-500"
-    return "bg-green-500/10 border-green-500"
-  }
-
-  const getStatusTextColor = () => {
-    if (systemStatus === "danger") return "text-red-600"
-    if (systemStatus === "warning") return "text-orange-600"
-    return "text-green-600"
-  }
-
   return (
     <div className="space-y-6 col-span-full">
-      {/* Status Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className={`border-2 ${getStatusBgColor()}`}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">อุณหภูมิปัจจุบัน</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-3xl font-bold ${getStatusTextColor()}`}>{currentTemp.toFixed(2)}°C</div>
-          </CardContent>
-        </Card>
-
-        <Card className={`border-2 ${getStatusBgColor()}`}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">สถานะระบบ</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-3xl font-bold ${getStatusTextColor()}`}>{getStatusText()}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {systemStatus === "danger" && `≥ ${threshold.danger}°C`}
-              {systemStatus === "warning" && `${threshold.autoOn}°C - ${threshold.danger}°C`}
-              {systemStatus === "safe" && `< ${threshold.autoOn}°C`}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className={`border-2 ${autoRuleActive ? "bg-blue-500/10 border-blue-500" : "bg-slate-500/10 border-slate-500"}`}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Auto Rule</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className={`text-3xl font-bold ${autoRuleActive ? "text-blue-600" : "text-slate-600"}`}>
-              {autoRuleActive ? "เปิด" : "ปิด"}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {autoRuleActive ? "ระบบทำงานอัตโนมัติ" : "รอสัญญาณ"}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       {/* Temperature Chart */}
       <Card className="col-span-full">
         <CardHeader>

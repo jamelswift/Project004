@@ -8,8 +8,8 @@ const menu = [
   { href: "/admin/devices", label: "อุปกรณ์", icon: "📡" },
   { href: "/admin/logs", label: "บันทึกระบบ", icon: "📜" },
   { href: "/admin/users", label: "ผู้ใช้งาน", icon: "👥" },
-  { href: "/admin/system", label: "สถานะระบบ", icon: "🛡️" },
   { href: "/admin/settings", label: "ตั้งค่า", icon: "⚙️" },
+  { href: "/admin/logout", label: "ออกจากระบบ", icon: "🚪" },
 ]
 
 export default function AdminSidebar() {

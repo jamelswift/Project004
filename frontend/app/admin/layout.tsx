@@ -7,13 +7,14 @@ export const metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-[#f8fafc] via-[#f1f5f9] to-[#e2e8f0]">
+    <div className="flex min-h-screen overflow-x-hidden bg-gradient-to-br from-[#f8fafc] via-[#f1f5f9] to-[#e2e8f0]">
       <AdminSidebar />
 
-      <main className="flex-1 flex flex-col">
-        <header className="glass px-6 py-3 flex justify-between items-center border-b rounded-bl-3xl sticky top-0 z-50">
+      <main className="min-w-0 flex-1 flex flex-col">
+        <header className="glass sticky top-0 z-50 border-b px-4 py-3 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <input
-            className="px-4 py-2 rounded-full bg-white/60 text-sm outline-none w-64 shadow-sm"
+            className="w-full rounded-full bg-white/60 px-4 py-2 text-sm shadow-sm outline-none sm:w-64"
             placeholder="ค้นหาอุปกรณ์ / Logs..."
           />
 
@@ -24,9 +25,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               A
             </div>
           </div>
+          </div>
         </header>
 
-        <div className="p-6 flex-1">{children}</div>
+        <div className="min-w-0 flex-1 p-4 sm:p-6">{children}</div>
       </main>
     </div>
   )

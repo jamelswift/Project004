@@ -50,17 +50,17 @@ export function Sidebar() {
     }
 
     return (
-        <header className="fixed top-0 left-0 right-0 z-50 bg-white border-b border-zinc-200">
+        <header className="fixed left-0 right-0 top-0 z-50 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
             <div className="max-w-screen-2xl mx-auto h-16 px-3 sm:px-4 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
                 <Link href="/dashboard" className="flex items-center gap-3">
-                    <div className="w-8 h-8 flex items-center justify-center rounded-md border border-zinc-300 text-sm font-semibold text-zinc-900">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-300 text-sm font-semibold text-zinc-900 dark:border-zinc-700 dark:text-zinc-100">
                         Z
                     </div>
                     <div className="leading-tight">
-                        <div className="text-base font-semibold text-zinc-900 tracking-wide">
+                        <div className="text-base font-semibold tracking-wide text-zinc-900 dark:text-zinc-100">
                             zentro
                         </div>
-                        <div className="hidden lg:block text-xs text-zinc-500">
+                        <div className="hidden text-xs text-zinc-500 dark:text-zinc-400 lg:block">
                             แพลตฟอร์ม IoT ที่รวมศูนย์และใช้บนคลาวด์
                         </div>
                     </div>
@@ -73,8 +73,8 @@ export function Sidebar() {
                             href={route.href}
                             className={`transition-all duration-200 ${
                                 isActive(route.href)
-                                    ? "text-black font-semibold"
-                                    : "text-zinc-500 hover:text-black"
+                                    ? "font-semibold text-zinc-900 dark:text-zinc-100"
+                                    : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                             }`}
                         >
                             {route.label}
@@ -82,11 +82,11 @@ export function Sidebar() {
                     ))}
                 </nav>
 
-                <div className="flex items-center gap-2 sm:gap-4 text-zinc-600">
-                    <Link href="/docs" className="hidden sm:inline-flex hover:text-black transition">
+                <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300 sm:gap-4">
+                    <Link href="/docs" className="hidden transition hover:text-zinc-900 dark:hover:text-zinc-100 sm:inline-flex">
                         <FileText className="w-5 h-5" />
                     </Link>
-                    <Link href="/dashboard/settings" className="hidden sm:inline-flex hover:text-black transition">
+                    <Link href="/dashboard/settings" className="hidden transition hover:text-zinc-900 dark:hover:text-zinc-100 sm:inline-flex">
                         <Settings className="w-5 h-5" />
                     </Link>
 
@@ -94,7 +94,7 @@ export function Sidebar() {
 
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="rounded-full border border-zinc-300 hover:bg-zinc-100">
+                            <Button variant="ghost" size="icon" className="rounded-full border border-zinc-300 hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">
                                 <User className="w-5 h-5" />
                             </Button>
                         </DropdownMenuTrigger>

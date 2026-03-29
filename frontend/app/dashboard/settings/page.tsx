@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Input } from "@/components/ui/input"
-import { Bell, Moon, Sun, Shield, Key, Globe, Smartphone, Monitor } from "lucide-react"
+import { Bell, Sun, Shield, Key, Globe, Smartphone, Monitor } from "lucide-react"
 import { useTheme } from "next-themes"
 import { useLanguage } from "@/contexts/language-context"
 import { useEffect, useState } from "react"
@@ -165,15 +165,6 @@ export default function SettingsPage() {
                                     >
                                         <Sun className="h-4 w-4" />
                                         <span className="sr-only">{t("theme_light")}</span>
-                                    </Button>
-                                    <Button
-                                        variant={theme === "dark" ? "secondary" : "ghost"}
-                                        size="sm"
-                                        className="h-8 w-8 p-0"
-                                        onClick={() => setTheme("dark")}
-                                    >
-                                        <Moon className="h-4 w-4" />
-                                        <span className="sr-only">{t("theme_dark")}</span>
                                     </Button>
                                     <Button
                                         variant={theme === "system" ? "secondary" : "ghost"}

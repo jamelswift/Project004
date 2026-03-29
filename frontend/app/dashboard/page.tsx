@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   BarChart3,
   History,
+  List,
   RefreshCw,
 } from "lucide-react"
 import {
@@ -78,6 +79,7 @@ interface HistoryPoint {
 
 type MetricKey = "temperature" | "humidity" | "light" | "soil"
 type TimeRangeKey = "1h" | "24h" | "7d"
+type AnalyticsPanel = "chart" | "log"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
@@ -161,6 +163,46 @@ function toBatteryPercent(rawBattery: number | null | undefined): number {
   return Math.round(percentage)
 }
 
+function getBatteryTone(batteryPercent: number) {
+  if (batteryPercent >= 80) {
+    return {
+      text: "text-emerald-700",
+      bar: "from-emerald-500 to-emerald-400",
+      track: "bg-emerald-100/70",
+      border: "border-emerald-200",
+      label: "ดีมาก",
+    }
+  }
+
+  if (batteryPercent >= 50) {
+    return {
+      text: "text-sky-700",
+      bar: "from-sky-500 to-cyan-400",
+      track: "bg-sky-100/70",
+      border: "border-sky-200",
+      label: "ปานกลาง",
+    }
+  }
+
+  if (batteryPercent >= 20) {
+    return {
+      text: "text-amber-700",
+      bar: "from-amber-500 to-orange-400",
+      track: "bg-amber-100/70",
+      border: "border-amber-200",
+      label: "ต่ำ",
+    }
+  }
+
+  return {
+    text: "text-rose-700",
+    bar: "from-rose-500 to-red-400",
+    track: "bg-rose-100/70",
+    border: "border-rose-200",
+    label: "วิกฤต",
+  }
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<AverageStats>({
     temperature: 28.4,
@@ -190,6 +232,7 @@ export default function DashboardPage() {
   ])
   const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null)
+  const [analyticsPanel, setAnalyticsPanel] = useState<AnalyticsPanel>("chart")
   const [historyData, setHistoryData] = useState<HistoryPoint[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
@@ -440,6 +483,7 @@ export default function DashboardPage() {
   }, [historyData, selectedRange])
 
   const latestChartPoint = chartData.length > 0 ? chartData[chartData.length - 1] : null
+  const visibleHistoryRows = useMemo(() => historyData.slice(-10).reverse(), [historyData])
 
   const rangeLabels: Record<TimeRangeKey, string> = {
     "1h": "1 ชม.",
@@ -551,6 +595,31 @@ export default function DashboardPage() {
             </div>
           </div>
 
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+            <button
+              onClick={() => setAnalyticsPanel("chart")}
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                analyticsPanel === "chart"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" />
+              กราฟ
+            </button>
+            <button
+              onClick={() => setAnalyticsPanel("log")}
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                analyticsPanel === "log"
+                  ? "bg-white text-slate-900 shadow-sm"
+                  : "text-slate-500 hover:text-slate-700"
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              Log
+            </button>
+          </div>
+
           <div className="flex flex-wrap gap-2">
             {(["1h", "24h", "7d"] as TimeRangeKey[]).map((range) => (
               <button
@@ -611,79 +680,121 @@ export default function DashboardPage() {
           </span>
         </div>
 
-        <div className="relative h-[320px] rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3">
-          {historyLoading && chartData.length > 0 ? (
-            <div className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm">
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-              กำลังรีเฟรช {rangeLabels[selectedRange]}
-            </div>
-          ) : null}
+        {analyticsPanel === "chart" ? (
+          <div className="relative h-[320px] rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3">
+            {historyLoading && chartData.length > 0 ? (
+              <div className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white/95 px-2.5 py-1 text-[11px] font-medium text-slate-600 shadow-sm">
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                กำลังรีเฟรช {rangeLabels[selectedRange]}
+              </div>
+            ) : null}
 
-          {!historyReady && historyLoading ? (
-            <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
-              <RefreshCw className="mb-2 h-5 w-5 animate-spin" />
-              <p className="font-medium text-slate-700">กำลังโหลดข้อมูลย้อนหลังจากฐานข้อมูล...</p>
-            </div>
-          ) : chartData.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
-              <History className="mb-3 h-10 w-10 text-slate-300" />
-              <p className="font-medium text-slate-700">ยังไม่มีข้อมูลย้อนหลัง</p>
-              <p className="mt-1 text-sm">ยังไม่มีข้อมูลจากฐานข้อมูลในช่วงเวลาที่เลือก</p>
-              {historyError ? <p className="mt-2 text-xs text-red-500">{historyError}</p> : null}
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
-                <CartesianGrid stroke="#d7e2ee" strokeDasharray="4 4" vertical={false} />
-                <XAxis
-                  dataKey="time"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: "#7c8ba1", fontSize: 12 }}
-                  minTickGap={28}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fill: "#7c8ba1", fontSize: 12 }}
-                  width={42}
-                />
-                <Tooltip
-                  contentStyle={{
-                    borderRadius: 16,
-                    border: "1px solid rgba(226,232,240,0.85)",
-                    boxShadow: "0 16px 36px rgba(15,23,42,0.08)",
-                    backgroundColor: "rgba(255,255,255,0.96)",
-                  }}
-                  formatter={(value, name) => {
-                    if (value === null || value === undefined) return ["-", name]
-                    if (Array.isArray(value)) return [value.join(", "), name]
-                    return [String(value), name]
-                  }}
-                  labelFormatter={(label, payload) => {
-                    const raw = payload?.[0]?.payload?.fullTime
-                    return raw ? formatThaiDateTime(raw) : String(label)
-                  }}
-                />
-                {!selectedMetric ? <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "6px" }} /> : null}
+            {!historyReady && historyLoading ? (
+              <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
+                <RefreshCw className="mb-2 h-5 w-5 animate-spin" />
+                <p className="font-medium text-slate-700">กำลังโหลดข้อมูลย้อนหลังจากฐานข้อมูล...</p>
+              </div>
+            ) : chartData.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center text-slate-500">
+                <History className="mb-3 h-10 w-10 text-slate-300" />
+                <p className="font-medium text-slate-700">ยังไม่มีข้อมูลย้อนหลัง</p>
+                <p className="mt-1 text-sm">ยังไม่มีข้อมูลจากฐานข้อมูลในช่วงเวลาที่เลือก</p>
+                {historyError ? <p className="mt-2 text-xs text-red-500">{historyError}</p> : null}
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid stroke="#d7e2ee" strokeDasharray="4 4" vertical={false} />
+                  <XAxis
+                    dataKey="time"
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                    minTickGap={28}
+                    interval="preserveStartEnd"
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                    width={42}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: 16,
+                      border: "1px solid rgba(226,232,240,0.85)",
+                      boxShadow: "0 16px 36px rgba(15,23,42,0.08)",
+                      backgroundColor: "rgba(255,255,255,0.96)",
+                    }}
+                    formatter={(value, name) => {
+                      if (value === null || value === undefined) return ["-", name]
+                      if (Array.isArray(value)) return [value.join(", "), name]
+                      return [String(value), name]
+                    }}
+                    labelFormatter={(label, payload) => {
+                      const raw = payload?.[0]?.payload?.fullTime
+                      return raw ? formatThaiDateTime(raw) : String(label)
+                    }}
+                  />
+                  {!selectedMetric ? <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "6px" }} /> : null}
 
-                {selectedMetric === null || selectedMetric === "temperature" ? (
-                  <Line type="monotone" dataKey="temperature" name="อุณหภูมิ" stroke={metricColors.temperature} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-                ) : null}
-                {selectedMetric === null || selectedMetric === "humidity" ? (
-                  <Line type="monotone" dataKey="humidity" name="ความชื้นอากาศ" stroke={metricColors.humidity} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-                ) : null}
-                {selectedMetric === null || selectedMetric === "light" ? (
-                  <Line type="monotone" dataKey="light" name="ความเข้มแสง" stroke={metricColors.light} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-                ) : null}
-                {selectedMetric === null || selectedMetric === "soil" ? (
-                  <Line type="monotone" dataKey="soil" name="ความชื้นดิน" stroke={metricColors.soil} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-                ) : null}
-              </ComposedChart>
-            </ResponsiveContainer>
-          )}
-        </div>
+                  {selectedMetric === null || selectedMetric === "temperature" ? (
+                    <Line type="monotone" dataKey="temperature" name="อุณหภูมิ" stroke={metricColors.temperature} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                  ) : null}
+                  {selectedMetric === null || selectedMetric === "humidity" ? (
+                    <Line type="monotone" dataKey="humidity" name="ความชื้นอากาศ" stroke={metricColors.humidity} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                  ) : null}
+                  {selectedMetric === null || selectedMetric === "light" ? (
+                    <Line type="monotone" dataKey="light" name="ความเข้มแสง" stroke={metricColors.light} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                  ) : null}
+                  {selectedMetric === null || selectedMetric === "soil" ? (
+                    <Line type="monotone" dataKey="soil" name="ความชื้นดิน" stroke={metricColors.soil} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+                  ) : null}
+                </ComposedChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 sm:p-4">
+            {!historyReady && historyLoading ? (
+              <div className="flex h-[280px] flex-col items-center justify-center text-center text-slate-500">
+                <RefreshCw className="mb-2 h-5 w-5 animate-spin" />
+                <p className="font-medium text-slate-700">กำลังโหลดข้อมูลย้อนหลังจากฐานข้อมูล...</p>
+              </div>
+            ) : visibleHistoryRows.length === 0 ? (
+              <div className="flex h-[280px] flex-col items-center justify-center text-center text-slate-500">
+                <History className="mb-3 h-10 w-10 text-slate-300" />
+                <p className="font-medium text-slate-700">ยังไม่มีข้อมูลย้อนหลัง</p>
+                <p className="mt-1 text-sm">ยังไม่มีข้อมูลจากฐานข้อมูลในช่วงเวลาที่เลือก</p>
+                {historyError ? <p className="mt-2 text-xs text-red-500">{historyError}</p> : null}
+              </div>
+            ) : (
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="grid grid-cols-[1.2fr,1fr,1fr,1fr,1fr] gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <span>เวลา</span>
+                  <span>อุณหภูมิ</span>
+                  <span>ชื้นอากาศ</span>
+                  <span>แสง</span>
+                  <span>ชื้นดิน</span>
+                </div>
+                <div className="max-h-[280px] overflow-y-auto">
+                  {visibleHistoryRows.map((row, index) => (
+                    <div
+                      key={`${row.timestamp}-${index}`}
+                      className="grid grid-cols-[1.2fr,1fr,1fr,1fr,1fr] gap-2 border-b border-slate-100 px-3 py-2 text-xs text-slate-700 last:border-b-0"
+                    >
+                      <span className="text-slate-500">{formatThaiDateTime(row.timestamp)}</span>
+                      <span>{row.temperature ?? "-"}</span>
+                      <span>{row.humidity ?? "-"}</span>
+                      <span>{row.light ?? "-"}</span>
+                      <span>{row.soil ?? "-"}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ================= OVERVIEW SECTION ================= */}
@@ -790,19 +901,22 @@ export default function DashboardPage() {
 
           {gatewayData.map((node) => {
             const batteryPercent = Math.max(0, Math.min(100, Number(node.battery) || 0))
+            const tone = getBatteryTone(batteryPercent)
 
             return (
-              <div key={node.id} className="space-y-2">
+              <div key={node.id} className={`space-y-2 rounded-xl border p-3 ${tone.border} bg-white`}>
                 <div className="flex justify-between text-sm">
                   <span className="text-slate-500">{node.name}</span>
-                  <span className="text-emerald-600 font-semibold">
+                  <span className={`font-semibold ${tone.text}`}>
                     {batteryPercent}%
                   </span>
                 </div>
 
-                <div className="w-full h-3 rounded-full overflow-hidden bg-slate-200 border border-slate-300">
+                <p className={`text-[11px] font-medium ${tone.text}`}>{tone.label}</p>
+
+                <div className={`w-full h-3 rounded-full overflow-hidden border border-slate-300 ${tone.track}`}>
                   <div
-                    className="h-full rounded-full bg-emerald-600 transition-all duration-700"
+                    className={`h-full rounded-full bg-gradient-to-r ${tone.bar} transition-all duration-700`}
                     style={{ width: `${batteryPercent}%` }}
                   />
                 </div>

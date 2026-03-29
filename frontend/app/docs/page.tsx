@@ -32,10 +32,9 @@ export default function DocsPage() {
           </div>
 
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5">
+            <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4">
               <TabsTrigger value="overview">ภาพรวม</TabsTrigger>
               <TabsTrigger value="user">สำหรับผู้ใช้</TabsTrigger>
-              <TabsTrigger value="admin">สำหรับแอดมิน</TabsTrigger>
               <TabsTrigger value="esp32">การตั้งค่า ESP32</TabsTrigger>
               <TabsTrigger value="aws">การตั้งค่า AWS</TabsTrigger>
             </TabsList>
@@ -72,50 +71,26 @@ export default function DocsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-green-200 dark:border-green-800">
+              <Card className="border-slate-200 dark:border-slate-700">
                 <CardHeader>
                   <CardTitle>ข้อมูลการเข้าสู่ระบบ</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <Alert className="border-green-500 bg-green-50 dark:bg-green-950/30">
-                      <CheckCircle className="h-4 w-4 text-green-600" />
-                      <AlertTitle className="text-green-700 dark:text-green-400">บัญชีผู้ใช้ทั่วไป (User)</AlertTitle>
-                      <AlertDescription className="space-y-1 text-green-600 dark:text-green-300">
-                        <p>
-                          อีเมล:{" "}
-                          <code className="font-mono bg-green-100 dark:bg-green-900 px-2 py-1 rounded">
-                            user@wsn.com
-                          </code>
-                        </p>
-                        <p>
-                          รหัสผ่าน:{" "}
-                          <code className="font-mono bg-green-100 dark:bg-green-900 px-2 py-1 rounded">
-                            password123
-                          </code>
-                        </p>
-                        <p className="text-xs mt-2">สามารถดูข้อมูลเซ็นเซอร์, ใช้ Simulator และควบคุมอุปกรณ์</p>
-                      </AlertDescription>
-                    </Alert>
-
-                    <Alert className="border-blue-500 bg-blue-50 dark:bg-blue-950/30">
-                      <CheckCircle className="h-4 w-4 text-blue-600" />
-                      <AlertTitle className="text-blue-700 dark:text-blue-400">บัญชีผู้ดูแลระบบ (Admin)</AlertTitle>
-                      <AlertDescription className="space-y-1 text-blue-600 dark:text-blue-300">
-                        <p>
-                          อีเมล:{" "}
-                          <code className="font-mono bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded">
-                            admin@wsn.com
-                          </code>
-                        </p>
-                        <p>
-                          รหัสผ่าน:{" "}
-                          <code className="font-mono bg-blue-100 dark:bg-blue-900 px-2 py-1 rounded">password123</code>
-                        </p>
-                        <p className="text-xs mt-2">สามารถเข้าถึงฟังก์ชันการจัดการทั้งหมด รวมถึงการตั้งค่าระบบ</p>
-                      </AlertDescription>
-                    </Alert>
-                  </div>
+                  <Alert className="border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/40">
+                    <CheckCircle className="h-4 w-4 text-slate-600 dark:text-slate-300" />
+                    <AlertTitle className="text-slate-900 dark:text-slate-100">บัญชีผู้ใช้งานระบบ</AlertTitle>
+                    <AlertDescription className="space-y-1 text-slate-700 dark:text-slate-300">
+                      <p>
+                        อีเมล:{" "}
+                        <code className="font-mono bg-slate-100 px-2 py-1 rounded dark:bg-slate-800">user@wsn.com</code>
+                      </p>
+                      <p>
+                        รหัสผ่าน:{" "}
+                        <code className="font-mono bg-slate-100 px-2 py-1 rounded dark:bg-slate-800">password123</code>
+                      </p>
+                      <p className="text-xs mt-2">สามารถดูข้อมูลเซ็นเซอร์, ใช้ Simulator และควบคุมอุปกรณ์</p>
+                    </AlertDescription>
+                  </Alert>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -216,139 +191,6 @@ export default function DocsPage() {
                       <li>ระบบจะแสดงตารางข้อมูลเซ็นเซอร์ทั้งหมด</li>
                       <li>ข้อมูลที่แสดง: วันที่/เวลา, อุปกรณ์, อุณหภูมิ, ความชื้น</li>
                       <li>ข้อมูลจะเรียงจากล่าสุดไปเก่าสุด</li>
-                    </ol>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            {/* Admin Tab */}
-            <TabsContent value="admin" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>คู่มือสำหรับผู้ดูแลระบบ</CardTitle>
-                  <CardDescription>วิธีการใช้งานและจัดการระบบสำหรับแอดมิน</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-lg">1. การเข้าสู่ระบบแอดมิน</h4>
-                    <ol className="list-decimal list-inside space-y-2 text-sm">
-                      <li>เปิดเว็บไซต์ WSN IoT Platform</li>
-                      <li>
-                        กรอกอีเมล: <code className="font-mono bg-muted px-2 py-1 rounded">admin@wsn.com</code>
-                      </li>
-                      <li>
-                        กรอกรหัสผ่าน: <code className="font-mono bg-muted px-2 py-1 rounded">password123</code>
-                      </li>
-                      <li>ระบบจะนำคุณไปยังแดชบอร์ดแอดมินโดยอัตโนมัติ</li>
-                    </ol>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-lg">2. แดชบอร์ดแอดมิน</h4>
-                    <p className="text-sm text-muted-foreground">แดชบอร์ดแอดมินแสดงข้อมูลภาพรวมของระบบ:</p>
-                    <ul className="list-disc list-inside space-y-1 text-sm">
-                      <li>
-                        <strong>อุปกรณ์ทั้งหมด:</strong> จำนวนอุปกรณ์ที่เชื่อมต่อในระบบ
-                      </li>
-                      <li>
-                        <strong>ผู้ใช้งาน:</strong> จำนวนผู้ใช้ทั้งหมด
-                      </li>
-                      <li>
-                        <strong>ข้อมูลที่บันทึก:</strong> จำนวนจุดข้อมูลในฐานข้อมูล
-                      </li>
-                      <li>
-                        <strong>สถานะระบบ:</strong> แสดงสถานะการทำงานของระบบ
-                      </li>
-                      <li>
-                        <strong>ข้อมูล AWS IoT:</strong> สถานะการเชื่อมต่อและ Policy
-                      </li>
-                    </ul>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-lg">3. การจัดการอุปกรณ์</h4>
-                    <ol className="list-decimal list-inside space-y-2 text-sm">
-                      <li>คลิกเมนู "จัดการอุปกรณ์"</li>
-                      <li>ระบบจะแสดงรายการอุปกรณ์ทั้งหมดพร้อมสถานะ</li>
-                      <li>สามารถเปิด/ปิดอุปกรณ์แต่ละตัวได้โดยคลิกสวิตช์</li>
-                      <li>ดูรายละเอียดอุปกรณ์: รหัสอุปกรณ์, ประเภท, เวลาอัพเดทล่าสุด</li>
-                      <li>คลิกปุ่ม "รีเฟรช" เพื่ออัพเดทสถานะล่าสุด</li>
-                    </ol>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-lg">4. การตั้งค่าระบบ</h4>
-                    <p className="text-sm text-muted-foreground">คลิกเมนู "ตั้งค่า" เพื่อเข้าถึงการตั้งค่าต่างๆ:</p>
-
-                    <div className="space-y-4 mt-4">
-                      <div className="border-l-4 border-primary pl-4">
-                        <h5 className="font-semibold">การตั้งค่า AWS IoT</h5>
-                        <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-                          <li>WiFi SSID และ Password สำหรับ ESP32</li>
-                          <li>
-                            IoT Policy: <code className="font-mono">wsn-iot-policy</code>
-                          </li>
-                          <li>AWS Endpoint สำหรับการเชื่อมต่อ</li>
-                        </ul>
-                      </div>
-
-                      <div className="border-l-4 border-primary pl-4">
-                        <h5 className="font-semibold">การตั้งค่าการแจ้งเตือน</h5>
-                        <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-                          <li>
-                            <strong>เปิดใช้การแจ้งเตือนทางอีเมล:</strong> รับแจ้งเตือนเมื่อถึงเวลาควบคุมไฟ
-                          </li>
-                          <li>
-                            <strong>ควบคุมอัตโนมัติ:</strong> เปิด/ปิดไฟอัตโนมัติตามเวลา
-                          </li>
-                          <li>
-                            <strong>เวลาเช้า (ปิดไฟ):</strong> ตั้งค่าเวลาที่ต้องการปิดไฟ (เริ่มต้น 06:00)
-                          </li>
-                          <li>
-                            <strong>เวลามืด (เปิดไฟ):</strong> ตั้งค่าเวลาที่ต้องการเปิดไฟ (เริ่มต้น 18:00)
-                          </li>
-                          <li>
-                            <strong>อีเมลสำหรับรับการแจ้งเตือน:</strong> ระบุอีเมลที่ต้องการรับแจ้งเตือน
-                          </li>
-                        </ul>
-                      </div>
-
-                      <div className="border-l-4 border-primary pl-4">
-                        <h5 className="font-semibold">การตั้งค่า Weather API</h5>
-                        <ul className="list-disc list-inside text-sm space-y-1 mt-2">
-                          <li>API URL และ API Key สำหรับ OpenWeatherMap</li>
-                          <li>เมืองที่ต้องการแสดงสภาพอากาศ (เริ่มต้น: Bangkok)</li>
-                        </ul>
-                      </div>
-                    </div>
-
-                    <Alert className="mt-4">
-                      <Info className="h-4 w-4" />
-                      <AlertDescription>อย่าลืมคลิก "บันทึกการตั้งค่า" หลังจากทำการเปลี่ยนแปลงใดๆ</AlertDescription>
-                    </Alert>
-                  </div>
-
-                  <div className="space-y-3">
-                    <h4 className="font-semibold text-lg">5. การทำงานของระบบแจ้งเตือนอัตโนมัติ</h4>
-                    <p className="text-sm text-muted-foreground">ระบบจะทำงานดังนี้:</p>
-                    <ol className="list-decimal list-inside space-y-2 text-sm">
-                      <li>
-                        <strong>เวลาเช้า (06:00-08:00):</strong>
-                        <ul className="list-disc list-inside ml-6 mt-1 space-y-1">
-                          <li>ระบบตรวจสอบเวลาอัตโนมัติ</li>
-                          <li>ส่งคำสั่งปิดไฟทุกดวง</li>
-                          <li>ส่งอีเมลแจ้งเตือนถึงแอดมิน</li>
-                        </ul>
-                      </li>
-                      <li>
-                        <strong>เวลามืด (18:00-20:00):</strong>
-                        <ul className="list-disc list-inside ml-6 mt-1 space-y-1">
-                          <li>ระบบตรวจสอบเวลาอัตโนมัติ</li>
-                          <li>ส่งคำสั่งเปิดไฟทุกดวง</li>
-                          <li>ส่งอีเมลแจ้งเตือนถึงแอดมิน</li>
-                        </ul>
-                      </li>
                     </ol>
                   </div>
                 </CardContent>
