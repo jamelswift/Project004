@@ -45,10 +45,10 @@ interface SensorReading {
 }
 
 interface AverageStats {
-  temperature: number
-  humidity: number
-  light: number
-  soil: number
+  temperature: number | null
+  humidity: number | null
+  light: number | null
+  soil: number | null
   activeNodes: number
   totalNodes: number
 }
@@ -268,12 +268,12 @@ function getBatteryBarColor(batteryPercent: number): string {
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<AverageStats>({
-    temperature: 28.4,
-    humidity: 65.2,
-    light: 74,
-    soil: 52,
-    activeNodes: 4,
-    totalNodes: 5,
+    temperature: null,
+    humidity: null,
+    light: null,
+    soil: null,
+    activeNodes: 0,
+    totalNodes: 0,
   })
 
   const [gatewayStatus, setGatewayStatus] = useState<GatewayStatus>({
@@ -286,13 +286,7 @@ export default function DashboardPage() {
     lastUpdate: new Date().toISOString(),
   })
 
-  const [gatewayData, setGatewayData] = useState<GatewayNode[]>([
-    { id: 1, name: "โหนด A", battery: 82 },
-    { id: 2, name: "โหนด B", battery: 67 },
-    { id: 3, name: "โหนด C", battery: 45 },
-    { id: 4, name: "โหนด D", battery: 23 },
-    { id: 5, name: "โหนด E", battery: 91 },
-  ])
+  const [gatewayData, setGatewayData] = useState<GatewayNode[]>([])
   const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null)
   const [analyticsPanel, setAnalyticsPanel] = useState<AnalyticsPanel>("chart")
@@ -370,10 +364,10 @@ export default function DashboardPage() {
     })
 
     return {
-      temperature: count.temperature > 0 ? sum.temperature / count.temperature : 28.4,
-      humidity: count.humidity > 0 ? sum.humidity / count.humidity : 65.2,
-      light: count.light > 0 ? sum.light / count.light : 74,
-      soil: count.soil > 0 ? sum.soil / count.soil : 52,
+      temperature: count.temperature > 0 ? sum.temperature / count.temperature : null,
+      humidity: count.humidity > 0 ? sum.humidity / count.humidity : null,
+      light: count.light > 0 ? sum.light / count.light : null,
+      soil: count.soil > 0 ? sum.soil / count.soil : null,
       activeNodes,
       totalNodes: 5,
     }
@@ -439,13 +433,35 @@ export default function DashboardPage() {
       const onlineMacs: string[] = allMacsFromDevices
         .filter((mac: string) => mac.length > 0)
       const uniqueMacs: string[] = Array.from(new Set<string>(onlineMacs)).sort((a: string, b: string) => a.localeCompare(b))
-      setAvailableMacs((previous) => (sameStringArray(previous, uniqueMacs) ? previous : uniqueMacs))
-      setSelectedMac((previous) => {
-        if (previous && uniqueMacs.includes(previous)) {
-          return previous
+      if (uniqueMacs.length > 0) {
+        setAvailableMacs((previous) => (sameStringArray(previous, uniqueMacs) ? previous : uniqueMacs))
+        setSelectedMac((previous) => {
+          if (previous && uniqueMacs.includes(previous)) {
+            return previous
+          }
+          return uniqueMacs[0] || ""
+        })
+      } else {
+        try {
+          const macResponse = await fetch(`${API_URL}/api/sensor-logs/macs?limit=50`, { cache: "no-store" })
+          const macPayload = macResponse.ok ? await macResponse.json() : { data: [] }
+          const fallbackMacs: string[] = Array.isArray(macPayload?.data)
+            ? macPayload.data.map((item: any) => String(item || "").trim()).filter((mac: string) => mac.length > 0)
+            : []
+
+          if (fallbackMacs.length > 0) {
+            setAvailableMacs((previous) => (sameStringArray(previous, fallbackMacs) ? previous : fallbackMacs))
+            setSelectedMac((previous) => {
+              if (previous && fallbackMacs.includes(previous)) {
+                return previous
+              }
+              return fallbackMacs[0]
+            })
+          }
+        } catch (macError) {
+          console.warn("[Dashboard] Failed to fetch MAC list from sensor logs:", macError)
         }
-        return uniqueMacs[0] || ""
-      })
+      }
 
       console.log("[Dashboard] Filtered readings:", readings)
       
@@ -483,71 +499,35 @@ export default function DashboardPage() {
     }
 
     try {
-      const effectiveMac = selectedMac || availableMacs[0] || ""
+      let effectiveMac = selectedMac || availableMacs[0] || ""
       if (!effectiveMac) {
-        const liveFallback = await fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" })
-        const livePayload = liveFallback.ok ? await liveFallback.json() : { data: [] }
-        const liveRows = Array.isArray(livePayload?.data) ? livePayload.data : []
-
-        const foundMacs: string[] = Array.from(
-          new Set<string>(
-            liveRows
-              .map((item: any) => String(item?.mac || "").trim())
-              .filter((mac: string) => mac.length > 0)
-          )
-        ).sort((a: string, b: string) => a.localeCompare(b))
+        const macFallback = await fetch(`${API_URL}/api/sensor-logs/macs?limit=50`, { cache: "no-store" })
+        const macPayload = macFallback.ok ? await macFallback.json() : { data: [] }
+        const foundMacs: string[] = Array.isArray(macPayload?.data)
+          ? macPayload.data.map((item: any) => String(item || "").trim()).filter((mac: string) => mac.length > 0)
+          : []
 
         if (foundMacs.length > 0) {
           setAvailableMacs((previous) => (sameStringArray(previous, foundMacs) ? previous : foundMacs))
-          setSelectedMac((previous) => previous || foundMacs[0])
+          effectiveMac = foundMacs[0]
+          setSelectedMac((previous) => previous || effectiveMac)
+        } else {
+          setHistoryData([])
+          setHistoryReady(true)
+          setHistoryError("ยังไม่พบ MAC ใน sensor_log")
+          return
         }
-
-        const now = Date.now()
-        const rangeMs = getTimeRangeMs(range)
-        const normalized = liveRows
-          .filter((item: any) => !isSyntheticLoadTestRecord(item))
-          .map((item: any) => normalizeHistoryItem(item))
-          .filter((item: HistoryPoint) => {
-            const time = new Date(item.timestamp).getTime()
-            if (Number.isNaN(time)) return false
-            const hasMetric =
-              item.temperature !== null ||
-              item.humidity !== null ||
-              item.light !== null ||
-              item.soil !== null
-            return hasMetric && now - time <= rangeMs
-          })
-          .sort((a: HistoryPoint, b: HistoryPoint) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
-
-        setHistoryData(normalized)
-        setHistoryReady(true)
-        setHistoryError(normalized.length > 0 ? null : "ยังไม่พบข้อมูลเซนเซอร์ในช่วงเวลาที่เลือก")
-        return
       }
 
       const macQuery = `&mac_address=${encodeURIComponent(effectiveMac)}`
 
-      const [logsResult, liveResult] = await Promise.allSettled([
-        fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}${macQuery}`, { cache: "no-store" }),
-        fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" }),
-      ])
+      const logsResult = await fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}${macQuery}`, { cache: "no-store" })
 
-      const logsPayload =
-        logsResult.status === "fulfilled" && logsResult.value.ok
-          ? await logsResult.value.json()
-          : { data: [] }
-      const livePayload =
-        liveResult.status === "fulfilled" && liveResult.value.ok
-          ? await liveResult.value.json()
-          : { data: [] }
+      const logsPayload = logsResult.ok ? await logsResult.json() : { data: [] }
       const dbRows = Array.isArray(logsPayload?.data) ? logsPayload.data : []
-      const liveRows = Array.isArray(livePayload?.data)
-        ? livePayload.data.filter((item: any) => String(item?.mac || "") === effectiveMac)
-        : []
 
-      // Prefer true historical/live streams.
-      const streamRows = [...dbRows, ...liveRows]
-      const rows = streamRows
+      // Use persisted sensor_log rows from MQTT as single source of truth.
+      const rows = dbRows
       const now = Date.now()
       const rangeMs = getTimeRangeMs(range)
 
@@ -583,11 +563,11 @@ export default function DashboardPage() {
       setHistoryReady(true)
 
       if (normalized.length === 0) {
-        setHistoryError("ยังไม่มีข้อมูลจากฐานข้อมูลหรือ MQTT ในช่วงเวลานี้")
+        setHistoryError("ยังไม่มีข้อมูลจาก sensor_log ในช่วงเวลาที่เลือก")
       }
     } catch (error) {
       console.error("[Dashboard] Failed to fetch history data from database:", error)
-      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังได้ (DB/Live API)")
+      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังได้ (sensor_log API)")
       if (!historyReady) setHistoryData([])
     } finally {
       setHistoryLoading(false)
@@ -628,6 +608,11 @@ export default function DashboardPage() {
     "7d": "7 วัน",
   }
 
+  const formatMetricValue = (value: number | null, decimals: number = 1): string => {
+    if (value === null || value === undefined || Number.isNaN(value)) return "-"
+    return value.toFixed(decimals)
+  }
+
   const metricOptions: Array<{ key: MetricKey; label: string; textClass: string; borderClass: string }> = [
     { key: "temperature", label: "อุณหภูมิ", textClass: "text-rose-600", borderClass: "border-rose-200" },
     { key: "humidity", label: "ความชื้นอากาศ", textClass: "text-sky-600", borderClass: "border-sky-200" },
@@ -648,8 +633,8 @@ export default function DashboardPage() {
     }
   })
 
-  if (stats.soil < 30) alerts.push("ความชื้นในดินต่ำกว่ากำหนด")
-  if (stats.humidity < 40) alerts.push("ความชื้นในอากาศต่ำกว่ากำหนด")
+  if (stats.soil !== null && stats.soil < 30) alerts.push("ความชื้นในดินต่ำกว่ากำหนด")
+  if (stats.humidity !== null && stats.humidity < 40) alerts.push("ความชื้นในอากาศต่ำกว่ากำหนด")
 
   const systemOnline = stats.activeNodes > 0
 
@@ -688,7 +673,7 @@ export default function DashboardPage() {
               </div>
 
               <div className="relative mt-4 sm:mt-6 text-3xl sm:text-4xl lg:text-5xl font-semibold text-slate-900">
-                {card.value.toFixed(1)}
+                {formatMetricValue(card.value, 1)}
                 <span className="ml-2 text-sm sm:text-base lg:text-lg text-slate-400">
                   {card.unit}
                 </span>

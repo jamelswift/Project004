@@ -103,22 +103,24 @@ export default function SmartFarmDashboard() {
         setNodes((prev) => {
           const prevByKey = new Map(prev.map((n) => [n.mac || n.deviceId, n]))
 
-          const mapped = result.data.map((device: DeviceAPIResponse, index: number) => {
-            const key = device.mac || device.deviceId
+          const mapped = Array.from({ length: 5 }, (_, index) => {
+            const device = result.data[index] as DeviceAPIResponse | undefined
+            const defaultDeviceId = `esp32-${String(index + 1).padStart(2, "0")}`
+            const key = device?.mac || device?.deviceId || defaultDeviceId
             const old = prevByKey.get(key)
 
             return {
               id: index + 1,
-              deviceId: device.deviceId,
-              mac: device.mac,
-              name: old?.editing ? old.name : device.name,
-              online: device.status === "online",
-              temperature: device.temperature,
-              humidity: device.humidity,
-              soil: device.soil,
-              light: device.light,
-              batteryVoltage: device.battery,
-              updatedAt: device.timestamp
+              deviceId: device?.deviceId || old?.deviceId || defaultDeviceId,
+              mac: device?.mac ?? old?.mac ?? null,
+              name: old?.editing ? old.name : (device?.name || `โหนด ${index + 1}`),
+              online: device?.status === "online",
+              temperature: device?.temperature ?? null,
+              humidity: device?.humidity ?? null,
+              soil: device?.soil ?? null,
+              light: device?.light ?? null,
+              batteryVoltage: device?.battery ?? null,
+              updatedAt: device?.timestamp
                 ? new Date(device.timestamp).toLocaleTimeString("en-GB")
                 : "-",
               view: old?.view || "info",
@@ -348,7 +350,11 @@ export default function SmartFarmDashboard() {
             <span className="ml-3 text-gray-500">กำลังโหลดอุปกรณ์...</span>
           </div>
         ) : nodes.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">ไม่พบโหนด</div>
+          <div className="min-h-[420px] flex items-center justify-center">
+            <div className="text-center">
+              <p className="text-4xl font-semibold text-gray-800">ไม่พบโหนด</p>
+            </div>
+          </div>
         ) : (
           <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
             {nodes.map((node) => (

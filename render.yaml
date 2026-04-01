@@ -33,6 +33,18 @@ services:
         value: ap-southeast-1
       - key: AWS_IOT_THING_NAME
         value: esp32-relay-01
+      # AWS IoT MQTT certificates (set in Render dashboard)
+      - key: AWS_IOT_CERT
+        sync: false
+      - key: AWS_IOT_KEY
+        sync: false
+      - key: AWS_IOT_CA
+        sync: false
+      # Optional: forward MQTT payloads to another backend endpoint (disabled by default)
+      - key: ENABLE_RENDER_FORWARD
+        value: "false"
+      - key: RENDER_FORWARD_URL
+        sync: false
       # JWT Secrets (set in Render dashboard)
       - key: JWT_SECRET
         sync: false

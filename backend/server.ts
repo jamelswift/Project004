@@ -109,6 +109,8 @@ const allowedOrigins = Array.from(new Set([
   .filter(Boolean)));
 
 const isProduction = process.env.NODE_ENV === 'production';
+const renderForwardEnabled = process.env.ENABLE_RENDER_FORWARD === 'true';
+const renderForwardUrl = String(process.env.RENDER_FORWARD_URL || '').trim();
 const accessTokenCookie = {
   httpOnly: true,
   secure: isProduction,
@@ -429,21 +431,30 @@ async function initializeMqttClient() {
 
     let cert: string, key: string, ca: string;
 
+    const inlineCertVars = ['AWS_IOT_CERT', 'AWS_IOT_KEY', 'AWS_IOT_CA'] as const;
+    const pathCertVars = ['AWS_IOT_CERT_PATH', 'AWS_IOT_KEY_PATH', 'AWS_IOT_CA_PATH'] as const;
+    const hasInlineCerts = inlineCertVars.every((name) => Boolean(process.env[name]));
+    const hasPathCerts = pathCertVars.every((name) => Boolean(process.env[name]));
+
     // Try to load from environment variables first (for cloud deployment)
-    if (process.env.AWS_IOT_CERT && process.env.AWS_IOT_KEY && process.env.AWS_IOT_CA) {
+    if (hasInlineCerts) {
       console.log('[MQTT] Using certificates from environment variables');
-      cert = process.env.AWS_IOT_CERT.replace(/\\n/g, '\n');
-      key = process.env.AWS_IOT_KEY.replace(/\\n/g, '\n');
-      ca = process.env.AWS_IOT_CA.replace(/\\n/g, '\n');
+      cert = process.env.AWS_IOT_CERT!.replace(/\\n/g, '\n');
+      key = process.env.AWS_IOT_KEY!.replace(/\\n/g, '\n');
+      ca = process.env.AWS_IOT_CA!.replace(/\\n/g, '\n');
     } 
     // Fallback to file paths (for local development)
-    else if (process.env.AWS_IOT_CERT_PATH && process.env.AWS_IOT_KEY_PATH && process.env.AWS_IOT_CA_PATH) {
+    else if (hasPathCerts) {
       console.log('[MQTT] Using certificates from file paths');
-      cert = fs.readFileSync(process.env.AWS_IOT_CERT_PATH, 'utf8');
-      key = fs.readFileSync(process.env.AWS_IOT_KEY_PATH, 'utf8');
-      ca = fs.readFileSync(process.env.AWS_IOT_CA_PATH, 'utf8');
+      cert = fs.readFileSync(process.env.AWS_IOT_CERT_PATH!, 'utf8');
+      key = fs.readFileSync(process.env.AWS_IOT_KEY_PATH!, 'utf8');
+      ca = fs.readFileSync(process.env.AWS_IOT_CA_PATH!, 'utf8');
     } else {
-      console.warn('[MQTT] No certificates available - MQTT disabled');
+      const missingInline = inlineCertVars.filter((name) => !process.env[name]);
+      const missingPath = pathCertVars.filter((name) => !process.env[name]);
+      console.warn(
+        `[MQTT] No certificates available - MQTT disabled. Missing envs (inline): ${missingInline.join(', ') || 'none'}, (path): ${missingPath.join(', ') || 'none'}`
+      );
       return;
     }
 
@@ -553,23 +564,32 @@ async function initializeMqttClient() {
             gatewayReadings.length = MAX_GATEWAY_READINGS;
           }
 
-          // Forward sensor data to Render backend without blocking MQTT processing.
-          const renderBackendUrl = 'https://project004-backend2.onrender.com/api/gateway/live';
-          fetch(renderBackendUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(record),
-          })
-            .then((response) => {
-              if (!response.ok) {
-                console.warn(`[MQTT] ⚠️ [WARN] Render forward failed: ${response.status}`);
-              }
+          // Optional forwarding: disabled by default to avoid extra internal load under stress.
+          if (renderForwardEnabled && renderForwardUrl) {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 5000);
+
+            fetch(renderForwardUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify(record),
+              signal: controller.signal,
             })
-            .catch((forwardError: any) => {
-              console.warn('[MQTT] ⚠️ [WARN] Could not forward to Render:', forwardError.message);
-            });
+              .then((response) => {
+                if (!response.ok) {
+                  console.warn(`[MQTT] ⚠️ [WARN] Render forward failed: ${response.status}`);
+                }
+              })
+              .catch((forwardError: any) => {
+                const reason = forwardError?.name === 'AbortError' ? 'timeout' : forwardError?.message;
+                console.warn('[MQTT] ⚠️ [WARN] Could not forward to Render:', reason);
+              })
+              .finally(() => {
+                clearTimeout(timeout);
+              });
+          }
 
           if (enableMqttDynamoPersistence) {
             const { queued, queueSize } = sensorService.enqueueSensorData(record);
@@ -1891,6 +1911,54 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
         errorName: error?.name,
         errorCode: error?.code,
       },
+    });
+  }
+});
+
+// GET /api/sensor-logs/macs - ดึงรายการ MAC ที่มีอยู่ใน sensor_log สำหรับใช้ใน UI filter
+app.get('/api/sensor-logs/macs', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  try {
+    const tableName = 'sensor_log';
+    const maxLimit = Math.min(parseInt(req.query.limit as string) || 20, 200);
+    const uniqueMacs = new Set<string>();
+    let lastEvaluatedKey: Record<string, any> | undefined;
+    let pageGuard = 0;
+
+    while (uniqueMacs.size < maxLimit && pageGuard < 6) {
+      const scanParams: any = {
+        TableName: tableName,
+        ProjectionExpression: 'mac_address',
+        Limit: 200,
+      };
+
+      if (lastEvaluatedKey) {
+        scanParams.ExclusiveStartKey = lastEvaluatedKey;
+      }
+
+      const result = await dynamoDb.send(new ScanCommand(scanParams));
+      for (const item of result.Items || []) {
+        const mac = String(item?.mac_address || '').trim().toUpperCase();
+        if (mac) uniqueMacs.add(mac);
+        if (uniqueMacs.size >= maxLimit) break;
+      }
+
+      lastEvaluatedKey = result.LastEvaluatedKey as Record<string, any> | undefined;
+      pageGuard += 1;
+      if (!lastEvaluatedKey) break;
+    }
+
+    const data = Array.from(uniqueMacs).sort((a, b) => a.localeCompare(b)).slice(0, maxLimit);
+    return res.json({ success: true, count: data.length, data });
+  } catch (error: any) {
+    console.error('[SENSOR-LOGS-MACS] Error:', error?.message || error);
+    return res.status(500).json({
+      success: false,
+      error: 'Failed to fetch sensor log MAC list',
+      message: error?.message,
     });
   }
 });
