@@ -33,14 +33,16 @@ const SENSOR_DATA_TABLE = process.env.DYNAMODB_SENSOR_DATA_TABLE || "SensorData"
 const SENSOR_WRITE_BATCH_SIZE = 25; // DynamoDB batch limit
 const FLUSH_INTERVAL_MS = 75; // Flush every 75ms
 const BUFFER_MAX = 300000; // Max items in memory before dropping new requests
-const MAX_PARALLEL_BATCH_WRITES = Number(process.env.SENSOR_WRITE_CONCURRENCY || 12);
+const MAX_PARALLEL_BATCH_WRITES = Number(process.env.SENSOR_WRITE_CONCURRENCY || 6);
 const ENABLE_FLUSH_DEBUG_LOGS = process.env.SENSOR_FLUSH_DEBUG === "true";
 const MAX_BATCH_RETRIES = 3;
+const BASE_THROTTLE_COOLDOWN_MS = Number(process.env.SENSOR_THROTTLE_COOLDOWN_MS || 400);
 
 export class SensorService {
   private writeQueue: SensorData[] = [];
   private activeFlushWorkers = 0;
   private flushTimer: NodeJS.Timeout | null = null;
+  private throttlePauseUntil = 0;
 
   constructor() {
     // Start periodic flush worker
@@ -89,6 +91,8 @@ export class SensorService {
 
   private async flushWriteQueueWorker(): Promise<void> {
     while (this.writeQueue.length > 0) {
+      await this.waitForThrottlePause();
+
       const batch = this.writeQueue.splice(0, SENSOR_WRITE_BATCH_SIZE);
       if (batch.length === 0) {
         return;
@@ -96,8 +100,8 @@ export class SensorService {
 
       const success = await this.writeBatchWithRetry(batch);
       if (!success) {
-        // Put failed batch back at front and let next timer tick retry.
-        this.writeQueue.unshift(...batch);
+        // Put failed batch back at end and let cooldown/timer smooth retries.
+        this.writeQueue.push(...batch);
         return;
       }
     }
@@ -132,17 +136,43 @@ export class SensorService {
           .map(item => item.PutRequest?.Item as SensorData)
           .filter(Boolean);
 
-        await this.sleep(attempt * 25);
+        this.pauseForThrottle(attempt);
+        await this.sleep(BASE_THROTTLE_COOLDOWN_MS * attempt);
       } catch (error) {
+        const maybeThrottle = this.isThrottleError(error);
+        if (maybeThrottle) {
+          this.pauseForThrottle(attempt);
+        }
+
         if (attempt === MAX_BATCH_RETRIES) {
           console.error('[Sensor Flush Error]', error);
           return false;
         }
-        await this.sleep(attempt * 25);
+        await this.sleep((maybeThrottle ? BASE_THROTTLE_COOLDOWN_MS : 100) * attempt);
       }
     }
 
     return false;
+  }
+
+  private pauseForThrottle(attempt: number): void {
+    const jitter = Math.floor(Math.random() * 100);
+    const pauseMs = BASE_THROTTLE_COOLDOWN_MS * attempt + jitter;
+    const nextAllowed = Date.now() + pauseMs;
+    if (nextAllowed > this.throttlePauseUntil) {
+      this.throttlePauseUntil = nextAllowed;
+    }
+  }
+
+  private async waitForThrottlePause(): Promise<void> {
+    const waitMs = this.throttlePauseUntil - Date.now();
+    if (waitMs > 0) {
+      await this.sleep(waitMs);
+    }
+  }
+
+  private isThrottleError(error: any): boolean {
+    return error?.name === 'ProvisionedThroughputExceededException';
   }
 
   private sleep(ms: number): Promise<void> {

@@ -504,6 +504,7 @@ async function initializeMqttClient() {
         const isGatewaySensorTopic = sensorDataTopics.includes(topic) || topic.endsWith('/sensor/data');
 
         if (isGatewaySensorTopic) {
+          const enableMqttDynamoPersistence = process.env.MQTT_ENABLE_DYNAMODB_PERSISTENCE !== 'false';
           let deviceId = payload.deviceId as string | undefined;
           if (!deviceId && payload.mac) {
             try {
@@ -552,35 +553,33 @@ async function initializeMqttClient() {
             gatewayReadings.length = MAX_GATEWAY_READINGS;
           }
 
-          // Forward sensor data to Render backend
-          try {
-            const renderBackendUrl = 'https://project004-backend2.onrender.com/api/gateway/live';
-            const response = await fetch(renderBackendUrl, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify(record),
+          // Forward sensor data to Render backend without blocking MQTT processing.
+          const renderBackendUrl = 'https://project004-backend2.onrender.com/api/gateway/live';
+          fetch(renderBackendUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(record),
+          })
+            .then((response) => {
+              if (!response.ok) {
+                console.warn(`[MQTT] ⚠️ [WARN] Render forward failed: ${response.status}`);
+              }
+            })
+            .catch((forwardError: any) => {
+              console.warn('[MQTT] ⚠️ [WARN] Could not forward to Render:', forwardError.message);
             });
 
-            if (response.ok) {
-              console.log('[MQTT] 🌐 [OK] Forwarded sensor data to Render backend');
-            } else {
-              console.warn(`[MQTT] ⚠️ [WARN] Render forward failed: ${response.status}`);
+          if (enableMqttDynamoPersistence) {
+            const { queued, queueSize } = sensorService.enqueueSensorData(record);
+            if (!queued) {
+              console.error('[MQTT] ❌ [ERR] Sensor queue full; dropping gateway sensor data');
+            } else if (queueSize % 500 === 0) {
+              console.warn(`[MQTT] ⚠️ [WARN] Sensor queue depth is ${queueSize}`);
             }
-          } catch (forwardError: any) {
-            console.warn('[MQTT] ⚠️ [WARN] Could not forward to Render:', forwardError.message);
-          }
-
-          try {
-            await sensorService.saveSensorData(record);
-            console.log('[MQTT] ✅ [OK] Saved gateway sensor data to DynamoDB');
-          } catch (dbError: any) {
-            if (dbError.name === 'ResourceNotFoundException') {
-              console.warn('[MQTT] ⚠️ [WARN] DynamoDB table not found - gateway data not saved');
-            } else {
-              console.error('[MQTT] ❌ [ERR] DynamoDB save error:', dbError.message);
-            }
+          } else {
+            console.warn('[MQTT] DynamoDB persistence disabled by MQTT_ENABLE_DYNAMODB_PERSISTENCE=false');
           }
 
           try {
