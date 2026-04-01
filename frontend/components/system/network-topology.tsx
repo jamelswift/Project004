@@ -152,8 +152,8 @@ export function NetworkTopology() {
 
     fetchGatewayData()
     
-    // Update every 1 second for real-time response (Gateway checks every 500ms)
-    const interval = setInterval(fetchGatewayData, 1000)
+    // Update every 10 seconds to reduce API pressure from background topology polling.
+    const interval = setInterval(fetchGatewayData, 10000)
     
     return () => clearInterval(interval)
   }, [])

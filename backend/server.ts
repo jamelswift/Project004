@@ -1873,28 +1873,11 @@ app.get('/api/sensor-logs', async (req: Request, res: Response) => {
       });
     }
 
-    // α╕ûα╣ëα╕▓α╣äα╕íα╣êα╕íα╕╡ mac_address α╣âα╕½α╣ë Scan α╕ùα╕▒α╣ëα╕çα╕òα╕▓α╕úα╕▓α╕ç (α╣âα╕èα╣ëα╕¬α╕│α╕½α╕úα╕▒α╕Üα╕öα╕╣α╕áα╕▓α╕₧α╕úα╕ºα╕í)
-    console.log(`[SENSOR-LOGS] ≡ƒöä No MAC filter, scanning full table`);
-    const scanParams = {
-      TableName: tableName,
-      Limit: maxLimit,
-    };
-
-    console.log(`[SENSOR-LOGS] ≡ƒÜÇ Executing Scan`);
-    const result = await dynamoDb.send(new ScanCommand(scanParams));
-    console.log(`[SENSOR-LOGS] Γ£à Scan success! Found ${result.Items?.length || 0} items`);
-
-    const items = result.Items || [];
-    const sortedItems = [...items].sort((a: any, b: any) => {
-      const timeA = Date.parse(String(a?.created_at ?? '')) || 0;
-      const timeB = Date.parse(String(b?.created_at ?? '')) || 0;
-      return timeB - timeA;
-    });
-
-    return res.json({
-      success: true,
-      count: items.length,
-      data: sortedItems.slice(0, maxLimit),
+    console.warn('[SENSOR-LOGS] Missing mac_address filter; rejecting request to avoid table scan');
+    return res.status(400).json({
+      success: false,
+      error: 'mac_address query is required',
+      message: 'Please provide mac_address to query sensor logs efficiently.',
     });
   } catch (error: any) {
     console.error('[SENSOR-LOGS] Γ¥î Error:', error.message);

@@ -537,8 +537,7 @@ function NodeCard({ node, onToggleView, onControl, onEdit, onNameChange }: NodeC
             ) : (
               <>
                 <div className="text-sm border rounded-lg p-3 bg-gray-50 space-y-1">
-                  <div>ผ่านสัญญาณ GPIO {node.relayPin}: <span className="font-semibold">{relayLabel}</span></div>
-                  <div className="text-xs text-gray-600">{node.statusMessage || "พร้อมที่จะส่งคำสั่ง"}</div>
+                  <div className="text-xs text-gray-600">{(node.statusMessage || "พร้อมที่จะส่งคำสั่ง").replace(/ผ่านสัญญาณ GPIO\s*\d+\s*:\s*/g, "")}</div>
                   {node.feedbackAt && <div className="text-[11px] text-gray-500">ปะจำหมายล่าสุด: {node.feedbackAt}</div>}
                 </div>
 

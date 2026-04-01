@@ -104,6 +104,14 @@ function getTimeRangeMs(range: TimeRangeKey) {
   }
 }
 
+function sameStringArray(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false
+  }
+  return true
+}
+
 function formatHistoryTime(value: string, range: TimeRangeKey) {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return "-"
@@ -289,7 +297,7 @@ export default function DashboardPage() {
   const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null)
   const [analyticsPanel, setAnalyticsPanel] = useState<AnalyticsPanel>("chart")
-  const [selectedMac, setSelectedMac] = useState<string>(ALL_MAC)
+  const [selectedMac, setSelectedMac] = useState<string>("")
   const [availableMacs, setAvailableMacs] = useState<string[]>([])
   const [historyData, setHistoryData] = useState<HistoryPoint[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
@@ -429,7 +437,13 @@ export default function DashboardPage() {
         .map((reading) => String(reading.mac || "").trim())
         .filter((mac) => mac.length > 0)
       const uniqueMacs = Array.from(new Set(onlineMacs)).sort((a, b) => a.localeCompare(b))
-      setAvailableMacs(uniqueMacs)
+      setAvailableMacs((previous) => (sameStringArray(previous, uniqueMacs) ? previous : uniqueMacs))
+      setSelectedMac((previous) => {
+        if (previous && uniqueMacs.includes(previous)) {
+          return previous
+        }
+        return uniqueMacs[0] || ""
+      })
 
       console.log("[Dashboard] Filtered readings:", readings)
       
@@ -467,12 +481,19 @@ export default function DashboardPage() {
     }
 
     try {
-      const macQuery = selectedMac !== ALL_MAC ? `&mac_address=${encodeURIComponent(selectedMac)}` : ""
+      const effectiveMac = selectedMac || availableMacs[0] || ""
+      if (!effectiveMac) {
+        setHistoryData([])
+        setHistoryReady(true)
+        setHistoryError("ยังไม่พบ MAC ของอุปกรณ์ที่ออนไลน์")
+        return
+      }
 
-      const [logsResult, liveResult, devicesResult] = await Promise.allSettled([
+      const macQuery = `&mac_address=${encodeURIComponent(effectiveMac)}`
+
+      const [logsResult, liveResult] = await Promise.allSettled([
         fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}${macQuery}`, { cache: "no-store" }),
         fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" }),
-        fetch(`${API_URL}/api/gateway/devices`, { cache: "no-store" }),
       ])
 
       const logsPayload =
@@ -483,22 +504,14 @@ export default function DashboardPage() {
         liveResult.status === "fulfilled" && liveResult.value.ok
           ? await liveResult.value.json()
           : { data: [] }
-      const devicesPayload =
-        devicesResult.status === "fulfilled" && devicesResult.value.ok
-          ? await devicesResult.value.json()
-          : { data: [] }
-
       const dbRows = Array.isArray(logsPayload?.data) ? logsPayload.data : []
       const liveRows = Array.isArray(livePayload?.data)
-        ? livePayload.data.filter((item: any) => selectedMac === ALL_MAC || String(item?.mac || "") === selectedMac)
-        : []
-      const deviceRows = Array.isArray(devicesPayload?.data)
-        ? devicesPayload.data.filter((item: any) => item?.status === "online" && (selectedMac === ALL_MAC || String(item?.mac || "") === selectedMac))
+        ? livePayload.data.filter((item: any) => String(item?.mac || "") === effectiveMac)
         : []
 
-      // Prefer true historical/live streams. Use device snapshot only as last fallback.
+      // Prefer true historical/live streams.
       const streamRows = [...dbRows, ...liveRows]
-      const rows = streamRows.length > 0 ? streamRows : deviceRows
+      const rows = streamRows
       const now = Date.now()
       const rangeMs = getTimeRangeMs(range)
 
@@ -543,19 +556,19 @@ export default function DashboardPage() {
     } finally {
       setHistoryLoading(false)
     }
-  }, [historyReady, selectedMac])
+  }, [historyReady, selectedMac, availableMacs])
 
   useEffect(() => {
     fetchGatewayData()
     fetchGatewayStatus()
     fetchHistoryData(selectedRange)
     
-    // อัปเดตทุก 5 วินาที
+    // อัปเดตทุก 10 วินาที
     const interval = setInterval(() => {
       fetchGatewayData()
       fetchGatewayStatus()
       fetchHistoryData(selectedRange)
-    }, 5000)
+    }, 10000)
     
     return () => clearInterval(interval)
   }, [fetchGatewayData, fetchGatewayStatus, fetchHistoryData, selectedRange])
@@ -752,7 +765,6 @@ export default function DashboardPage() {
               onChange={(event) => setSelectedMac(event.target.value)}
               className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-slate-400"
             >
-              <option value={ALL_MAC}>ทั้งหมด</option>
               {availableMacs.map((mac) => (
                 <option key={mac} value={mac}>
                   {mac}
@@ -780,7 +792,7 @@ export default function DashboardPage() {
           })}
 
           <span className="text-[11px] text-slate-400">
-            {selectedMetric ? "แสดงเฉพาะค่าที่เลือก (กดซ้ำเพื่อกลับภาพรวม)" : "ภาพรวม: แสดงทุกค่า"} | {selectedMac === ALL_MAC ? "ทุกเซนเซอร์" : `MAC: ${selectedMac}`}
+            {selectedMetric ? "แสดงเฉพาะค่าที่เลือก (กดซ้ำเพื่อกลับภาพรวม)" : "ภาพรวม: แสดงทุกค่า"} | {selectedMac ? `MAC: ${selectedMac}` : "ยังไม่พบอุปกรณ์"}
           </span>
         </div>
 
