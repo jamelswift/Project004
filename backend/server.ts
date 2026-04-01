@@ -1966,6 +1966,7 @@ app.get('/api/sensor-logs/:mac_address/latest', async (req: Request, res: Respon
 // ==================== IoT INGEST API ====================
 app.post('/api/iot/ingest', async (req: Request, res: Response) => {
   try {
+    const enableIngestPostProcessing = process.env.INGEST_ENABLE_POST_PROCESSING === 'true';
     const {
       deviceId,
       timestamp,
@@ -2015,11 +2016,13 @@ app.post('/api/iot/ingest', async (req: Request, res: Response) => {
       return res.status(503).json({ success: false, error: 'Queue buffer full, please retry' });
     }
 
-    // Return 202 Accepted immediately (data will be written asynchronously)
-    // Process threshold alerts in background (don't await)
-    sensorService.processThresholdAlerts(record).catch(err => 
-      console.error('[Post-Processing Error]', err)
-    );
+    // Return 202 Accepted immediately (data will be written asynchronously).
+    // Keep heavy alert processing opt-in for high-throughput ingest.
+    if (enableIngestPostProcessing) {
+      sensorService.processThresholdAlerts(record).catch(err =>
+        console.error('[Post-Processing Error]', err)
+      );
+    }
 
     return res.status(202).json({ 
       success: true, 

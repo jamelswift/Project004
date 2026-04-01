@@ -33,10 +33,13 @@ const SENSOR_DATA_TABLE = process.env.DYNAMODB_SENSOR_DATA_TABLE || "SensorData"
 const SENSOR_WRITE_BATCH_SIZE = 25; // DynamoDB batch limit
 const FLUSH_INTERVAL_MS = 75; // Flush every 75ms
 const BUFFER_MAX = 300000; // Max items in memory before dropping new requests
+const MAX_PARALLEL_BATCH_WRITES = Number(process.env.SENSOR_WRITE_CONCURRENCY || 12);
+const ENABLE_FLUSH_DEBUG_LOGS = process.env.SENSOR_FLUSH_DEBUG === "true";
+const MAX_BATCH_RETRIES = 3;
 
 export class SensorService {
   private writeQueue: SensorData[] = [];
-  private flushInProgress = false;
+  private activeFlushWorkers = 0;
   private flushTimer: NodeJS.Timeout | null = null;
 
   constructor() {
@@ -56,52 +59,94 @@ export class SensorService {
 
     this.writeQueue.push(sensorData);
     
-    // Trigger flush if queue is getting large
+    // Trigger flush eagerly when a full DynamoDB batch is available.
     if (this.writeQueue.length >= SENSOR_WRITE_BATCH_SIZE) {
-      this.flushWriteQueue().catch(err => console.error('[Flush Error]', err));
+      this.startFlushWorkers();
     }
 
     return { queued: true, queueSize: this.writeQueue.length };
   }
 
   /**
-   * Flush write queue to DynamoDB using BatchWriteCommand
+   * Start as many flush workers as capacity allows.
    */
-  private async flushWriteQueue(): Promise<void> {
-    if (this.flushInProgress || this.writeQueue.length === 0) {
-      return;
-    }
-
-    this.flushInProgress = true;
-    try {
-      while (this.writeQueue.length > 0) {
-        // Take next batch of items
-        const batch = this.writeQueue.splice(0, SENSOR_WRITE_BATCH_SIZE);
-        
-        // Build BatchWriteCommand request items
-        const requestItems = batch.map(item => ({
-          PutRequest: { Item: item }
-        }));
-
-        const command = new BatchWriteCommand({
-          RequestItems: {
-            [SENSOR_DATA_TABLE]: requestItems
+  private startFlushWorkers(): void {
+    while (
+      this.activeFlushWorkers < MAX_PARALLEL_BATCH_WRITES &&
+      this.writeQueue.length > 0
+    ) {
+      this.activeFlushWorkers += 1;
+      this.flushWriteQueueWorker()
+        .catch(err => console.error('[Flush Worker Error]', err))
+        .finally(() => {
+          this.activeFlushWorkers -= 1;
+          if (this.writeQueue.length > 0) {
+            this.startFlushWorkers();
           }
         });
-
-        try {
-          await dynamoDb.send(command);
-          console.log(`[Sensor Flush] Wrote ${batch.length} items to DynamoDB`);
-        } catch (error) {
-          console.error('[Sensor Flush Error]', error);
-          // Re-queue failed items at front
-          this.writeQueue.unshift(...batch);
-          break;
-        }
-      }
-    } finally {
-      this.flushInProgress = false;
     }
+  }
+
+  private async flushWriteQueueWorker(): Promise<void> {
+    while (this.writeQueue.length > 0) {
+      const batch = this.writeQueue.splice(0, SENSOR_WRITE_BATCH_SIZE);
+      if (batch.length === 0) {
+        return;
+      }
+
+      const success = await this.writeBatchWithRetry(batch);
+      if (!success) {
+        // Put failed batch back at front and let next timer tick retry.
+        this.writeQueue.unshift(...batch);
+        return;
+      }
+    }
+  }
+
+  private async writeBatchWithRetry(batch: SensorData[]): Promise<boolean> {
+    let pendingBatch = batch;
+
+    for (let attempt = 1; attempt <= MAX_BATCH_RETRIES; attempt += 1) {
+      const requestItems = pendingBatch.map(item => ({
+        PutRequest: { Item: item },
+      }));
+
+      try {
+        const response = await dynamoDb.send(
+          new BatchWriteCommand({
+            RequestItems: {
+              [SENSOR_DATA_TABLE]: requestItems,
+            },
+          })
+        );
+
+        const unprocessed = response.UnprocessedItems?.[SENSOR_DATA_TABLE] || [];
+        if (unprocessed.length === 0) {
+          if (ENABLE_FLUSH_DEBUG_LOGS) {
+            console.log(`[Sensor Flush] Wrote ${batch.length} items`);
+          }
+          return true;
+        }
+
+        pendingBatch = unprocessed
+          .map(item => item.PutRequest?.Item as SensorData)
+          .filter(Boolean);
+
+        await this.sleep(attempt * 25);
+      } catch (error) {
+        if (attempt === MAX_BATCH_RETRIES) {
+          console.error('[Sensor Flush Error]', error);
+          return false;
+        }
+        await this.sleep(attempt * 25);
+      }
+    }
+
+    return false;
+  }
+
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   /**
@@ -110,7 +155,7 @@ export class SensorService {
   private scheduleFlush(): void {
     this.flushTimer = setInterval(() => {
       if (this.writeQueue.length > 0) {
-        this.flushWriteQueue().catch(err => console.error('[Flush Error]', err));
+        this.startFlushWorkers();
       }
     }, FLUSH_INTERVAL_MS);
   }
