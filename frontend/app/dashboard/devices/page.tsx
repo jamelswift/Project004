@@ -47,6 +47,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [editingDevice, setEditingDevice] = useState<Device | null>(null);
   const [editName, setEditName] = useState('');
   const [editType, setEditType] = useState('');
@@ -59,30 +60,61 @@ export default function DevicesPage() {
   const [newDeviceLocation, setNewDeviceLocation] = useState('');
   const [adding, setAdding] = useState(false);
 
+  const normalizeDevice = (item: any, index: number): Device => {
+    const rawDeviceId = item?.deviceId || item?.id || item?.macAddress || item?.mac || `device-${index + 1}`;
+    const deviceId = String(rawDeviceId);
+    const name = String(item?.name || item?.deviceName || item?.alias || deviceId).trim();
+    const type = String(item?.type || item?.deviceType || 'sensor').trim();
+    const rawStatus = String(item?.status || 'offline').toLowerCase();
+    const status: 'online' | 'offline' = rawStatus === 'online' || rawStatus === 'on' || rawStatus === 'active' ? 'online' : 'offline';
+
+    return {
+      deviceId,
+      name,
+      type,
+      macAddress: item?.macAddress || item?.mac || '-',
+      ipAddress: item?.ipAddress || item?.ip || '-',
+      status,
+      lastUpdate: item?.lastUpdate || item?.updatedAt || item?.timestamp || new Date().toISOString(),
+      location: item?.location,
+      firmwareVersion: item?.firmwareVersion,
+    };
+  };
+
   useEffect(() => {
     fetchDevices();
-    
-    // Auto-refresh devices every 5 seconds
+
+    // Auto-refresh devices every 30 seconds without full loading state.
     const refreshInterval = setInterval(() => {
-      fetchDevices();
-    }, 5000);
+      fetchDevices(true);
+    }, 30000);
 
     // Cleanup interval on unmount
     return () => clearInterval(refreshInterval);
   }, []);
 
-  const fetchDevices = async () => {
+  const fetchDevices = async (silent = false) => {
     try {
-      setLoading(true);
+      if (silent) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+
       const response = await fetch(`${API_URL}/api/devices`);
       if (response.ok) {
         const data = await response.json();
-        setDevices(data.data || []);
+        const list = Array.isArray(data?.data) ? data.data : [];
+        setDevices(list.map((item: any, index: number) => normalizeDevice(item, index)));
       }
     } catch (error) {
       console.error('Error fetching devices:', error);
     } finally {
-      setLoading(false);
+      if (silent) {
+        setRefreshing(false);
+      } else {
+        setLoading(false);
+      }
     }
   };
 
@@ -208,7 +240,7 @@ export default function DevicesPage() {
           <p className="text-gray-500 mt-1">จัดการและปรับแต่งอุปกรณ์ที่เชื่อมต่อ</p>
           <div className="flex items-center gap-2 mt-2">
             <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-            <span className="text-sm text-gray-600">🔄 อัปเดตอัตโนมัติ (ตรวจสอบอุปกรณ์ใหม่ทุก 5 วินาที)</span>
+            <span className="text-sm text-gray-600">🔄 อัปเดตอัตโนมัติ (ตรวจสอบอุปกรณ์ใหม่ทุก 30 วินาที)</span>
           </div>
         </div>
         <div className="flex gap-2">
@@ -216,8 +248,8 @@ export default function DevicesPage() {
             <Plus className="h-4 w-4 mr-2" />
             เพิ่มอุปกรณ์
           </Button>
-          <Button onClick={fetchDevices} variant="outline" size="sm">
-            <RefreshCw className="h-4 w-4 mr-2" />
+          <Button onClick={() => fetchDevices()} variant="outline" size="sm">
+            <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
             รีเฟรช
           </Button>
         </div>

@@ -80,6 +80,7 @@ interface HistoryPoint {
 type MetricKey = "temperature" | "humidity" | "light" | "soil"
 type TimeRangeKey = "1h" | "24h" | "7d"
 type AnalyticsPanel = "chart" | "log"
+const ALL_MAC = "all"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
@@ -288,6 +289,8 @@ export default function DashboardPage() {
   const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
   const [selectedMetric, setSelectedMetric] = useState<MetricKey | null>(null)
   const [analyticsPanel, setAnalyticsPanel] = useState<AnalyticsPanel>("chart")
+  const [selectedMac, setSelectedMac] = useState<string>(ALL_MAC)
+  const [availableMacs, setAvailableMacs] = useState<string[]>([])
   const [historyData, setHistoryData] = useState<HistoryPoint[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
@@ -422,6 +425,12 @@ export default function DashboardPage() {
             }))
         : []
 
+      const onlineMacs = readings
+        .map((reading) => String(reading.mac || "").trim())
+        .filter((mac) => mac.length > 0)
+      const uniqueMacs = Array.from(new Set(onlineMacs)).sort((a, b) => a.localeCompare(b))
+      setAvailableMacs(uniqueMacs)
+
       console.log("[Dashboard] Filtered readings:", readings)
       
       const averages = calculateAverages(readings)
@@ -458,8 +467,10 @@ export default function DashboardPage() {
     }
 
     try {
+      const macQuery = selectedMac !== ALL_MAC ? `&mac_address=${encodeURIComponent(selectedMac)}` : ""
+
       const [logsResult, liveResult, devicesResult] = await Promise.allSettled([
-        fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}`, { cache: "no-store" }),
+        fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}${macQuery}`, { cache: "no-store" }),
         fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" }),
         fetch(`${API_URL}/api/gateway/devices`, { cache: "no-store" }),
       ])
@@ -478,9 +489,11 @@ export default function DashboardPage() {
           : { data: [] }
 
       const dbRows = Array.isArray(logsPayload?.data) ? logsPayload.data : []
-      const liveRows = Array.isArray(livePayload?.data) ? livePayload.data : []
+      const liveRows = Array.isArray(livePayload?.data)
+        ? livePayload.data.filter((item: any) => selectedMac === ALL_MAC || String(item?.mac || "") === selectedMac)
+        : []
       const deviceRows = Array.isArray(devicesPayload?.data)
-        ? devicesPayload.data.filter((item: any) => item?.status === "online")
+        ? devicesPayload.data.filter((item: any) => item?.status === "online" && (selectedMac === ALL_MAC || String(item?.mac || "") === selectedMac))
         : []
 
       // Prefer true historical/live streams. Use device snapshot only as last fallback.
@@ -530,7 +543,7 @@ export default function DashboardPage() {
     } finally {
       setHistoryLoading(false)
     }
-  }, [historyReady])
+  }, [historyReady, selectedMac])
 
   useEffect(() => {
     fetchGatewayData()
@@ -732,6 +745,22 @@ export default function DashboardPage() {
         </div>
 
         <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="mr-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2 py-1.5">
+            <span className="text-[11px] font-medium text-slate-500">MAC</span>
+            <select
+              value={selectedMac}
+              onChange={(event) => setSelectedMac(event.target.value)}
+              className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 outline-none focus:border-slate-400"
+            >
+              <option value={ALL_MAC}>ทั้งหมด</option>
+              {availableMacs.map((mac) => (
+                <option key={mac} value={mac}>
+                  {mac}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {metricOptions.map((metric) => {
             const isActive = selectedMetric === metric.key
 
@@ -751,7 +780,7 @@ export default function DashboardPage() {
           })}
 
           <span className="text-[11px] text-slate-400">
-            {selectedMetric ? "แสดงเฉพาะค่าที่เลือก (กดซ้ำเพื่อกลับภาพรวม)" : "ภาพรวม: แสดงทุกค่า"}
+            {selectedMetric ? "แสดงเฉพาะค่าที่เลือก (กดซ้ำเพื่อกลับภาพรวม)" : "ภาพรวม: แสดงทุกค่า"} | {selectedMac === ALL_MAC ? "ทุกเซนเซอร์" : `MAC: ${selectedMac}`}
           </span>
         </div>
 
