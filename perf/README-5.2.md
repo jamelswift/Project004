@@ -38,16 +38,24 @@ winget install k6.k6
 ## Run with custom API URL
 
 ```powershell
-./perf/run-5-2-loadtest.ps1 -BaseUrl "https://your-api-domain" -Rate 1000 -Duration "5m"
+./perf/run-5-2-loadtest.ps1 -BaseUrl "https://your-api-domain" -Rate 1000 -Duration "5m" -Users 50
+```
+
+## Optional: also enforce latency SLO
+
+```powershell
+./perf/run-5-2-loadtest.ps1 -BaseUrl "https://your-api-domain" -Rate 1000 -Duration "5m" -Users 50 -EnforceP95 -LatencyP95Ms 500
 ```
 
 ## Expected pass criteria for requirement 5.2
 
-1. Throughput is around or above 1,000 req/s for the full test duration.
-2. At least 50 virtual users are active (preAllocatedVUs=50).
-3. Error rate remains below 1%.
+1. Throughput is at least 1,000 requests/second (`http_reqs rate >= 1000`).
+2. Concurrent users are at least 50 (`vus_max >= 50`).
+3. Error rate remains below 1% (`http_req_failed < 0.01`).
 4. DynamoDB throttling is near zero during the run.
 5. New records are visible in the SensorData table.
+
+Note: latency p95 is optional and disabled by default in requirement 5.2 runs. Enable it only when you also want an SLO gate.
 
 ## Evidence to collect for report submission
 

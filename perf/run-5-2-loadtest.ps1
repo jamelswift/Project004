@@ -5,7 +5,9 @@ param(
   [int]$Users = 50,
   [int]$MaxUsers = 0,
   [int]$TargetP95Ms = 500,
-  [string]$RequestTimeout = "30s"
+  [string]$RequestTimeout = "30s",
+  [switch]$EnforceP95,
+  [int]$LatencyP95Ms = 500
 )
 
 $ErrorActionPreference = "Stop"
@@ -50,9 +52,14 @@ Write-Host "Running load test" -ForegroundColor Green
 Write-Host "BaseUrl  : $BaseUrl"
 Write-Host "Rate     : $Rate req/s"
 Write-Host "Duration : $Duration"
-Write-Host "Target   : p95<${TargetP95Ms}ms"
+Write-Host "Target   : throughput>=$Rate req/s and concurrent users>=50"
 Write-Host "VUs      : preAllocated=$Users, max=$MaxUsers"
 Write-Host "Timeout  : $RequestTimeout per request"
+if ($EnforceP95) {
+  Write-Host "Latency  : enforce p95<${LatencyP95Ms}ms" -ForegroundColor DarkYellow
+}
+
+$enforceP95Value = if ($EnforceP95) { "true" } else { "false" }
 
 k6 run `
   -e BASE_URL=$BaseUrl `
@@ -61,6 +68,8 @@ k6 run `
   -e PRE_ALLOCATED_VUS=$Users `
   -e MAX_VUS=$MaxUsers `
   -e REQUEST_TIMEOUT=$RequestTimeout `
+  -e ENFORCE_P95=$enforceP95Value `
+  -e LATENCY_P95_MS=$LatencyP95Ms `
   --summary-export $summaryFile `
   perf/k6-iot-ingest-5-2.js
 

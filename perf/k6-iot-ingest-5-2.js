@@ -11,6 +11,20 @@ const BASE_URL = __ENV.BASE_URL || "http://localhost:3001";
 const PRE_ALLOCATED_VUS = Number(__ENV.PRE_ALLOCATED_VUS || 100);
 const MAX_VUS = Number(__ENV.MAX_VUS || 1200);
 const REQUEST_TIMEOUT = __ENV.REQUEST_TIMEOUT || "30s";
+const LATENCY_P95_MS = Number(__ENV.LATENCY_P95_MS || 500);
+const ENFORCE_P95 = (__ENV.ENFORCE_P95 || "false").toLowerCase() === "true";
+
+const thresholds = {
+  // Requirement 5.2 core checks.
+  http_req_failed: ["rate<0.01"],
+  http_reqs: [`rate>=${RATE}`],
+  vus_max: ["value>=50"],
+};
+
+if (ENFORCE_P95) {
+  // Optional SLO gate; disabled by default because requirement 5.2 does not mandate latency.
+  thresholds.http_req_duration = [`p(95)<${LATENCY_P95_MS}`];
+}
 
 export const options = {
   scenarios: {
@@ -24,10 +38,7 @@ export const options = {
       maxVUs: MAX_VUS,
     },
   },
-  thresholds: {
-    http_req_failed: ["rate<0.01"],
-    http_req_duration: ["p(95)<500"],
-  },
+  thresholds,
 };
 
 export default function () {
