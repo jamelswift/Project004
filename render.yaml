@@ -4,17 +4,17 @@ services:
     name: iot-backend
     runtime: node
     plan: starter
-    # Build frontend; install backend deps (run backend via tsx at start)
+    # Build frontend static assets and compile backend TypeScript.
     buildCommand: |
       cd frontend && npm install --legacy-peer-deps && npm run build && \
-      cd ../backend && npm install --legacy-peer-deps
-    startCommand: cd backend && npx tsx server.ts
+      cd ../backend && npm install --legacy-peer-deps && npm run build
+    startCommand: cd backend && npm run start
     envVars:
       - key: NODE_ENV
         value: production
-       # Frontend API Configuration
-       - key: NEXT_PUBLIC_API_URL
-         value: https://project004-backend2.onrender.com
+      # Frontend API Configuration
+      - key: NEXT_PUBLIC_API_URL
+        value: https://project004-backend2.onrender.com
       # Database & Auth
       - key: DYNAMODB_USERS_TABLE
         value: Users
