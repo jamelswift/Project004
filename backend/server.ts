@@ -386,6 +386,36 @@ const mqttFeedbackTopicFilters = (process.env.AWS_IOT_TOPIC_NODE_FEEDBACK || 'fe
 const fs = await import('fs');
 const path_module = await import('path');
 
+function tryReadUtf8File(filePath: string): string | null {
+  try {
+    if (fs.existsSync(filePath)) {
+      return fs.readFileSync(filePath, 'utf8');
+    }
+  } catch {
+    // Ignore and return null.
+  }
+  return null;
+}
+
+function loadBundledAmazonRootCA(): string | null {
+  const candidates = [
+    path_module.join(__dirname, 'certificates', 'AmazonRootCA1.pem'),
+    path_module.join(__dirname, '..', 'certificates', 'AmazonRootCA1.pem'),
+    path_module.join(process.cwd(), 'certificates', 'AmazonRootCA1.pem'),
+    path_module.join(process.cwd(), 'backend', 'certificates', 'AmazonRootCA1.pem'),
+  ];
+
+  for (const filePath of candidates) {
+    const content = tryReadUtf8File(filePath);
+    if (content && content.includes('BEGIN CERTIFICATE')) {
+      console.log(`[MQTT] Using bundled CA file: ${filePath}`);
+      return content;
+    }
+  }
+
+  return null;
+}
+
 function mqttTopicMatches(filter: string, topic: string) {
   const escaped = filter
     .split('/')
@@ -473,6 +503,17 @@ async function initializeMqttClient() {
         `[MQTT] No certificates available - MQTT disabled. Missing envs (inline): ${missingInline.join(', ') || 'none'}, (path): ${missingPath.join(', ') || 'none'}`
       );
       return;
+    }
+
+    // Prefer bundled AmazonRootCA1 for TLS trust to avoid issuer-chain errors from malformed env CA.
+    const useBundledCaByDefault = process.env.AWS_IOT_CA_SOURCE !== 'env';
+    if (useBundledCaByDefault) {
+      const bundledCa = loadBundledAmazonRootCA();
+      if (bundledCa) {
+        ca = bundledCa;
+      } else {
+        console.warn('[MQTT] Bundled AmazonRootCA1.pem not found, using configured AWS_IOT_CA/AWS_IOT_CA_PATH');
+      }
     }
 
     // Connect to AWS IoT Core via MQTT

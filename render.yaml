@@ -40,6 +40,8 @@ services:
         sync: false
       - key: AWS_IOT_CA
         sync: false
+      - key: AWS_IOT_CA_SOURCE
+        value: "bundled"
       # Optional: forward MQTT payloads to another backend endpoint (disabled by default)
       - key: ENABLE_RENDER_FORWARD
         value: "false"
