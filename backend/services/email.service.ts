@@ -12,6 +12,11 @@ const smtpFrom = (process.env.EMAIL_FROM || `"WSN IoT Platform" <${smtpUser}>`).
 const smtpConnectionTimeout = parseInt(process.env.EMAIL_CONNECTION_TIMEOUT_MS || '10000');
 const smtpGreetingTimeout = parseInt(process.env.EMAIL_GREETING_TIMEOUT_MS || '10000');
 const smtpSocketTimeout = parseInt(process.env.EMAIL_SOCKET_TIMEOUT_MS || '15000');
+const alertEmailCooldownMs = parseInt(process.env.ALERT_EMAIL_COOLDOWN_MS || '900000'); // 15 minutes
+const alertEmailProviderBackoffMs = parseInt(process.env.ALERT_EMAIL_PROVIDER_BACKOFF_MS || '21600000'); // 6 hours
+
+const alertLastSentByKey = new Map<string, number>();
+let alertEmailBlockedUntil = 0;
 
 if (smtpPasswordRaw && smtpPasswordRaw !== smtpPassword) {
   console.warn('[Email Service] EMAIL_PASS contains whitespace; whitespace was removed automatically.');
@@ -201,6 +206,28 @@ export async function sendAlertEmail(
   subject: string,
   message: string
 ): Promise<boolean> {
+  const normalizedTo = String(to || '').trim().toLowerCase();
+  const normalizedSubject = String(subject || '').trim().toLowerCase();
+  const alertKey = `${normalizedTo}|${normalizedSubject}`;
+  const now = Date.now();
+
+  if (alertEmailBlockedUntil > now) {
+    if (process.env.EMAIL_ALERT_DEBUG === 'true') {
+      const waitMs = alertEmailBlockedUntil - now;
+      console.warn(`[Email Service] Alert email temporarily paused due to provider limit (${Math.ceil(waitMs / 1000)}s remaining)`);
+    }
+    return true;
+  }
+
+  const lastSentAt = alertLastSentByKey.get(alertKey);
+  if (lastSentAt && now - lastSentAt < alertEmailCooldownMs) {
+    if (process.env.EMAIL_ALERT_DEBUG === 'true') {
+      const waitMs = alertEmailCooldownMs - (now - lastSentAt);
+      console.log(`[Email Service] Alert suppressed by cooldown for ${to} (${Math.ceil(waitMs / 1000)}s remaining)`);
+    }
+    return true;
+  }
+
   try {
     const mailOptions = {
       from: smtpFrom,
@@ -244,9 +271,19 @@ export async function sendAlertEmail(
     }
 
     await transporter.sendMail(mailOptions);
+    alertLastSentByKey.set(alertKey, now);
     console.log('✅ Alert email sent successfully to:', to);
     return true;
-  } catch (error) {
+  } catch (error: any) {
+    const responseText = String(error?.response || error?.message || '');
+    const dailyLimitHit = Number(error?.responseCode) === 550 && /daily user sending limit exceeded/i.test(responseText);
+
+    if (dailyLimitHit) {
+      alertEmailBlockedUntil = Date.now() + alertEmailProviderBackoffMs;
+      console.warn(`[Email Service] Provider daily limit reached. Pausing alert emails for ${Math.round(alertEmailProviderBackoffMs / 60000)} minutes.`);
+      return true;
+    }
+
     console.error('❌ Failed to send alert email:', error);
     return false;
   }

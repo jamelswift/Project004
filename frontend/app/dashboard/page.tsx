@@ -80,7 +80,6 @@ interface HistoryPoint {
 type MetricKey = "temperature" | "humidity" | "light" | "soil"
 type TimeRangeKey = "1h" | "24h" | "7d"
 type AnalyticsPanel = "chart" | "log"
-const ALL_MAC = "all"
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
 
@@ -433,10 +432,13 @@ export default function DashboardPage() {
             }))
         : []
 
-      const onlineMacs = readings
-        .map((reading) => String(reading.mac || "").trim())
-        .filter((mac) => mac.length > 0)
-      const uniqueMacs = Array.from(new Set(onlineMacs)).sort((a, b) => a.localeCompare(b))
+      const allMacsFromDevices: string[] = Array.isArray(payload?.data)
+        ? payload.data.map((item: any) => String(item?.mac || "").trim())
+        : []
+
+      const onlineMacs: string[] = allMacsFromDevices
+        .filter((mac: string) => mac.length > 0)
+      const uniqueMacs: string[] = Array.from(new Set<string>(onlineMacs)).sort((a: string, b: string) => a.localeCompare(b))
       setAvailableMacs((previous) => (sameStringArray(previous, uniqueMacs) ? previous : uniqueMacs))
       setSelectedMac((previous) => {
         if (previous && uniqueMacs.includes(previous)) {
@@ -483,9 +485,43 @@ export default function DashboardPage() {
     try {
       const effectiveMac = selectedMac || availableMacs[0] || ""
       if (!effectiveMac) {
-        setHistoryData([])
+        const liveFallback = await fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" })
+        const livePayload = liveFallback.ok ? await liveFallback.json() : { data: [] }
+        const liveRows = Array.isArray(livePayload?.data) ? livePayload.data : []
+
+        const foundMacs: string[] = Array.from(
+          new Set<string>(
+            liveRows
+              .map((item: any) => String(item?.mac || "").trim())
+              .filter((mac: string) => mac.length > 0)
+          )
+        ).sort((a: string, b: string) => a.localeCompare(b))
+
+        if (foundMacs.length > 0) {
+          setAvailableMacs((previous) => (sameStringArray(previous, foundMacs) ? previous : foundMacs))
+          setSelectedMac((previous) => previous || foundMacs[0])
+        }
+
+        const now = Date.now()
+        const rangeMs = getTimeRangeMs(range)
+        const normalized = liveRows
+          .filter((item: any) => !isSyntheticLoadTestRecord(item))
+          .map((item: any) => normalizeHistoryItem(item))
+          .filter((item: HistoryPoint) => {
+            const time = new Date(item.timestamp).getTime()
+            if (Number.isNaN(time)) return false
+            const hasMetric =
+              item.temperature !== null ||
+              item.humidity !== null ||
+              item.light !== null ||
+              item.soil !== null
+            return hasMetric && now - time <= rangeMs
+          })
+          .sort((a: HistoryPoint, b: HistoryPoint) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
+
+        setHistoryData(normalized)
         setHistoryReady(true)
-        setHistoryError("ยังไม่พบ MAC ของอุปกรณ์ที่ออนไลน์")
+        setHistoryError(normalized.length > 0 ? null : "ยังไม่พบข้อมูลเซนเซอร์ในช่วงเวลาที่เลือก")
         return
       }
 

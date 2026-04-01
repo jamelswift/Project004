@@ -24,6 +24,14 @@ interface SensorReading {
   timestamp: string
 }
 
+interface GatewayDevice {
+  deviceId: string
+  name?: string
+  mac: string | null
+  rssi?: number | null
+  status?: string
+}
+
 const NODE_OFFLINE_TIMEOUT_MS = 30 * 1000
 
 // ตรวจสอบว่าโหนดยังออนไลน์หรือไม่ (หากหายไปเกิน 30 วินาทีให้เป็น offline)
@@ -124,27 +132,32 @@ export function NetworkTopology() {
   useEffect(() => {
     const fetchGatewayData = async () => {
       try {
-        const response = await fetch(`${API_URL}/api/gateway/live?limit=100`)
+        const response = await fetch(`${API_URL}/api/gateway/devices`, { cache: "no-store" })
         if (!response.ok) throw new Error(`API Error: ${response.status}`)
         
         const payload = await response.json()
-        const readings: SensorReading[] = Array.isArray(payload?.data)
+        const devices: GatewayDevice[] = Array.isArray(payload?.data)
           ? payload.data.map((item: any) => ({
-              deviceId: item.deviceId || item.mac || "Unknown",
-              mac: item.mac || null,
-              temperature: item.temperature ?? null,
-              humidity: item.humidity ?? null,
-              light: item.light ?? null,
-              soil: item.soil ?? null,
-              battery: item.battery ?? null,
-              rssi: item.rssi ?? null,
-              timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
+              deviceId: String(item?.deviceId || ""),
+              name: typeof item?.name === "string" ? item.name : undefined,
+              mac: item?.mac ? String(item.mac) : null,
+              rssi: typeof item?.rssi === "number" ? item.rssi : null,
+              status: typeof item?.status === "string" ? item.status : undefined,
             }))
           : []
 
-        const result = mapReadingsToNodes(readings, macMappingRef.current)
-        macMappingRef.current = result.newMapping // Update persistent mapping
-        setNodeStatuses(result.statuses)
+        const statuses: Record<string, { status: "on" | "off", mac?: string, rssi?: number }> = {}
+        hardwarePoints.forEach((point, index) => {
+          const slotDevice = devices[index]
+          const isOnline = slotDevice?.status === "online"
+          statuses[point.id] = {
+            status: isOnline ? "on" : "off",
+            mac: slotDevice?.mac || undefined,
+            rssi: typeof slotDevice?.rssi === "number" ? slotDevice.rssi : undefined,
+          }
+        })
+
+        setNodeStatuses(statuses)
       } catch (error) {
         console.warn("[Network Topology] Failed to fetch gateway data:", error)
       }
