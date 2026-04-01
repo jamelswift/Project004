@@ -111,7 +111,13 @@ export class SensorService {
     let pendingBatch = batch;
 
     for (let attempt = 1; attempt <= MAX_BATCH_RETRIES; attempt += 1) {
-      const requestItems = pendingBatch.map(item => ({
+      const dedupedBatch = this.dedupeByPrimaryKey(pendingBatch);
+
+      if (dedupedBatch.length === 0) {
+        return true;
+      }
+
+      const requestItems = dedupedBatch.map(item => ({
         PutRequest: { Item: item },
       }));
 
@@ -127,7 +133,7 @@ export class SensorService {
         const unprocessed = response.UnprocessedItems?.[SENSOR_DATA_TABLE] || [];
         if (unprocessed.length === 0) {
           if (ENABLE_FLUSH_DEBUG_LOGS) {
-            console.log(`[Sensor Flush] Wrote ${batch.length} items`);
+            console.log(`[Sensor Flush] Wrote ${dedupedBatch.length} items`);
           }
           return true;
         }
@@ -177,6 +183,18 @@ export class SensorService {
 
   private sleep(ms: number): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  // BatchWrite rejects duplicate keys in a single request, so keep only the latest item per key.
+  private dedupeByPrimaryKey(items: SensorData[]): SensorData[] {
+    const byKey = new Map<string, SensorData>();
+
+    for (const item of items) {
+      const key = `${String(item.sensorId || '')}#${String(item.timestamp || '')}`;
+      byKey.set(key, item);
+    }
+
+    return Array.from(byKey.values());
   }
 
   /**
