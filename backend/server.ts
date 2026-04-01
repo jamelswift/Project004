@@ -107,6 +107,23 @@ const allowedOrigins = Array.from(new Set([
   .flatMap((value) => (value as string).split(','))
   .map((origin) => origin.trim())
   .filter(Boolean)));
+const allowedOriginSet = new Set(allowedOrigins.map((origin) => origin.replace(/\/+$/, '').toLowerCase()));
+const allowedRenderOriginPatterns = [
+  /^https:\/\/project004-frontend(?:-[a-z0-9-]+)?\.onrender\.com$/i,
+  /^https:\/\/project004-backend2(?:-[a-z0-9-]+)?\.onrender\.com$/i,
+];
+
+const normalizeOrigin = (origin: string) => origin.trim().replace(/\/+$/, '').toLowerCase();
+
+const isOriginAllowed = (origin?: string | null): boolean => {
+  if (!origin) return true;
+  if (!isProduction) return true;
+
+  const normalized = normalizeOrigin(origin);
+  if (allowedOriginSet.has(normalized)) return true;
+
+  return allowedRenderOriginPatterns.some((pattern) => pattern.test(normalized));
+};
 
 const isProduction = process.env.NODE_ENV === 'production';
 const renderForwardEnabled = process.env.ENABLE_RENDER_FORWARD === 'true';
@@ -848,21 +865,9 @@ initializeMqttClient().catch((error) => {
 // Middleware
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
-    
-    // In development, allow all localhost origins
-    if (!isProduction) {
-      return callback(null, true);
-    }
-    
-    // Check if origin is allowed
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      console.warn(`[CORS] Blocked request from origin: ${origin}`);
-      callback(new Error('Not allowed by CORS'));
-    }
+    if (isOriginAllowed(origin)) return callback(null, true);
+    console.warn(`[CORS] Blocked request from origin: ${origin}`);
+    callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
@@ -4468,9 +4473,7 @@ function startServer(port: number, attemptsLeft = 5) {
   ioServer = new SocketIOServer(httpServer, {
     cors: {
       origin: (origin, callback) => {
-        if (!origin) return callback(null, true);
-        if (!isProduction) return callback(null, true);
-        if (allowedOrigins.includes(origin)) return callback(null, true);
+        if (isOriginAllowed(origin)) return callback(null, true);
         return callback(new Error('Not allowed by CORS'));
       },
       methods: ['GET', 'POST'],
