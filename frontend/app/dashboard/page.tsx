@@ -111,6 +111,9 @@ function formatHistoryTime(value: string, range: TimeRangeKey) {
     return date.toLocaleDateString("th-TH", {
       day: "2-digit",
       month: "short",
+    }) + " " + date.toLocaleTimeString("th-TH", {
+      hour: "2-digit",
+      minute: "2-digit",
     })
   }
 
@@ -140,6 +143,59 @@ function toNullableNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+function pickMetricValue(item: any, keys: string[]): number | null {
+  for (const key of keys) {
+    const value = toNullableNumber(item?.[key])
+    if (value !== null) return value
+  }
+  return null
+}
+
+function normalizeTimestamp(value: unknown, fallback?: unknown): string {
+  const candidate = value ?? fallback
+
+  if (typeof candidate === "number" && Number.isFinite(candidate)) {
+    const ms = candidate < 1e12 ? candidate * 1000 : candidate
+    return new Date(ms).toISOString()
+  }
+
+  if (typeof candidate === "string" && candidate.trim() !== "") {
+    const numeric = Number(candidate)
+    if (Number.isFinite(numeric)) {
+      const ms = numeric < 1e12 ? numeric * 1000 : numeric
+      return new Date(ms).toISOString()
+    }
+
+    const parsed = new Date(candidate)
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString()
+    }
+  }
+
+  return new Date().toISOString()
+}
+
+function isSyntheticLoadTestRecord(item: any): boolean {
+  const deviceId = String(item?.deviceId || "").toUpperCase()
+  const mac = String(item?.mac || "").toUpperCase()
+
+  if (/^GW-\d+$/.test(deviceId)) return true
+  if (deviceId === "ESP32-001") return true
+  if (mac.startsWith("AA:BB:CC:DD:EE:")) return true
+
+  return false
+}
+
+function normalizeHistoryItem(item: any): HistoryPoint {
+  return {
+    timestamp: normalizeTimestamp(item?.timestamp, item?.createdAt || item?.created_at),
+    temperature: pickMetricValue(item, ["temperature", "temp"]),
+    humidity: pickMetricValue(item, ["humidity", "hum"]),
+    light: pickMetricValue(item, ["light", "light_intensity"]),
+    soil: pickMetricValue(item, ["soil", "soil_moisture"]),
+  }
+}
+
 function toBatteryPercent(rawBattery: number | null | undefined): number {
   if (rawBattery === null || rawBattery === undefined || !Number.isFinite(rawBattery)) return 0
 
@@ -167,8 +223,6 @@ function getBatteryTone(batteryPercent: number) {
   if (batteryPercent >= 80) {
     return {
       text: "text-emerald-700",
-      bar: "from-emerald-500 to-emerald-400",
-      track: "bg-emerald-100/70",
       border: "border-emerald-200",
       label: "ดีมาก",
     }
@@ -177,8 +231,6 @@ function getBatteryTone(batteryPercent: number) {
   if (batteryPercent >= 50) {
     return {
       text: "text-sky-700",
-      bar: "from-sky-500 to-cyan-400",
-      track: "bg-sky-100/70",
       border: "border-sky-200",
       label: "ปานกลาง",
     }
@@ -187,8 +239,6 @@ function getBatteryTone(batteryPercent: number) {
   if (batteryPercent >= 20) {
     return {
       text: "text-amber-700",
-      bar: "from-amber-500 to-orange-400",
-      track: "bg-amber-100/70",
       border: "border-amber-200",
       label: "ต่ำ",
     }
@@ -196,11 +246,16 @@ function getBatteryTone(batteryPercent: number) {
 
   return {
     text: "text-rose-700",
-    bar: "from-rose-500 to-red-400",
-    track: "bg-rose-100/70",
     border: "border-rose-200",
     label: "วิกฤต",
   }
+}
+
+function getBatteryBarColor(batteryPercent: number): string {
+  const clamped = Math.max(0, Math.min(100, batteryPercent))
+  // 0% = red (0deg), 100% = green (120deg)
+  const hue = Math.round((clamped / 100) * 120)
+  return `hsl(${hue}, 78%, 45%)`
 }
 
 export default function DashboardPage() {
@@ -357,13 +412,13 @@ export default function DashboardPage() {
             .map((item: any) => ({
               deviceId: item.deviceId || item.mac || "Unknown",
               mac: item.mac || null,
-              temperature: item.temperature ?? null,
-              humidity: item.humidity ?? null,
-              light: item.light ?? null,
-              soil: item.soil ?? null,
-              battery: item.battery ?? null,
-              rssi: item.rssi ?? null,
-              timestamp: item.timestamp || new Date().toISOString(),
+              temperature: pickMetricValue(item, ["temperature", "temp"]),
+              humidity: pickMetricValue(item, ["humidity", "hum"]),
+              light: pickMetricValue(item, ["light", "light_intensity"]),
+              soil: pickMetricValue(item, ["soil", "soil_moisture"]),
+              battery: pickMetricValue(item, ["battery", "battery_level", "bat"]),
+              rssi: pickMetricValue(item, ["rssi"]),
+              timestamp: normalizeTimestamp(item.timestamp, item.created_at || item.createdAt),
             }))
         : []
 
@@ -403,31 +458,48 @@ export default function DashboardPage() {
     }
 
     try {
-      const response = await fetch(`${API_URL}/api/sensor/all?limit=${limitByRange[range]}`, {
-        cache: "no-store",
-      })
+      const [logsResult, liveResult, devicesResult] = await Promise.allSettled([
+        fetch(`${API_URL}/api/sensor-logs?limit=${limitByRange[range]}`, { cache: "no-store" }),
+        fetch(`${API_URL}/api/gateway/live?limit=${limitByRange[range]}`, { cache: "no-store" }),
+        fetch(`${API_URL}/api/gateway/devices`, { cache: "no-store" }),
+      ])
 
-      if (!response.ok) {
-        throw new Error(`API Error: ${response.status}`)
-      }
+      const logsPayload =
+        logsResult.status === "fulfilled" && logsResult.value.ok
+          ? await logsResult.value.json()
+          : { data: [] }
+      const livePayload =
+        liveResult.status === "fulfilled" && liveResult.value.ok
+          ? await liveResult.value.json()
+          : { data: [] }
+      const devicesPayload =
+        devicesResult.status === "fulfilled" && devicesResult.value.ok
+          ? await devicesResult.value.json()
+          : { data: [] }
 
-      const payload = await response.json()
-      if (payload?.fallback) {
-        throw new Error("Database unavailable: backend returned fallback data")
-      }
+      const dbRows = Array.isArray(logsPayload?.data) ? logsPayload.data : []
+      const liveRows = Array.isArray(livePayload?.data) ? livePayload.data : []
+      const deviceRows = Array.isArray(devicesPayload?.data)
+        ? devicesPayload.data.filter((item: any) => item?.status === "online")
+        : []
 
-      const rows = Array.isArray(payload?.data) ? payload.data : []
+      // Prefer true historical/live streams. Use device snapshot only as last fallback.
+      const streamRows = [...dbRows, ...liveRows]
+      const rows = streamRows.length > 0 ? streamRows : deviceRows
       const now = Date.now()
       const rangeMs = getTimeRangeMs(range)
 
-      const normalized: HistoryPoint[] = rows
-        .map((item: any) => ({
-          timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
-          temperature: toNullableNumber(item.temperature),
-          humidity: toNullableNumber(item.humidity),
-          light: toNullableNumber(item.light),
-          soil: toNullableNumber(item.soil),
-        }))
+      const dedup = new Map<string, HistoryPoint>()
+      rows.forEach((item: any) => {
+        if (isSyntheticLoadTestRecord(item)) return
+
+        const normalized = normalizeHistoryItem(item)
+        const sourceKey = item?.sensorId || item?.mac || item?.deviceId || "unknown"
+        const key = `${sourceKey}-${normalized.timestamp}-${normalized.temperature}-${normalized.humidity}-${normalized.light}-${normalized.soil}`
+        dedup.set(key, normalized)
+      })
+
+      const normalized: HistoryPoint[] = Array.from(dedup.values())
         .filter((item: HistoryPoint) => {
           const time = new Date(item.timestamp).getTime()
           if (Number.isNaN(time)) return false
@@ -447,9 +519,13 @@ export default function DashboardPage() {
 
       setHistoryData(normalized)
       setHistoryReady(true)
+
+      if (normalized.length === 0) {
+        setHistoryError("ยังไม่มีข้อมูลจากฐานข้อมูลหรือ MQTT ในช่วงเวลานี้")
+      }
     } catch (error) {
       console.error("[Dashboard] Failed to fetch history data from database:", error)
-      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังจากฐานข้อมูลได้")
+      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังได้ (DB/Live API)")
       if (!historyReady) setHistoryData([])
     } finally {
       setHistoryLoading(false)
@@ -466,14 +542,13 @@ export default function DashboardPage() {
       fetchGatewayData()
       fetchGatewayStatus()
       fetchHistoryData(selectedRange)
-    }, 15000)
+    }, 5000)
     
     return () => clearInterval(interval)
   }, [fetchGatewayData, fetchGatewayStatus, fetchHistoryData, selectedRange])
 
   const chartData = useMemo(() => {
     return historyData.map((item) => ({
-      time: formatHistoryTime(item.timestamp, selectedRange),
       fullTime: item.timestamp,
       temperature: item.temperature,
       humidity: item.humidity,
@@ -706,7 +781,8 @@ export default function DashboardPage() {
                 <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
                   <CartesianGrid stroke="#d7e2ee" strokeDasharray="4 4" vertical={false} />
                   <XAxis
-                    dataKey="time"
+                    dataKey="fullTime"
+                    tickFormatter={(value) => formatHistoryTime(String(value), selectedRange)}
                     tickLine={false}
                     axisLine={false}
                     tick={{ fill: "#7c8ba1", fontSize: 12 }}
@@ -914,10 +990,13 @@ export default function DashboardPage() {
 
                 <p className={`text-[11px] font-medium ${tone.text}`}>{tone.label}</p>
 
-                <div className={`w-full h-3 rounded-full overflow-hidden border border-slate-300 ${tone.track}`}>
+                <div className="h-3 w-full overflow-hidden rounded-full border border-slate-300 bg-slate-100">
                   <div
-                    className={`h-full rounded-full bg-gradient-to-r ${tone.bar} transition-all duration-700`}
-                    style={{ width: `${batteryPercent}%` }}
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-700"
+                    style={{
+                      width: `${batteryPercent}%`,
+                      backgroundColor: getBatteryBarColor(batteryPercent),
+                    }}
                   />
                 </div>
               </div>
