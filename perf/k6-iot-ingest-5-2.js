@@ -8,6 +8,9 @@ import { check } from "k6";
 const RATE = Number(__ENV.RATE || 1000);
 const DURATION = __ENV.DURATION || "5m";
 const BASE_URL = __ENV.BASE_URL || "http://localhost:3001";
+const PRE_ALLOCATED_VUS = Number(__ENV.PRE_ALLOCATED_VUS || 100);
+const MAX_VUS = Number(__ENV.MAX_VUS || 1200);
+const REQUEST_TIMEOUT = __ENV.REQUEST_TIMEOUT || "30s";
 
 export const options = {
   scenarios: {
@@ -16,9 +19,9 @@ export const options = {
       rate: RATE,
       timeUnit: "1s",
       duration: DURATION,
-      // Requirement 5.2: Support ≥50 concurrent users at 1000 req/s
-      preAllocatedVUs: 100,
-      maxVUs: 1200,
+      // Override via env vars so wrapper flags control concurrency.
+      preAllocatedVUs: PRE_ALLOCATED_VUS,
+      maxVUs: MAX_VUS,
     },
   },
   thresholds: {
@@ -42,6 +45,7 @@ export default function () {
   });
 
   const response = http.post(`${BASE_URL}/api/iot/ingest`, payload, {
+    timeout: REQUEST_TIMEOUT,
     headers: {
       "Content-Type": "application/json",
     },
