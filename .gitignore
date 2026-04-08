@@ -29,6 +29,8 @@ certificates/*.pem.key
 hardware/.pio/
 hardware/src/*.d
 hardware/src/*.o
+ESP32-C3-SensorNode/build/
+ESP32-C6-Gateway/build/
 
 # IDE
 .vscode/
@@ -37,3 +39,7 @@ hardware/src/*.o
 
 # Large local archives
 ESP32-C6-Gateway.zip
+*.zip
+
+# Generated perf outputs
+perf/summary-*.json
