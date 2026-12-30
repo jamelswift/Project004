@@ -28,7 +28,7 @@ export function Sidebar() {
     const handleLogout = async () => {
         await logout()
         setUser(null)
-        window.location.replace("/")
+        window.location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/`)
     }
 
     const routes = [

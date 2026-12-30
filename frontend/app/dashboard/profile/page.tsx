@@ -87,7 +87,7 @@ export default function ProfilePage() {
                     </CardHeader>
                     <CardContent className="flex flex-col items-center text-center space-y-4">
                         <Avatar className="h-32 w-32 border-4 border-white shadow-lg">
-                            <AvatarImage src="/placeholder-user.jpg" alt="User" />
+                            <AvatarImage src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/placeholder-user.jpg`} alt="User" />
                             <AvatarFallback className="text-4xl bg-primary text-primary-foreground">
                                 {formData.firstName ? formData.firstName[0].toUpperCase() : "U"}
                                 {formData.lastName ? formData.lastName[0].toUpperCase() : "N"}

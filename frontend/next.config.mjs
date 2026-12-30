@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'export',
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '',
   env: {
     // Fallback to Render backend URL if not set in environment
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || 'https://project004-backend2.onrender.com',

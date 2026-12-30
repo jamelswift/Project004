@@ -88,6 +88,16 @@ curl http://localhost:3001/api/sensors
 
 ## 🚀 Deployment
 
+### GitHub Pages dashboard
+
+In Settings → Pages → Build and deployment, set Source to GitHub Actions.
+Push to `main` or run “Deploy dashboard to GitHub Pages” in Actions.
+The workflow publishes only `frontend/out` under the repository name.
+The demo works without a backend. For live data, configure the repository
+variable `NEXT_PUBLIC_API_URL` with the HTTPS API origin and set
+`FRONTEND_ORIGIN` on the API service to `https://jamelswift.github.io`.
+Keep credentials off Pages. The combined build uses the root path as before.
+
 ### Frontend (AWS Amplify)
 1. `cd frontend && npm run build` → creates `frontend/out/`
 2. Push to GitHub
