@@ -14,11 +14,7 @@ const nextConfig = {
   typescript: {
     ignoreBuildErrors: true,
   },
-  experimental: {
-    turbo: {
-      root: '.',
-    },
-  },
+  turbopack: { root: import.meta.dirname },
 }
 
 export default nextConfig
