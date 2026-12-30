@@ -1,5 +1,6 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { io, type Socket } from "socket.io-client"
 import {
@@ -26,7 +27,7 @@ import {
   RotateCcw,
 } from "lucide-react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
+const API_URL = apiOrigin
 const RELAY_PIN = 5
 
 type WaterStatus = "idle" | "publishing" | "waiting-feedback" | "success" | "error"

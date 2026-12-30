@@ -1,5 +1,6 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -11,7 +12,7 @@ import NotificationCenter from "@/components/notification-center"
 import { createTestAlert, getNotificationsByDevice } from "@/lib/notifications"
 import { Bell, Settings, TrendingUp, RefreshCw } from "lucide-react"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
+const API_URL = apiOrigin
 
 interface Device {
   deviceId: string

@@ -1,5 +1,6 @@
 'use client';
 
+import { apiOrigin } from "@/lib/api-origin"
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,7 +43,7 @@ interface Device {
   firmwareVersion?: string;
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+const API_URL = apiOrigin
 
 export default function DevicesPage() {
   const [devices, setDevices] = useState<Device[]>([]);

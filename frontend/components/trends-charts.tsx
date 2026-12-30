@@ -1,5 +1,6 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useState, useEffect } from "react"
 import {
   LineChart,
@@ -28,7 +29,7 @@ interface DateRange {
   endDate: string
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'
+const API_URL = apiOrigin
 
 // Helper function to get date range from data
 const getDateRangeFromData = (dataPoints: TrendData[]): DateRange => {

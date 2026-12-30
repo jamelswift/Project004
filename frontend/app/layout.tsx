@@ -13,9 +13,8 @@ const kanit = Kanit({
 })
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
-  generator: 'v0.app',
+  title: 'Zentro | แดชบอร์ดเซ็นเซอร์',
+  description: 'ดูข้อมูลเซ็นเซอร์และติดตามสถานะอุปกรณ์ IoT',
   viewport: 'width=device-width, initial-scale=1, maximum-scale=5',
   icons: {
     icon: [

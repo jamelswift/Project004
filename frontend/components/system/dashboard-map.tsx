@@ -1,10 +1,11 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useEffect, useRef, useState } from "react"
 import type { LayerGroup, Map as LeafletMap } from "leaflet"
 
 const defaultCenter: [number, number] = [13.73006306007071, 100.78102409026238]
-const API_URL = typeof window !== "undefined" ? (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001") : "http://localhost:3001"
+const API_URL = apiOrigin
 const MAP_POSITIONS_STORAGE_KEY = "dashboard-map-node-positions-v1"
 const MAP_GATEWAY_STORAGE_KEY = "dashboard-map-gateway-position-v1"
 
@@ -46,6 +47,7 @@ interface NodeStatus {
 }
 
 type DashboardMapProps = {
+  demoDevices?: DeviceData[]
   center?: [number, number]
   zoom?: number
 }
@@ -124,14 +126,14 @@ function deriveNodeStatuses(devices: DeviceData[]) {
   return statuses
 }
 
-export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMapProps) {
+export function DashboardMap({ demoDevices, center = defaultCenter, zoom = 16 }: DashboardMapProps) {
   const mapRef = useRef<HTMLDivElement | null>(null)
   const leafletRef = useRef<LeafletMap | null>(null)
   const hardwareLayerRef = useRef<LayerGroup | null>(null)
   const linesLayerRef = useRef<LayerGroup | null>(null)
   const leafletModuleRef = useRef<typeof import("leaflet") | null>(null)
 
-  const [gatewayPosition, setGatewayPosition] = useState<[number, number]>(() => readSavedGatewayPosition(center))
+  const [gatewayPosition, setGatewayPosition] = useState<[number, number]>(() => demoDevices ? center : readSavedGatewayPosition(center))
 
   const handleReset = () => {
     if (leafletRef.current) {
@@ -140,7 +142,7 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
     setGatewayPosition(defaultCenter)
     const defaults = buildDefaultNodePositions(defaultCenter)
     setNodePositions(defaults)
-    if (typeof window !== "undefined") {
+    if (!demoDevices && typeof window !== "undefined") {
       window.localStorage.removeItem(MAP_POSITIONS_STORAGE_KEY)
       window.localStorage.removeItem(MAP_GATEWAY_STORAGE_KEY)
     }
@@ -153,7 +155,7 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
     }, {})
   )
   const [nodePositions, setNodePositions] = useState<Record<string, [number, number]>>(() => {
-    if (typeof window === "undefined") {
+    if (demoDevices || typeof window === "undefined") {
       return buildDefaultNodePositions(center)
     }
 
@@ -169,12 +171,12 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
   })
 
   useEffect(() => {
-    if (typeof window === "undefined") return
+    if (demoDevices || typeof window === "undefined") return
     window.localStorage.setItem(MAP_POSITIONS_STORAGE_KEY, JSON.stringify(nodePositions))
   }, [nodePositions])
 
   useEffect(() => {
-    if (typeof window === "undefined") return
+    if (demoDevices || typeof window === "undefined") return
     window.localStorage.setItem(MAP_GATEWAY_STORAGE_KEY, JSON.stringify(gatewayPosition))
   }, [gatewayPosition])
 
@@ -250,6 +252,7 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
       }
     }
 
+    if (demoDevices) return applyStatuses(demoDevices)
     fetchNodeStatuses()
     pollInterval = setInterval(fetchNodeStatuses, 10000)
 
@@ -258,7 +261,7 @@ export function DashboardMap({ center = defaultCenter, zoom = 16 }: DashboardMap
         clearInterval(pollInterval)
       }
     }
-  }, [])
+  }, [demoDevices])
 
   // Render markers and connection lines - Dynamic Network Topology
   useEffect(() => {

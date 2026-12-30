@@ -134,54 +134,56 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Force strict white background + black text everywhere */
-  html,
-  body,
-  main,
-  section,
-  article,
-  aside,
-  header,
-  footer,
-  nav,
-  div,
-  span,
-  p,
-  a,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  label,
-  ul,
-  ol,
-  li,
-  table,
-  thead,
-  tbody,
-  tr,
-  td,
-  th,
-  form,
-  dialog {
-    background-color: #ffffff !important;
-    color: #000000 !important;
-    border-color: #000000 !important;
-  }
+  :root:not(:has(#overview)) {
+    /* Force strict white background + black text everywhere */
+    html,
+    body,
+    main,
+    section,
+    article,
+    aside,
+    header,
+    footer,
+    nav,
+    div,
+    span,
+    p,
+    a,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    label,
+    ul,
+    ol,
+    li,
+    table,
+    thead,
+    tbody,
+    tr,
+    td,
+    th,
+    form,
+    dialog {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      border-color: #000000 !important;
+    }
 
-  /* Prevent white background blocks behind inline text in colored controls */
-  span,
-  p,
-  a,
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    background-color: transparent !important;
+    /* Prevent white background blocks behind inline text in colored controls */
+    span,
+    p,
+    a,
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+      background-color: transparent !important;
+    }
   }
 
   /* Keep switch thumb visible after global text/background overrides */
@@ -200,48 +202,50 @@
     border-color: #991b1b !important;
   }
 
-  [class*="bg-gradient"],
-  [class*="from-"],
-  [class*="via-"],
-  [class*="to-"] {
-    background-image: none !important;
-    background-color: #ffffff !important;
-  }
+  :root:not(:has(#overview)) {
+    [class*="bg-gradient"],
+    [class*="from-"],
+    [class*="via-"],
+    [class*="to-"] {
+      background-image: none !important;
+      background-color: #ffffff !important;
+    }
 
-  /* Re-enable semantic action colors for control states across the app */
-  [class*="text-green-"],
-  [class*="text-emerald-"] {
-    color: #16a34a !important;
-  }
+    /* Re-enable semantic action colors for control states across the app */
+    [class*="text-green-"],
+    [class*="text-emerald-"] {
+      color: #16a34a !important;
+    }
 
-  [class*="text-red-"] {
-    color: #dc2626 !important;
-  }
+    [class*="text-red-"] {
+      color: #dc2626 !important;
+    }
 
-  [class*="bg-green-"],
-  [class*="bg-emerald-"] {
-    background-color: #16a34a !important;
-    border-color: #166534 !important;
-    color: #ffffff !important;
-  }
+    [class*="bg-green-"],
+    [class*="bg-emerald-"] {
+      background-color: #16a34a !important;
+      border-color: #166534 !important;
+      color: #ffffff !important;
+    }
 
-  [class*="bg-red-"] {
-    background-color: #dc2626 !important;
-    border-color: #991b1b !important;
-    color: #ffffff !important;
-  }
+    [class*="bg-red-"] {
+      background-color: #dc2626 !important;
+      border-color: #991b1b !important;
+      color: #ffffff !important;
+    }
 
-  [class*="border-green-"],
-  [class*="border-emerald-"] {
-    border-color: #16a34a !important;
-  }
+    [class*="border-green-"],
+    [class*="border-emerald-"] {
+      border-color: #16a34a !important;
+    }
 
-  [class*="border-red-"] {
-    border-color: #dc2626 !important;
-  }
+    [class*="border-red-"] {
+      border-color: #dc2626 !important;
+    }
 
-  img {
-    filter: grayscale(1) brightness(1.1);
+    img {
+      filter: grayscale(1) brightness(1.1);
+    }
   }
 
   ::placeholder {

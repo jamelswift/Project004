@@ -1,5 +1,6 @@
 'use client'
 
+import { apiOrigin } from "@/lib/api-origin"
 import React, { useState, useEffect } from 'react'
 import { Droplet } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -30,7 +31,7 @@ export function SoilMoistureCard() {
         setError(null)
         
         // Fetch soil moisture sensor data from backend (port 3001)
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+        const apiUrl = apiOrigin
         const response = await fetch(`${apiUrl}/api/sensors/SOIL_MOISTURE_001`)
         
         if (!response.ok) {

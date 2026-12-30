@@ -1,5 +1,6 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ensureCurrentUser } from "@/lib/auth"
@@ -26,7 +27,7 @@ export default function HistoryPage() {
     verify()
   }, [router])
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
+  const API_URL = apiOrigin
 
   const fetchHistory = async () => {
     try {

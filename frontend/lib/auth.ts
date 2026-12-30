@@ -1,9 +1,8 @@
+import { apiOrigin } from "@/lib/api-origin"
 import type { User } from "@/types"
 
 // API base URL - use environment variable or current origin for API calls
-const API_BASE_URL = typeof window !== 'undefined'
-  ? (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001')
-  : 'http://localhost:3001'
+const API_BASE_URL = apiOrigin
 
 function normalizeErrorMessage(message: unknown, fallback: string): string {
   const text = typeof message === "string" ? message : ""

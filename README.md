@@ -15,7 +15,7 @@ This is a full-stack IoT sensor management system with:
 
 ```
 iot-sensor-management/
-├── 📂 backend/                 # Express.js API (port 5000)
+├── 📂 backend/                 # Express.js API (port 3001)
 │   ├── server.js
 │   ├── package.json
 │   └── README.md
@@ -40,53 +40,39 @@ iot-sensor-management/
     └── API_TESTING.md
 ```
 
-## 🚀 Quick Start
+## Run the web app and API together
 
-### Windows
-```bash
-start-dev.bat
-```
+Use Node.js 24 and run `npm run dev` from the repository root.
+This installs both dependency trees, builds the static site and API, and starts
+one Express server at http://127.0.0.1:3001. Restart after code changes.
+The local launcher disables admin seeding and generates temporary JWT secrets
+when missing. Sessions using those secrets expire on restart. Configure AWS
+and IoT credentials in `backend/.env` for connected features.
 
-### macOS/Linux
-```bash
-chmod +x start-dev.sh
-./start-dev.sh
-```
+## Deploy together on Render
 
-### Manual
-```bash
-# Terminal 1
-cd backend && npm start
+Use a Node Web Service with the repository root as its working directory.
+Leave Root Directory blank. Set Build Command to `npm run build`,
+Start Command to `npm start`, and Health Check Path to `/health`.
+Set NODE_VERSION to 24 and NODE_ENV to production. Set JWT_SECRET and
+JWT_REFRESH_SECRET to separate random values of at least 32 characters each.
+Keep AWS and IoT credentials on the server. For a custom domain, set
+FRONTEND_ORIGIN to its full HTTPS origin.
 
-# Terminal 2
-cd frontend && npm run dev
-```
-
-**Open**: http://localhost:3000
-
-## 🔌 Running Services
-
-| Service | Port | URL | Start Command |
-|---------|------|-----|---------------|
-| Frontend | 3000 | http://localhost:3000 | `cd frontend && npm run dev` |
-| Backend | 5000 | http://localhost:5000 | `cd backend && npm start` |
-
-## 📡 API Base URL
-
-- **Development**: `http://localhost:5000`
-- **Production**: Update in `.env.production`
+The combined build uses the browser origin for API and Socket.IO requests.
+The standalone frontend build still supports NEXT_PUBLIC_API_URL.
 
 ## 🧪 Quick API Test
 
 ```bash
 # Health Check
-curl http://localhost:5000/health
+curl http://localhost:3001/health
 
 # Get Devices
-curl http://localhost:5000/api/devices
+curl http://localhost:3001/api/devices
 
 # Get Sensors
-curl http://localhost:5000/api/sensors
+curl http://localhost:3001/api/sensors
 ```
 
 ## 📚 Documentation
@@ -108,13 +94,11 @@ curl http://localhost:5000/api/sensors
 3. Connect AWS Amplify
 4. Uses `amplify.yml` automatically
 
-### Frontend (Render Static Site)
-1) Build command: `bash render-build.sh`
-2) Publish directory: `build`
-3) Environment variable: `NEXT_PUBLIC_API_URL=https://<your-backend-host>` (point to the deployed backend service)
-4) Repo root: use project root (script handles `frontend` path)
+### Frontend only on Render
 
-If you prefer a Docker web service instead of static hosting, use the root `Dockerfile` and pass build arg `NEXT_PUBLIC_API_URL` during build.
+Use `frontend` as the root, `npm ci && npm run build` as the build
+command, and `out` as the publish directory. Set NEXT_PUBLIC_API_URL to
+the separately deployed API origin.
 
 ### Backend
 Choose one:
@@ -150,7 +134,7 @@ docker-compose up --build
 ## 🐛 Troubleshooting
 
 **API not connecting?**
-- Check backend is running: `curl http://localhost:5000/health`
+- Check backend is running: `curl http://localhost:3001/health`
 - Check `.env.local` in frontend folder
 - Check DevTools Console for errors
 

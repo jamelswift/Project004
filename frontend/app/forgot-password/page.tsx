@@ -98,7 +98,7 @@ export default function ForgotPasswordPage() {
                 </Button>
 
                 <div className="text-center text-sm text-muted-foreground">
-                  นึกออกแล้ว? กลับไป <Link href="/" className="text-blue-600 font-medium">เข้าสู่ระบบ</Link>
+                  นึกออกแล้ว? กลับไป <Link href="/login" className="text-blue-600 font-medium">เข้าสู่ระบบ</Link>
                 </div>
               </form>
             </CardContent>

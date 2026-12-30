@@ -1,5 +1,6 @@
 "use client"
 
+import { apiOrigin } from "@/lib/api-origin"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ensureCurrentUser } from "@/lib/auth"
@@ -12,7 +13,7 @@ export default function AdminUsersPage() {
   const [role, setRole] = useState<"ทั้งหมด" | "admin" | "user">("ทั้งหมด")
   const router = useRouter()
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
+  const API_URL = apiOrigin
 
   useEffect(() => {
     const verify = async () => {

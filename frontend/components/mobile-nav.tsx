@@ -29,7 +29,7 @@ export function MobileNav({ className }: MobileNavProps) {
       label: "แดชบอร์ด",
       icon: LayoutDashboard,
       href: "/dashboard",
-      active: pathname === "/dashboard" || pathname === "/dashboard/",
+      active: pathname === "/" || pathname === "/dashboard" || pathname === "/dashboard/",
     },
     {
       label: "อุปกรณ์",

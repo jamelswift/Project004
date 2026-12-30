@@ -198,7 +198,7 @@ export default function SignupPage() {
 
                 <p className="text-center text-sm text-gray-600">
                   มีบัญชีอยู่แล้ว?{" "}
-                  <Link href="/" className="text-cyan-600 font-bold hover:underline">
+                  <Link href="/login" className="text-cyan-600 font-bold hover:underline">
                     เข้าสู่ระบบ
                   </Link>
                 </p>

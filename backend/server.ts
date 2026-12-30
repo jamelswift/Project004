@@ -1,5 +1,6 @@
 ﻿import express, { Express, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
+import { recordHistory, readHistory } from './services/gateway-history.js';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -99,6 +100,7 @@ const serverStartTime = Date.now(); // Track server startup time for uptime calc
 
 const defaultFrontendOrigins = 'http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,http://127.0.0.1:3001,https://project004-frontend.onrender.com';
 const allowedOrigins = Array.from(new Set([
+  process.env.RENDER_EXTERNAL_URL,
   process.env.FRONTEND_ORIGIN,
   process.env.FRONTEND_URL,
   defaultFrontendOrigins,
@@ -154,6 +156,7 @@ const DEFAULT_ADMIN_NAME = process.env.DEFAULT_ADMIN_NAME || 'Admin';
 const mockUsers = new Map<string, any>();
 
 async function ensureDefaultAdmin() {
+  if (process.env.DEFAULT_ADMIN_SEED === 'false') return;
   if (isProduction && process.env.DEFAULT_ADMIN_SEED !== 'true') {
     return;
   }
@@ -918,9 +921,9 @@ app.use(cors({
   optionsSuccessStatus: 204
 }));
 
-// Remove trailing slashes from URLs
+// Keep trailing slashes for exported page directories.
 app.use((req, res, next) => {
-  if (req.path !== '/' && req.path.endsWith('/')) {
+  if (req.path.startsWith('/api/') && req.path.endsWith('/')) {
     const query = req.url.slice(req.path.length);
     res.redirect(301, req.path.slice(0, -1) + query);
   } else {
@@ -1103,6 +1106,7 @@ function ingestGatewayReading(record: Record<string, any>): Record<string, any> 
     record.timestamp = new Date().toISOString();
   }
 
+  recordHistory(record);
   return record;
 }
 
@@ -3383,6 +3387,15 @@ app.get('/api/gateway/status', (req: Request, res: Response) => {
   }
 });
 
+app.get('/api/gateway/history', (req: Request, res: Response) => {
+  const range = req.query.range ?? '24h';
+  if (range !== '1h' && range !== '24h' && range !== '7d') {
+    return res.status(400).json({ error: 'Expected 1h, 24h or 7d' });
+  }
+  res.set('Cache-Control', 'no-store');
+  return res.json({ success: true, data: readHistory(range) });
+});
+
 // ==================== Trends & Analytics Endpoints ====================
 
 // GET: Temperature & Humidity Trends (past 24 hours, hourly averages)
@@ -4358,28 +4371,17 @@ app.get('/api/auth/me', authenticate, async (req: AuthRequest, res: Response) =>
   }
 });
 
-// ==================== Serve Frontend Static Files ====================
-// α╕½α╕íα╕▓α╕óα╣Çα╕½α╕òα╕╕: Frontend α╕úα╕▒α╕Öα╕Üα╕Ö Next.js dev server (port 3001)
-// Backend α╣Çα╕¬α╕┤α╕úα╣îα╕ƒα╣Çα╕ëα╕₧α╕▓α╕░ API endpoints α╣Çα╕ùα╣êα╕▓α╕Öα╕▒α╣ëα╕Ö
-// α╣äα╕íα╣êα╕êα╕│α╣Çα╕¢α╣çα╕Öα╕òα╣ëα╕¡α╕çα╣Çα╕¬α╕┤α╕úα╣îα╕ƒ static files α╕êα╕▓α╕ü backend
-
-// Catch-all route: α╕¬α╣êα╕çα╕üα╕Ñα╕▒α╕Üα╕éα╣ëα╕¡α╕íα╕╣α╕Ñα╣Çα╕ïα╕┤α╕úα╣îα╕ƒα╣Çα╕ºα╕¡α╕úα╣îα╕¬α╕│α╕½α╕úα╕▒α╕Ü non-API routes
-app.get('*', (req: Request, res: Response) => {
-  if (req.path.startsWith('/api/')) {
-    return res.status(404).json({ error: 'API endpoint not found' });
-  }
-
-  const currentPort = req.socket.localPort || PORT;
-  
-  // Return 200 for all non-API routes to support frontend client-side routing
-  res.status(200).json({ 
-    status: 'Backend API Server',
-    info: 'Serving API endpoints for IoT Sensor Management',
-    message: `Backend running on port ${currentPort}. Use /api/* endpoints for API access.`,
-    version: '1.0.0',
-    timestamp: new Date().toISOString()
+// Keep API routes ahead of the Next.js static export.
+const webRoot = path.resolve(__dirname, '../../frontend/out');
+if (fs.existsSync(path.join(webRoot, 'index.html'))) {
+  app.use(express.static(webRoot));
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+    res.status(404).sendFile(path.join(webRoot, '404.html'));
   });
-});
+} else {
+  app.get('/', (_req, res) => res.json({ status: 'Backend API Server' }));
+}
 
 // ==================== 404 Not Found Handler ====================
 app.use((req: Request, res: Response) => {
@@ -4530,7 +4532,7 @@ function startServer(port: number, attemptsLeft = 5) {
     });
   });
 
-  const srv = httpServer.listen(port, '0.0.0.0' as any, () => {
+  const srv = httpServer.listen(port, (process.env.BIND_HOST || '0.0.0.0') as any, () => {
     console.log(`[Server] 🚀 Backend API running on port ${port}`);
     console.log(`[Server] 💓 Health check: /health`);
     console.log(`[Server] 🔐 CORS enabled for frontend requests`);

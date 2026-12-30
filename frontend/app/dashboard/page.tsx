@@ -1,5 +1,8 @@
 "use client"
 
+import { getCurrentUser } from "@/lib/auth"
+import { demoSnapshot } from "@/lib/dashboard-demo"
+import { apiOrigin } from "@/lib/api-origin"
 import { useState, useEffect, useCallback, useMemo } from "react"
 import {
   Thermometer,
@@ -12,12 +15,7 @@ import {
   History,
   MapPinned,
   BarChart3,
-  ShieldAlert,
-  Sparkles,
-  LineChart,
   Layers3,
-  List,
-  CircleOff,
 } from "lucide-react"
 import {
   ResponsiveContainer,
@@ -27,13 +25,11 @@ import {
   YAxis,
   Tooltip,
   Area,
-  AreaChart,
   ComposedChart,
-  Legend,
 } from "recharts"
 
 import { DashboardMap } from "@/components/system/dashboard-map"
-import { NetworkTopology } from "@/components/system/network-topology"
+import { NetworkTopology, type GatewayNode } from "@/components/system/network-topology"
 
 interface SensorReading {
   deviceId: string
@@ -56,12 +52,6 @@ interface AverageStats {
   totalNodes: number
 }
 
-interface GatewayNode {
-  id: number
-  name: string
-  battery: number | null
-}
-
 interface GatewayStatus {
   wifiStatus: string
   wifiQuality: string
@@ -82,12 +72,12 @@ interface HistoryPoint {
 }
 
 type MetricKey = "temperature" | "humidity" | "light" | "soil"
-type TimeRangeKey = "1h" | "24h" | "7d"
+type TimeRangeKey = "5m" | "1h" | "24h" | "7d"
 type LanguageKey = "th" | "en"
 type AnalyticsMode = "combined" | "single"
 type AnalyticsPanel = "chart" | "log"
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001"
+const API_URL = apiOrigin
 const API_FALLBACK_TOTAL_NODES = 5
 
 const translations = {
@@ -99,9 +89,9 @@ const translations = {
     average: "ค่าเฉลี่ย",
     updatedAt: "อัปเดตล่าสุด",
     deviceMap: "แผนที่อุปกรณ์",
-    mapTitle: "ตำแหน่งอุปกรณ์ภายในระบบ",
+    mapTitle: "ตำแหน่งอุปกรณ์",
     analyticsOverview: "ภาพรวมการวิเคราะห์",
-    analyticsTitle: "กราฟแนวโน้มข้อมูลย้อนหลัง",
+    analyticsTitle: "ข้อมูลย้อนหลัง",
     chartCombined: "กราฟรวม",
     chartSingle: "กราฟแยก",
     logView: "บันทึกข้อมูล",
@@ -109,7 +99,7 @@ const translations = {
     historyApi: "API ย้อนหลัง",
     liveSession: "Live Session",
     noHistory: "ยังไม่มีข้อมูลย้อนหลังสำหรับการแสดงผล",
-    waitForData: "ลองรอให้ระบบเก็บข้อมูลสดเพิ่ม หรือเชื่อม endpoint ข้อมูลย้อนหลังจาก backend",
+    waitForData: "ลองเปลี่ยนช่วงเวลา หรือตรวจสอบการเชื่อมต่อของอุปกรณ์",
     loadingHistory: "กำลังโหลดข้อมูลย้อนหลัง...",
     recentHistory: "ข้อมูลย้อนหลัง",
     alertCenter: "ศูนย์แจ้งเตือน",
@@ -129,7 +119,7 @@ const translations = {
     lightShort: "แสง",
     soilShort: "ดิน",
     logTimestamp: "เวลา",
-    batteryTitle: "แบตเตอรี่โหนด",
+    batteryTitle: "แบตเตอรี่แต่ละจุด",
     batteryNoData: "ไม่มีข้อมูล",
     batteryVeryGood: "ดีมาก",
     batteryModerate: "ปานกลาง",
@@ -138,7 +128,7 @@ const translations = {
     disconnected: "ยังไม่เชื่อมต่อ",
     awaitingConnection: "รอการเชื่อมต่ออุปกรณ์",
     noAlertWhenOffline: "ยังไม่แสดงการแจ้งเตือน เพราะระบบยังไม่เชื่อมต่อ",
-    topologyTitle: "Dynamic Network Topology",
+    topologyTitle: "แผนผังเครือข่าย",
     notAvailable: "ไม่มีสถานะ",
     graphFor: "กราฟ",
     combinedGraphTitle: "กราฟย้อนหลังรวมทุกตัวแปร",
@@ -194,7 +184,7 @@ const translations = {
     disconnected: "Disconnected",
     awaitingConnection: "Waiting for device connection",
     noAlertWhenOffline: "Alerts are hidden until a real connection is detected",
-    topologyTitle: "Dynamic Network Topology",
+    topologyTitle: "Network topology",
     notAvailable: "Unavailable",
     graphFor: "Chart",
     combinedGraphTitle: "Combined Historical Metrics",
@@ -210,13 +200,6 @@ const metricUnits: Record<MetricKey, string> = {
   humidity: "%",
   light: "%",
   soil: "%",
-}
-
-const metricIcons: Record<MetricKey, typeof Thermometer> = {
-  temperature: Thermometer,
-  humidity: Droplets,
-  light: Sun,
-  soil: Leaf,
 }
 
 const metricColors: Record<
@@ -270,6 +253,7 @@ function formatThaiDateTime(value?: string, language: LanguageKey = "th") {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
   })
 }
 
@@ -278,6 +262,7 @@ function formatHistoryTime(value: string, range: TimeRangeKey, language: Languag
   if (Number.isNaN(date.getTime())) return "-"
   const locale = language === "th" ? "th-TH" : "en-US"
 
+  if (range === "5m") return date.toLocaleTimeString(locale, { hour12: false })
   if (range === "7d") {
     return date.toLocaleDateString(locale, {
       day: "2-digit",
@@ -293,6 +278,8 @@ function formatHistoryTime(value: string, range: TimeRangeKey, language: Languag
 
 function getTimeRangeMs(range: TimeRangeKey) {
   switch (range) {
+    case "5m":
+      return 300_000
     case "1h":
       return 60 * 60 * 1000
     case "24h":
@@ -381,7 +368,7 @@ function getBatteryTone(battery: number | null, language: LanguageKey) {
       text: "text-emerald-700",
       statusLabel: t.batteryVeryGood,
       valueLabel: `${battery}%`,
-      percentWidth: Math.max(8, battery),
+      percentWidth: Math.max(0, Math.min(100, battery)),
       fillClass: "from-emerald-400 via-emerald-500 to-green-600",
       trackClass: "bg-slate-200/95",
     }
@@ -392,7 +379,7 @@ function getBatteryTone(battery: number | null, language: LanguageKey) {
       text: "text-amber-700",
       statusLabel: t.batteryModerate,
       valueLabel: `${battery}%`,
-      percentWidth: Math.max(8, battery),
+      percentWidth: Math.max(0, Math.min(100, battery)),
       fillClass: "from-amber-300 via-amber-400 to-orange-500",
       trackClass: "bg-slate-200/95",
     }
@@ -403,7 +390,7 @@ function getBatteryTone(battery: number | null, language: LanguageKey) {
       text: "text-orange-700",
       statusLabel: t.batteryWeak,
       valueLabel: `${battery}%`,
-      percentWidth: Math.max(8, battery),
+      percentWidth: Math.max(0, Math.min(100, battery)),
       fillClass: "from-orange-400 via-orange-500 to-red-500",
       trackClass: "bg-slate-200/95",
     }
@@ -413,39 +400,9 @@ function getBatteryTone(battery: number | null, language: LanguageKey) {
     text: "text-rose-700",
     statusLabel: t.batteryDanger,
     valueLabel: `${battery}%`,
-    percentWidth: Math.max(8, battery),
+    percentWidth: Math.max(0, Math.min(100, battery)),
     fillClass: "from-rose-400 via-red-500 to-rose-600",
     trackClass: "bg-slate-200/95",
-  }
-}
-
-function getAlertStyle(alert: string, language: LanguageKey) {
-  const text = alert.toLowerCase()
-  const t = translations[language]
-
-  if (
-    text.includes("แบตเตอรี่ต่ำ") ||
-    text.includes("offline") ||
-    text.includes("ขาดการเชื่อมต่อ") ||
-    text.includes("battery low")
-  ) {
-    return {
-      wrap: "border-red-200/80 bg-[linear-gradient(135deg,rgba(254,242,242,0.88)_0%,rgba(255,255,255,0.95)_100%)]",
-      dot: "bg-red-500",
-      badge: "bg-red-100 text-red-700 border-red-200",
-      iconWrap: "bg-red-500/12 text-red-600",
-      level: t.critical,
-      title: t.needAction,
-    }
-  }
-
-  return {
-    wrap: "border-amber-200/80 bg-[linear-gradient(135deg,rgba(255,251,235,0.88)_0%,rgba(255,255,255,0.95)_100%)]",
-    dot: "bg-amber-500",
-    badge: "bg-amber-100 text-amber-700 border-amber-200",
-    iconWrap: "bg-amber-500/12 text-amber-600",
-    level: t.warning,
-    title: t.shouldCheck,
   }
 }
 
@@ -466,35 +423,21 @@ function SectionCard({
 }) {
   return (
     <section
-      className={`overflow-hidden rounded-[28px] border border-white/40 bg-[linear-gradient(180deg,rgba(255,255,255,0.82)_0%,rgba(246,249,253,0.92)_100%)] shadow-[0_22px_55px_rgba(15,23,42,0.10)] backdrop-blur-2xl ${className}`}
+      className={`overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}
     >
       {children}
     </section>
   )
 }
 
-function TopMiniStatusCard({
-  label,
-  value,
-  valueClassName = "text-slate-900",
-}: {
-  label: string
-  value: string
-  valueClassName?: string
-}) {
-  return (
-    <div className="rounded-2xl border border-white/60 bg-white/60 px-3 py-2 shadow-[0_8px_20px_rgba(15,23,42,0.04)] backdrop-blur-xl">
-      <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-slate-400">
-        {label}
-      </p>
-      <p className={`mt-1 text-[14px] font-semibold ${valueClassName}`}>
-        {value}
-      </p>
-    </div>
-  )
+export default function DashboardPage() {
+  const [demo, setDemo] = useState(true)
+  useEffect(() => { setDemo(!getCurrentUser()) }, [])
+  return <Dashboard key={demo ? "demo" : "live"} demo={demo} />
 }
 
-export default function DashboardPage() {
+function Dashboard({ demo }: { demo: boolean }) {
+  const [demoDevices, setDemoDevices] = useState<ReturnType<typeof demoSnapshot>["devices"]>([])
   const [language] = useState<LanguageKey>("th")
   const [stats, setStats] = useState<AverageStats>({
     temperature: 0,
@@ -519,18 +462,18 @@ export default function DashboardPage() {
     createPlaceholderNodes(API_FALLBACK_TOTAL_NODES)
   )
   const [selectedMetric, setSelectedMetric] = useState<MetricKey>("temperature")
-  const [selectedRange, setSelectedRange] = useState<TimeRangeKey>("24h")
+  const [selectedRange, setSelectedRange] = useState<TimeRangeKey>(demo ? "5m" : "24h")
   const [historyData, setHistoryData] = useState<HistoryPoint[]>([])
   const [localLiveHistory, setLocalLiveHistory] = useState<HistoryPoint[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState<string | null>(null)
-  const [historySource, setHistorySource] = useState<"api" | "local">("local")
-  const [analyticsMode, setAnalyticsMode] = useState<AnalyticsMode>("combined")
+  const [analyticsMode, setAnalyticsMode] = useState<AnalyticsMode>(demo ? "single" : "combined")
   const [analyticsPanel, setAnalyticsPanel] = useState<AnalyticsPanel>("chart")
 
   const t = translations[language]
 
   const timeRangeLabels: Record<TimeRangeKey, string> = {
+    "5m": "สด 5 นาที",
     "1h": t.oneHour,
     "24h": t.twentyFourHours,
     "7d": t.sevenDays,
@@ -660,6 +603,19 @@ export default function DashboardPage() {
         }))
 
       const averages = calculateAverages(readings)
+      const time = Math.max(...readings.map(reading => Date.parse(reading.timestamp)).filter(Number.isFinite))
+      if (averages.activeNodes && Number.isFinite(time)) {
+        const timestamp = new Date(time).toISOString()
+        setLocalLiveHistory(prev => {
+          // Repeated polls of the same device report must not invent new samples.
+          if (prev.length && prev[prev.length - 1].timestamp >= timestamp) return prev
+          const sample = (key: MetricKey) => readings.some(r => r[key] != null) ? averages[key] : null
+          return [...prev.slice(-719), {
+            timestamp, temperature: sample("temperature"), humidity: sample("humidity"),
+            soil: sample("soil"), light: sample("light"),
+          }]
+        })
+      }
       setStats((prev) => ({
         ...averages,
         totalNodes: gatewayStatus.totalNodes || prev.totalNodes || API_FALLBACK_TOTAL_NODES,
@@ -696,6 +652,8 @@ export default function DashboardPage() {
           id: index + 1,
           name: reading.name || `โหนด ${index + 1}`,
           battery: batteryPercent,
+          online: reading.status === "online",
+          rssi: reading.rssi,
         }
       })
 
@@ -706,105 +664,81 @@ export default function DashboardPage() {
     }
   }, [calculateAverages, gatewayStatus.totalNodes])
 
-  const fetchHistoryData = useCallback(async (range: TimeRangeKey) => {
+  useEffect(() => {
+    if (demo) return
+    if (selectedRange === "5m") {
+      setHistoryData([])
+      setHistoryLoading(false)
+      setHistoryError(null)
+      return
+    }
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout>
+    let request: AbortController
     setHistoryLoading(true)
+    setHistoryData([])
     setHistoryError(null)
 
-    const candidateEndpoints = [
-      `${API_URL}/api/gateway/history?range=${range}`,
-      `${API_URL}/api/history?range=${range}`,
-      `${API_URL}/api/gateway/readings/history?range=${range}`,
-    ]
-
-    try {
-      let payload: any = null
-      let success = false
-
-      for (const endpoint of candidateEndpoints) {
-        try {
-          const response = await fetch(endpoint, { cache: "no-store" })
-          if (!response.ok) continue
-
-          const result = await response.json()
-          const list = Array.isArray(result?.data)
-            ? result.data
-            : Array.isArray(result)
-            ? result
-            : []
-
-          if (list.length > 0) {
-            payload = result
-            success = true
-            break
-          }
-        } catch {
-          // continue
+    async function refreshHistory() {
+      request = new AbortController()
+      const timeout = setTimeout(() => request.abort(), 8000)
+      try {
+        const response = await fetch(`${API_URL}/api/gateway/history?range=${selectedRange}`, {
+          cache: "no-store", signal: request.signal,
+        })
+        if (!response.ok) throw new Error(String(response.status))
+        const { data } = await response.json()
+        if (!Array.isArray(data)) throw new Error("Invalid history")
+        if (cancelled) return
+        setHistoryData(data)
+        setHistoryError(null)
+      } catch {
+        if (!cancelled) setHistoryError("โหลดไม่สำเร็จ กำลังลองใหม่")
+      } finally {
+        clearTimeout(timeout)
+        if (!cancelled) {
+          setHistoryLoading(false)
+          timer = setTimeout(refreshHistory, 5000)
         }
       }
-
-      if (!success || !payload) {
-        setHistorySource("local")
-        setHistoryData([])
-        return
-      }
-
-      const history: HistoryPoint[] = (Array.isArray(payload?.data) ? payload.data : [])
-        .map((item: any) => ({
-          timestamp: item.timestamp || item.createdAt || new Date().toISOString(),
-          temperature: item.temperature ?? null,
-          humidity: item.humidity ?? null,
-          light: item.light ?? null,
-          soil: item.soil ?? null,
-          node: item.node || item.name || item.deviceId || undefined,
-        }))
-        .sort(
-          (a: HistoryPoint, b: HistoryPoint) =>
-            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-        )
-
-      setHistoryData(history)
-      setHistorySource("api")
-    } catch (error) {
-      console.error("[Dashboard] Failed to fetch history data:", error)
-      setHistoryError("ไม่สามารถดึงข้อมูลย้อนหลังจาก API ได้")
-      setHistorySource("local")
-      setHistoryData([])
-    } finally {
-      setHistoryLoading(false)
     }
-  }, [])
+
+    refreshHistory()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      request.abort()
+    }
+  }, [demo, selectedRange])
 
   useEffect(() => {
+    if (demo) {
+      const refresh = () => {
+        const { latest, devices, history } = demoSnapshot(Date.now(), selectedRange)
+        const counts = { activeNodes: devices.length, totalNodes: devices.length }
+        setDemoDevices(devices)
+        setStats({ ...latest, ...counts })
+        setGatewayStatus({
+          ...counts, wifiStatus: "Connected", wifiQuality: "Excellent",
+          rssi: -46, uptime: "3d 4h", lastUpdate: latest.timestamp,
+        })
+        setGatewayData(devices.map(({ name, battery, rssi, status }, i) => ({ id: i + 1, name, battery, rssi, online: status === "online" })))
+        setHistoryData(history)
+      }
+      refresh()
+      const timer = setInterval(refresh, 5000)
+      return () => clearInterval(timer)
+    }
     fetchGatewayData()
     fetchGatewayStatus()
-    fetchHistoryData(selectedRange)
 
     const interval = setInterval(() => {
       fetchGatewayData()
       fetchGatewayStatus()
-      fetchHistoryData(selectedRange)
     }, 5000)
 
     return () => clearInterval(interval)
-  }, [fetchGatewayData, fetchGatewayStatus, fetchHistoryData, selectedRange])
-
-  useEffect(() => {
-    const snapshot: HistoryPoint = {
-      timestamp: gatewayStatus.lastUpdate || new Date().toISOString(),
-      temperature: Number.isFinite(stats.temperature) ? stats.temperature : null,
-      humidity: Number.isFinite(stats.humidity) ? stats.humidity : null,
-      light: Number.isFinite(stats.light) ? stats.light : null,
-      soil: Number.isFinite(stats.soil) ? stats.soil : null,
-    }
-
-    setLocalLiveHistory((prev) => {
-      const merged = [...prev, snapshot]
-      const maxAge = getTimeRangeMs("7d")
-      const now = Date.now()
-
-      return merged.filter((item) => now - new Date(item.timestamp).getTime() <= maxAge)
-    })
-  }, [stats.temperature, stats.humidity, stats.light, stats.soil, gatewayStatus.lastUpdate])
+  }, [demo, fetchGatewayData, fetchGatewayStatus, selectedRange])
 
   const filteredLocalHistory = useMemo(() => {
     const now = Date.now()
@@ -816,7 +750,7 @@ export default function DashboardPage() {
   }, [localLiveHistory, selectedRange])
 
   const activeHistory =
-    historySource === "api" && historyData.length > 0 ? historyData : filteredLocalHistory
+    !demo && selectedRange === "5m" ? filteredLocalHistory : historyData.length > 0 ? historyData : filteredLocalHistory
 
   const isSystemConnected = useMemo(() => {
     const wifiText = `${gatewayStatus.wifiStatus} ${gatewayStatus.wifiQuality}`.toLowerCase()
@@ -856,15 +790,14 @@ export default function DashboardPage() {
     }))
   }, [activeHistory, selectedRange, language])
 
-  const metricSummary = useMemo(
-    () => getMetricSummary(activeHistory, selectedMetric),
-    [activeHistory, selectedMetric]
-  )
+  const liveDot = ({ index, cx, cy, stroke }: { index?: number; cx?: number; cy?: number; stroke?: string }) =>
+    index === chartData.length - 1 && cx != null && cy != null
+      ? <circle key="latest" cx={cx} cy={cy} r={4} fill={stroke} stroke="white" strokeWidth={1.5} />
+      : <g key={index} />
 
   const latestRows = useMemo(() => {
     return [...activeHistory]
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-      .slice(0, 10)
   }, [activeHistory])
 
   const sensorCards: Array<{
@@ -904,233 +837,67 @@ export default function DashboardPage() {
     },
   ]
 
-  const SelectedMetricIcon = metricIcons[selectedMetric]
-
-  const miniTopCards = [
-    {
-      label: t.activeNodesMini,
-      value: `${gatewayStatus.activeNodes}/${gatewayStatus.totalNodes}`,
-      valueClassName: isSystemConnected ? "text-emerald-700" : "text-slate-600",
-    },
-    {
-      label: t.networkStatusMini,
-      value: isSystemConnected ? gatewayStatus.wifiStatus : t.disconnected,
-      valueClassName: isSystemConnected ? "text-slate-900" : "text-slate-500",
-    },
-    {
-      label: t.wifiQualityMini,
-      value: isSystemConnected ? gatewayStatus.wifiQuality : t.notAvailable,
-      valueClassName: isSystemConnected ? "text-slate-900" : "text-slate-500",
-    },
-    {
-      label: t.sourceMini,
-      value: historySource === "api" ? t.historyApi : t.liveSession,
-      valueClassName: "text-slate-900",
-    },
-  ]
+  const showMetric = (metric: MetricKey) => {
+    setSelectedMetric(metric)
+    setAnalyticsMode("single")
+    setAnalyticsPanel("chart")
+    document.getElementById("trends")?.scrollIntoView({ block: "nearest" })
+  }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[radial-gradient(circle_at_top_left,rgba(56,189,248,0.18),transparent_22%),radial-gradient(circle_at_top_right,rgba(167,139,250,0.16),transparent_24%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.12),transparent_20%),linear-gradient(180deg,#e8f1fb_0%,#edf3fb_22%,#ecf2f8_55%,#e6edf6_100%)] text-slate-900 [font-family:-apple-system,BlinkMacSystemFont,'SF_Pro_Display','SF_Pro_Text','Helvetica_Neue',Inter,'Segoe_UI',sans-serif]">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute left-[-120px] top-[-80px] h-[360px] w-[360px] rounded-full bg-sky-300/16 blur-3xl" />
-        <div className="absolute right-[-80px] top-[80px] h-[330px] w-[330px] rounded-full bg-fuchsia-300/14 blur-3xl" />
-        <div className="absolute bottom-[-100px] left-[25%] h-[360px] w-[360px] rounded-full bg-emerald-300/12 blur-3xl" />
-      </div>
-
-      <div className="relative mx-auto max-w-[1500px] px-3 py-3 sm:px-4 sm:py-4 lg:px-5 lg:py-5">
-        <div className="space-y-3 lg:space-y-4">
-          <section className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-            {miniTopCards.map((card) => (
-              <TopMiniStatusCard
-                key={card.label}
-                label={card.label}
-                value={card.value}
-                valueClassName={card.valueClassName}
-              />
-            ))}
-          </section>
-
-          <section className="grid gap-3 xl:grid-cols-12">
-            <div className="xl:col-span-7">
-              <div className="grid gap-3 sm:grid-cols-2">
-                {sensorCards.map((card) => {
-                  const Icon = card.icon
-                  const theme = metricColors[card.metric]
-
-                  return (
-                    <div
-                      key={card.title}
-                      className={`relative overflow-hidden rounded-[24px] border border-white/45 bg-gradient-to-br ${theme.soft} p-4 shadow-[0_18px_42px_rgba(15,23,42,0.08)] backdrop-blur-2xl`}
-                    >
-                      <div className={`absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r ${theme.lineBg}`} />
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <h3 className="text-[16px] font-semibold text-slate-950">
-                            {card.title}
-                          </h3>
-                        </div>
-                        <div className="flex h-9 w-9 items-center justify-center rounded-2xl text-slate-700">
-                          <Icon className="h-4.5 w-4.5" />
-                        </div>
-                      </div>
-
-                      <div className="mt-5 flex items-end gap-1.5">
-                        <span className="text-[34px] font-semibold tracking-[-0.05em] text-slate-950">
-                          {isSystemConnected ? card.value.toFixed(1) : "-"}
-                        </span>
-                        <span className="pb-1 text-[14px] font-medium text-slate-500">
-                          {isSystemConnected ? card.unit : ""}
-                        </span>
-                      </div>
-
-                      <div className="mt-4 rounded-[16px] border border-white/60 bg-white/70 px-3 py-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium text-slate-400">{t.average}</span>
-                          <span className="text-[14px] font-semibold text-slate-900">
-                            {isSystemConnected ? `${card.value.toFixed(1)}${card.unit}` : "-"}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            <div className="xl:col-span-5">
-              <SectionCard className="p-4 h-full">
-                <div className="flex h-full min-h-[240px] flex-col">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
-                      <Bell className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                        {t.alertCenter}
-                      </p>
-                      <h3 className="text-[18px] font-semibold tracking-tight text-slate-950">
-                        {t.alertTitle}
-                      </h3>
-                    </div>
-                  </div>
-
-                  {!isSystemConnected ? (
-                    <div className="mt-3 flex flex-1 flex-col items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,rgba(248,250,252,0.96)_0%,rgba(255,255,255,0.95)_100%)] p-5 text-center ring-1 ring-slate-200/80">
-                      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-                        <CircleOff className="h-6 w-6" />
-                      </div>
-                      <p className="text-[16px] font-semibold text-slate-950">{t.awaitingConnection}</p>
-                      <p className="mt-1 text-[13px] text-slate-500">{t.noAlertWhenOffline}</p>
-                    </div>
-                  ) : alerts.length === 0 ? (
-                    <div className="mt-3 flex flex-1 flex-col items-center justify-center rounded-[20px] bg-[linear-gradient(135deg,rgba(236,253,245,0.88)_0%,rgba(255,255,255,0.95)_100%)] p-5 text-center ring-1 ring-emerald-100/80">
-                      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
-                        <CheckCircle2 className="h-6 w-6" />
-                      </div>
-                      <p className="text-[16px] font-semibold text-slate-950">{t.allNormal}</p>
-                      <p className="mt-1 text-[13px] text-slate-500">{t.noAlert}</p>
-                    </div>
-                  ) : (
-                    <div className="mt-3 flex flex-1 flex-col gap-2">
-                      {alerts.slice(0, 4).map((alert, i) => {
-                        const alertStyle = getAlertStyle(alert, language)
-                        return (
-                          <div
-                            key={i}
-                            className={`rounded-[18px] border px-3 py-3 shadow-[0_8px_22px_rgba(15,23,42,0.03)] ${alertStyle.wrap}`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl ${alertStyle.iconWrap}`}>
-                                <ShieldAlert className="h-4.5 w-4.5" />
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <div className="mb-1.5 flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2">
-                                    <span className={`h-2 w-2 rounded-full ${alertStyle.dot}`} />
-                                    <p className="text-[12px] font-semibold text-slate-900">{alertStyle.title}</p>
-                                  </div>
-                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${alertStyle.badge}`}>
-                                    {alertStyle.level}
-                                  </span>
-                                </div>
-
-                                <p className="text-[12px] leading-5 text-slate-700">{alert}</p>
-                              </div>
-                            </div>
-                          </div>
-                        )
-                      })}
-
-                      {alerts.length > 4 ? (
-                        <div className="mt-auto pt-1 text-right">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-[11px] font-semibold text-slate-600">
-                            <Sparkles className="h-3.5 w-3.5" />+ {alerts.length - 4} {t.additionalItems}
-                          </span>
-                        </div>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              </SectionCard>
-            </div>
-          </section>
-
-          <section className="grid gap-3 xl:grid-cols-12">
-            <div className="xl:col-span-7">
-              <div className="h-[420px] overflow-hidden rounded-[28px] border border-white/40 bg-[linear-gradient(180deg,rgba(255,255,255,0.82)_0%,rgba(246,249,253,0.92)_100%)] shadow-[0_22px_55px_rgba(15,23,42,0.10)] backdrop-blur-2xl">
-                <div className="flex h-full flex-col p-4">
-                  <div className="mb-3 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
-                      <Layers3 className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                        {t.analyticsOverview}
-                      </p>
-                      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
-                        {t.topologyTitle}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="min-h-0 flex-1 overflow-hidden rounded-[22px]">
-                    <NetworkTopology />
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="xl:col-span-5">
-              <SectionCard className="p-4 h-[420px]">
-                <div className="flex h-full flex-col">
-                  <div className="mb-3 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
-                      <MapPinned className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                        {t.deviceMap}
-                      </p>
-                      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
-                        {t.mapTitle}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="min-h-0 flex-1 overflow-hidden rounded-[20px]">
-                    <div className="h-full w-full [&>*]:h-full [&>*]:w-full">
-                      <DashboardMap />
-                    </div>
-                  </div>
-                </div>
-              </SectionCard>
-            </div>
-          </section>
-
-          <section className="grid gap-3 xl:grid-cols-12">
-            <div className="xl:col-span-8">
-              <SectionCard className="p-4 h-[520px]">
+    <div id="overview" className="space-y-4 text-slate-900 sm:space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-semibold sm:text-3xl">ภาพรวมเซ็นเซอร์</h1>
+            {demo && <span title="ข้อมูลจำลอง อัปเดตทุก 5 วินาที" className="rounded-full bg-sky-100 px-3 py-1 text-sm font-medium text-sky-800">ข้อมูลเดโม</span>}
+          </div>
+          <p className="mt-1 text-sm text-slate-600">
+            ค่าเฉลี่ยจากเซ็นเซอร์ที่ออนไลน์
+            {isSystemConnected && <span className="inline-block"> · อัปเดต {new Date(gatewayStatus.lastUpdate).toLocaleTimeString("th-TH")} น.</span>}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="inline-flex items-center gap-2 font-medium">
+            <span className={`size-2.5 rounded-full ${isSystemConnected ? "bg-emerald-500" : "bg-slate-400"}`} />
+            ออนไลน์ {gatewayStatus.activeNodes}/{gatewayStatus.totalNodes} จุด
+          </span>
+          <span className="text-slate-600">Wi-Fi {isSystemConnected ? (gatewayStatus.wifiQuality === "Excellent" ? "ดีมาก" : gatewayStatus.wifiQuality) : "ไม่ได้เชื่อมต่อ"}</span>
+          {isSystemConnected && alerts.length === 0 && <span className="inline-flex items-center gap-1.5 text-emerald-700"><CheckCircle2 size={16} />ไม่มีการแจ้งเตือน</span>}
+        </div>
+      </header>
+      {alerts.length > 0 && (
+        <div role="status" className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-amber-900">
+          <Bell size={20} /><ul>{alerts.map(alert => <li key={alert}>{alert}</li>)}</ul>
+        </div>
+      )}
+      <section aria-label="ค่าล่าสุด" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {sensorCards.map(({ metric, title, value, unit, icon: Icon }) => {
+          const theme = metricColors[metric]
+          const summary = getMetricSummary(activeHistory, metric)
+          const selected = analyticsPanel === "chart" && analyticsMode === "single" && selectedMetric === metric
+          return (
+            <button key={metric} type="button" onClick={() => showMetric(metric)}
+              aria-pressed={selected} aria-controls="trends" title={`ดูกราฟ${title}`}
+              className="rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition hover:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-600 sm:p-5"
+              style={selected ? { borderColor: theme.line, boxShadow: '0 0 0 1px ' + theme.line } : undefined}>
+              <span className="flex items-center gap-2 text-sm font-medium text-slate-700 max-[360px]:flex-col max-[360px]:items-start sm:text-base">
+                <span className={`rounded-lg bg-gradient-to-br p-1.5 ${theme.soft} ${theme.text}`}><Icon size={18} /></span>
+                {title}
+              </span>
+              <span className="my-2 block text-3xl font-semibold tabular-nums sm:text-4xl">
+                {isSystemConnected ? value.toFixed(1) : "—"} <span className="text-lg font-normal text-slate-500">{unit}</span>
+              </span>
+              <span className="block text-xs text-slate-600 sm:text-sm" title="ค่าต่ำสุดถึงสูงสุดในช่วงที่เลือก">
+                {summary.count ? <>{timeRangeLabels[selectedRange]} <span className="inline-block whitespace-nowrap">· {summary.min.toFixed(1)}–{summary.max.toFixed(1)} {unit}</span></> : "รอข้อมูลย้อนหลัง"}
+              </span>
+            </button>
+          )
+        })}
+      </section>
+      <section id="trends" className="grid scroll-mt-20 gap-4 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-8">
+              <SectionCard className="p-3 h-[510px] sm:p-4 sm:h-[420px]">
                 <div className="flex h-full min-h-0 flex-col">
                   <div className="mb-4 flex flex-col gap-3">
                     <div className="flex items-start gap-3">
@@ -1138,118 +905,56 @@ export default function DashboardPage() {
                         <BarChart3 className="h-5 w-5" />
                       </div>
                       <div>
-                        <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                          {t.analyticsOverview}
-                        </p>
+
                         <h2 className="text-[18px] font-semibold tracking-tight text-slate-950 sm:text-[20px]">
-                          {t.analyticsTitle}
+                          {selectedRange === "5m" ? "ข้อมูลสด 5 นาที" : t.analyticsTitle}
                         </h2>
+                        <p className="text-xs text-slate-600">
+                          {historyError || (latestRows.length > 0 && (
+                            <>{!demo && !historyData.length ? "ข้อมูลในหน้านี้" : "ล่าสุด"} {formatThaiDateTime(latestRows[0].timestamp, language)}</>
+                          ))}
+                        </p>
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <div className="inline-flex rounded-2xl border border-white/60 bg-white/70 p-1 shadow-sm">
-                        <button
-                          onClick={() => {
-                            setAnalyticsPanel("chart")
-                            setAnalyticsMode("combined")
-                          }}
-                          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
-                            analyticsPanel === "chart" && analyticsMode === "combined"
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          <Layers3 className="h-4 w-4" />
-                          {t.chartCombined}
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            setAnalyticsPanel("chart")
-                            setAnalyticsMode("single")
-                          }}
-                          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
-                            analyticsPanel === "chart" && analyticsMode === "single"
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          <LineChart className="h-4 w-4" />
-                          {t.chartSingle}
-                        </button>
-
-                        <button
-                          onClick={() => setAnalyticsPanel("log")}
-                          className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
-                            analyticsPanel === "log"
-                              ? "bg-slate-900 text-white"
-                              : "text-slate-600 hover:bg-slate-100"
-                          }`}
-                        >
-                          <List className="h-4 w-4" />
-                          {t.logView}
-                        </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <select aria-label="ข้อมูลที่แสดง" className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
+                          value={analyticsPanel === "log" ? "log" : analyticsMode === "combined" ? "combined" : selectedMetric}
+                          onChange={({target: {value}}) => {
+                            if (value === "log") setAnalyticsPanel("log")
+                            else if (value === "combined") { setAnalyticsPanel("chart"); setAnalyticsMode("combined") }
+                            else showMetric(value as MetricKey)
+                          }}>
+                          <option value="combined">กราฟรวม</option>
+                          {sensorCards.map(card => <option key={card.metric} value={card.metric}>{card.title} ({card.unit})</option>)}
+                          <option value="log">ตารางข้อมูล</option>
+                        </select>
                       </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {(["1h", "24h", "7d"] as TimeRangeKey[]).map((range) => (
-                          <button
-                            key={range}
-                            onClick={() => setSelectedRange(range)}
-                            className={`rounded-2xl px-3 py-2 text-[12px] font-semibold transition-all ${
-                              selectedRange === range
-                                ? "bg-slate-900 text-white shadow-sm"
-                                : "border border-slate-200/80 bg-white/72 text-slate-600 hover:bg-slate-50"
-                            }`}
-                          >
+                      <div className="flex w-full rounded-xl bg-slate-100 p-1 sm:w-auto">
+                        {(["5m", "1h", "24h", "7d"] as TimeRangeKey[]).map(range => (
+                          <button key={range} onClick={() => setSelectedRange(range)} aria-pressed={range === selectedRange}
+                            className={`flex-1 whitespace-nowrap rounded-lg px-1 py-2 text-xs font-medium sm:flex-none sm:px-3 sm:text-sm ${range === selectedRange ? "bg-white text-blue-700 shadow-sm" : "text-slate-600 hover:text-blue-700"}`}>
                             {timeRangeLabels[range]}
                           </button>
                         ))}
                       </div>
                     </div>
-
-                    {analyticsPanel === "chart" && analyticsMode === "single" ? (
-                      <div className="border-b border-slate-100/80 pb-3">
-                        <div className="flex flex-wrap gap-2">
-                          {(["temperature", "humidity", "light", "soil"] as MetricKey[]).map((metric) => {
-                            const Icon = metricIcons[metric]
-                            return (
-                              <button
-                                key={metric}
-                                onClick={() => setSelectedMetric(metric)}
-                                className={`inline-flex items-center gap-2 rounded-2xl border px-3 py-2 text-[12px] font-semibold transition-all ${
-                                  selectedMetric === metric
-                                    ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                                    : "border-slate-200/80 bg-white/72 text-slate-600 hover:bg-slate-50"
-                                }`}
-                              >
-                                <Icon className="h-4 w-4" />
-                                {getMetricLabel(metric, language)}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="h-[49px]" />
-                    )}
                   </div>
 
-                  <div className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-white/60 bg-white/72 shadow-[0_10px_26px_rgba(15,23,42,0.04)]">
+                  <div className="min-h-0 flex-1 overflow-x-auto">
                     {historyLoading ? (
                       <div className="flex h-full items-center justify-center text-slate-500">
                         {t.loadingHistory}
                       </div>
-                    ) : chartData.length === 0 || !isSystemConnected ? (
+                    ) : chartData.length === 0 ? (
                       <div className="flex h-full flex-col items-center justify-center px-6 text-center text-slate-500">
                         <History className="mb-3 h-10 w-10 text-slate-300" />
                         <p className="font-medium text-slate-700">{t.noHistory}</p>
                         <p className="mt-1 text-sm">{t.waitForData}</p>
-                        {historyError ? <p className="mt-3 text-xs text-red-500">{historyError}</p> : null}
                       </div>
                     ) : analyticsPanel === "log" ? (
-                      <div className="h-full overflow-hidden rounded-[16px] bg-slate-50/80">
+                      <div className="h-full min-w-[540px] overflow-hidden rounded-xl bg-slate-50">
                         <div className="grid grid-cols-6 gap-2 bg-slate-100/80 px-4 py-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                           <div className="col-span-2">{t.logTimestamp}</div>
                           <div>{getMetricShortLabel("temperature", language)}</div>
@@ -1258,7 +963,7 @@ export default function DashboardPage() {
                           <div>{getMetricShortLabel("soil", language)}</div>
                         </div>
 
-                        <div className="h-[calc(100%-44px)] overflow-auto divide-y divide-slate-100">
+                        <div key={selectedRange} className="h-[calc(100%-44px)] overflow-auto divide-y divide-slate-100">
                           {latestRows.length === 0 ? (
                             <div className="px-4 py-8 text-center text-sm text-slate-500">
                               {t.noHistory}
@@ -1266,7 +971,7 @@ export default function DashboardPage() {
                           ) : (
                             latestRows.map((row, index) => (
                               <div
-                                key={`${row.timestamp}-${index}`}
+                                key={index}
                                 className="grid grid-cols-6 gap-2 px-4 py-3 text-[12px] text-slate-700 transition-colors hover:bg-white/70"
                               >
                                 <div className="col-span-2">
@@ -1282,19 +987,20 @@ export default function DashboardPage() {
                         </div>
                       </div>
                     ) : analyticsMode === "combined" ? (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                      <ResponsiveContainer key={selectedRange} width="100%" height="100%">
+                        <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
                           <CartesianGrid stroke="#d7e2ee" strokeDasharray="4 4" vertical={false} />
                           <XAxis
                             dataKey="time"
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                            minTickGap={24}
+                            tick={{ fill: "#475569", fontSize: 12 }}
                           />
                           <YAxis
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                            tick={{ fill: "#475569", fontSize: 12 }}
                             width={42}
                           />
                           <Tooltip
@@ -1306,58 +1012,55 @@ export default function DashboardPage() {
                             }}
                             formatter={(value: number | string | null, name: string) => {
                               if (value === null || value === undefined) return ["-", name]
-                              return [String(value), name]
+                              return [String(value) + (name === t.metricTemperature ? " °C" : "%"), name]
                             }}
                             labelFormatter={(label, payload) => {
                               const raw = payload?.[0]?.payload?.fullTime
                               return raw ? formatThaiDateTime(raw, language) : String(label)
                             }}
                           />
-                          <Legend
-                            wrapperStyle={{ fontSize: "12px", paddingTop: "6px" }}
-                            formatter={(value) => <span style={{ color: "#475569" }}>{value}</span>}
-                          />
-                          <Line
+
+                          <Line isAnimationActive={false}
                             type="monotone"
                             dataKey="temperature"
                             name={getMetricLabel("temperature", language)}
                             stroke={metricColors.temperature.line}
                             strokeWidth={2.5}
-                            dot={false}
+                            dot={selectedRange === "5m" ? liveDot : chartData.length === 1}
                             activeDot={{ r: 5 }}
                           />
-                          <Line
+                          <Line isAnimationActive={false}
                             type="monotone"
                             dataKey="humidity"
                             name={getMetricLabel("humidity", language)}
                             stroke={metricColors.humidity.line}
                             strokeWidth={2.5}
-                            dot={false}
+                            dot={selectedRange === "5m" ? liveDot : chartData.length === 1}
                             activeDot={{ r: 5 }}
                           />
-                          <Line
+                          <Line isAnimationActive={false}
                             type="monotone"
                             dataKey="light"
                             name={getMetricLabel("light", language)}
                             stroke={metricColors.light.line}
                             strokeWidth={2.5}
-                            dot={false}
+                            dot={selectedRange === "5m" ? liveDot : chartData.length === 1}
                             activeDot={{ r: 5 }}
                           />
-                          <Line
+                          <Line isAnimationActive={false}
                             type="monotone"
                             dataKey="soil"
                             name={getMetricLabel("soil", language)}
                             stroke={metricColors.soil.line}
                             strokeWidth={2.5}
-                            dot={false}
+                            dot={selectedRange === "5m" ? liveDot : chartData.length === 1}
                             activeDot={{ r: 5 }}
                           />
                         </ComposedChart>
                       </ResponsiveContainer>
                     ) : (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={chartData} margin={{ top: 10, right: 8, left: -18, bottom: 0 }}>
+                      <ResponsiveContainer key={selectedRange} width="100%" height="100%">
+                        <ComposedChart data={chartData} margin={{ top: 10, right: 8, left: -4, bottom: 0 }}>
                           <defs>
                             <linearGradient id="singleMetricFill" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="0%" stopColor={metricColors[selectedMetric].line} stopOpacity={0.22} />
@@ -1370,12 +1073,16 @@ export default function DashboardPage() {
                             dataKey="time"
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                            minTickGap={24}
+                            tick={{ fill: "#475569", fontSize: 12 }}
                           />
                           <YAxis
+                            domain={([min, max]: [number, number]) => [
+                              Math.floor(min * 2 - 1) / 2, Math.ceil(max * 2 + 1) / 2
+                            ]}
                             tickLine={false}
                             axisLine={false}
-                            tick={{ fill: "#7c8ba1", fontSize: 12 }}
+                            tick={{ fill: "#475569", fontSize: 12 }}
                             width={42}
                           />
                           <Tooltip
@@ -1399,13 +1106,13 @@ export default function DashboardPage() {
                               return raw ? formatThaiDateTime(raw, language) : String(label)
                             }}
                           />
-                          <Area type="monotone" dataKey={selectedMetric} stroke="none" fill="url(#singleMetricFill)" />
-                          <Line
+                          <Area isAnimationActive={false} type="monotone" dataKey={selectedMetric} stroke="none" fill="url(#singleMetricFill)" />
+                          <Line isAnimationActive={false}
                             type="monotone"
                             dataKey={selectedMetric}
                             stroke={metricColors[selectedMetric].line}
                             strokeWidth={3}
-                            dot={false}
+                            dot={selectedRange === "5m" ? liveDot : chartData.length === 1}
                             activeDot={{
                               r: 6,
                               stroke: metricColors[selectedMetric].line,
@@ -1413,25 +1120,20 @@ export default function DashboardPage() {
                               fill: "#fff",
                             }}
                           />
-                        </AreaChart>
+                        </ComposedChart>
                       </ResponsiveContainer>
                     )}
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-[12px]">
-                    <span className="text-slate-500">
-                      {t.source}:{" "}
-                      <span className="font-semibold text-slate-700">
-                        {historySource === "api" ? t.historyApi : t.liveSession}
-                      </span>
-                    </span>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
 
-                    {analyticsMode === "combined" && analyticsPanel === "chart" && isSystemConnected ? (
-                      <div className="flex flex-wrap items-center gap-3">
+
+                    {analyticsMode === "combined" && analyticsPanel === "chart" && chartData.length > 0 ? (
+                      <div className="grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-4">
                         {(["temperature", "humidity", "light", "soil"] as MetricKey[]).map((metric) => (
                           <div key={metric} className="inline-flex items-center gap-2 text-slate-600">
                             <span className={`h-2.5 w-2.5 rounded-full ${metricColors[metric].legendDot}`} />
-                            {getMetricLabel(metric, language)}
+                            {getMetricLabel(metric, language)} ({metricUnits[metric]})
                           </div>
                         ))}
                       </div>
@@ -1441,35 +1143,33 @@ export default function DashboardPage() {
               </SectionCard>
             </div>
 
-            <div className="xl:col-span-4">
-              <SectionCard className="p-4 h-[520px]">
+            <div className="min-w-0 xl:col-span-4">
+              <SectionCard className="p-4 xl:h-[420px]">
                 <div className="flex h-full flex-col">
                   <div className="mb-3 flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
                       <Battery className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-slate-400">
-                        {t.batteryTitle}
-                      </p>
+
                       <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
                         {t.batteryTitle}
                       </h2>
                     </div>
                   </div>
 
-                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                  <div className="grid min-h-0 gap-1 overflow-y-auto sm:grid-cols-2 xl:grid-cols-1">
                     {gatewayData.map((node) => {
                       const tone = getBatteryTone(node.battery, language)
 
                       return (
                         <div
                           key={node.id}
-                          className="rounded-[16px] border border-white/65 bg-white/62 px-3 py-3 shadow-[0_8px_22px_rgba(15,23,42,0.03)]"
+                          className="px-1 py-2"
                         >
                           <div className="mb-2 flex items-center justify-between gap-2">
-                            <p className="truncate text-[12px] font-semibold text-slate-800">{node.name}</p>
-                            <span className={`text-[12px] font-semibold ${tone.text}`}>{tone.valueLabel}</span>
+                            <p className="truncate text-sm font-medium text-slate-800">{node.name}</p>
+                            <span className={`text-sm font-medium ${tone.text}`}>{tone.valueLabel}</span>
                           </div>
 
                           <div className="flex items-center gap-2">
@@ -1489,8 +1189,54 @@ export default function DashboardPage() {
               </SectionCard>
             </div>
           </section>
-        </div>
-      </div>
+          <section className="grid gap-3 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-7">
+              <div className="h-[420px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div className="flex h-full flex-col p-4">
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
+                      <Layers3 className="h-5 w-5" />
+                    </div>
+                    <div>
+
+                      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+                        {t.topologyTitle}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-hidden rounded-[22px]">
+                    <NetworkTopology nodes={gatewayData} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="min-w-0 xl:col-span-5">
+              <SectionCard className="p-4 h-[420px]">
+                <div className="flex h-full flex-col">
+                  <div className="mb-3 flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-900 shadow-[0_10px_22px_rgba(15,23,42,0.08)]">
+                      <MapPinned className="h-5 w-5" />
+                    </div>
+                    <div>
+
+                      <h2 className="text-[18px] font-semibold tracking-tight text-slate-950">
+                        {t.mapTitle}
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="min-h-0 flex-1 overflow-hidden rounded-[20px]">
+                    <div className="h-full w-full [&>*]:h-full [&>*]:w-full">
+                      <DashboardMap demoDevices={demo ? demoDevices : undefined} />
+                    </div>
+                  </div>
+                </div>
+              </SectionCard>
+            </div>
+          </section>
+
     </div>
   )
 }

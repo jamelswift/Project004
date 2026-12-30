@@ -1,4 +1,9 @@
 {
+  "scripts": {
+    "build": "npm --prefix backend ci --include=dev && npm --prefix frontend ci --include=dev && npm --prefix backend run build && npm --prefix frontend run build:combined",
+    "start": "node --env-file-if-exists=backend/.env backend/dist/server.js",
+    "dev": "npm run build && node --env-file-if-exists=backend/.env local.mjs"
+  },
   "dependencies": {
     "leaflet": "^1.9.4"
   },
